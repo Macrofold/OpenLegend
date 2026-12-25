@@ -695,6 +695,7 @@ void AOpenLegendPlayer::ApplyView()
     }
     UpdateStorage(View);
     UpdatePieceWalk(View);
+    UpdateWallWork(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
     const auto Access = Object(View, TEXT("access"));
     const FString Scope = String(Access, TEXT("scope"));
@@ -726,6 +727,8 @@ void AOpenLegendPlayer::ApplyView()
         ResetBuildDraft();
         ClearBoundaryBuildPresentation();
         bPickingBuildSite = false;
+        if (WallWork && !View) EndWallWork(TEXT("The connection was interrupted."));
+        WallWork.Reset();
         if (BuildChoices) BuildChoices->ClearChildren();
         if (CampBuildChoices) CampBuildChoices->ClearChildren();
         FailedReplyId.Reset();
@@ -2132,7 +2135,8 @@ void AOpenLegendPlayer::FinishCommandReceipt(const TSharedPtr<FCommandReceipt>& 
     }
     if (bResolved && Attack) Attack->AcceptCommandResult(Body, Resolved);
     else if (Attack) Attack->AbandonCommandResult(Body);
-    FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(), Message);
+    FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(),
+        String(Resolved, TEXT("code")), Message);
     if ((Type == TEXT("journal") || Type == TEXT("goal")) && ReadingPanel
         && ReadingPanel.Get() != &SNullWidget::NullWidget.Get())
         ReportOpenLegendJournalWrite(*ReadingPanel, Command, bResolved && bAccepted);

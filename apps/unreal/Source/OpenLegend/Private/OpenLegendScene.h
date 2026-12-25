@@ -17,6 +17,7 @@ class UBoxComponent;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class UHierarchicalInstancedStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 class ULineBatchComponent;
 class UMeshComponent;
 class UMaterialInterface;
@@ -129,6 +130,13 @@ public:
     FString SoundCaptions() const;
     // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
     void ShowConstructionPreview(const OpenLegend::FObject& Preview);
+    // Low walls. See OpenLegendWallScene.cpp.
+    struct FWallMark { FVector Foot; double Height; bool bFits; };
+    // Outline a planned line, joined up with the walls that already stand.
+    void ShowWallPreview(const TArray<FWallMark>& Marks);
+    bool HasWall(const FIntPoint& Square) const { return Walls.Contains(Square); }
+    // Where a section would stand in this square, on the floor nearest to a height.
+    TOptional<FVector> WallGround(const FIntPoint& Square, double NearY, FString& OutSupport) const;
 #if !UE_BUILD_SHIPPING
     // Development-only visual inspection hooks for in-world Mutable wardrobe/build/lighting verification.
     void SetDevMutableOverride(const TOptional<OpenLegend::FMutableWardrobeState>& Override);
@@ -243,6 +251,8 @@ private:
         bool bGaitHeld = false;
         double RunPhase = 0;
         bool bLying = false;
+        // Goes up over a low wall instead of standing in its stones.
+        bool bClimbs = false;
         FString Paths;
         FVector Offset = FVector::ZeroVector;
         double ModelYaw = 0;
@@ -507,9 +517,14 @@ private:
     TSet<FString> KnownEvents;
     TArray<FCaption> Captions;
     TMap<FString, double> LastCaptioned;
-    double CrackedAt = -100, LandedAt = -100, WorkPace = 0, WorkEyeYaw = 0;
+    // When the cracks and landings in view sounded, so that their events don't sound again.
+    TArray<double> SeenCracks, SeenLandings;
+    double WorkPace = 0, WorkEyeYaw = 0;
     FVector WorkEye = FVector::ZeroVector;
     bool WorkNeedsTick() const { return !Strokes.IsEmpty() || !Captions.IsEmpty() || WorkSounds.IsBusy() || WorkBits.IsBusy(); }
+    UPROPERTY(Transient)
+    TMap<FString, TObjectPtr<UStaticMesh>> WorkModels;
+    UStaticMesh* WorkModel(const FString& Key);
     void LoadWork();
     void StopWork();
     void ListenFrom();
@@ -566,6 +581,22 @@ private:
     TObjectPtr<ULineBatchComponent> HearingOutline;
     UPROPERTY()
     TObjectPtr<ULineBatchComponent> ConstructionPreview;
+    void ReadyConstructionPreview();
+    struct FWallSection
+    {
+        FString Appearance;
+        double Y, Height, Pace;
+        bool operator==(const FWallSection&) const = default;
+    };
+    // By square metre: X is east, Y is south.
+    TMap<FIntPoint, FWallSection> Walls;
+    TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> WallParts;
+    bool bWallsUseArt = false;
+    void UpdateWalls();
+    void DrawWalls();
+    bool HasWallModel(const FString& Appearance) const;
+    double WallPace(int32 X, int32 Z) const;
+    double WallLift(const FVector& Foot) const;
     void CaptureHearing(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
     void SetSoundBarrier(UPrimitiveComponent* Shape, const FString& Id, const OpenLegend::FObject& Source);
     void DrawHearingGuide();
@@ -702,9 +733,9 @@ private:
         FVector& Foot, TOptional<double>* TravelYaw = nullptr);
     void RefreshFireLights(const FVector& Viewer);
     void SetFireShadows(bool bCast);
-    static void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
+    void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
         double Height, double Yaw, TOptional<double> VisualYaw = {}, TOptional<FVector> VisualFoot = {});
-    static void PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw);
+    void PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw);
     void AddSurface(FSurface Surface, UPrimitiveComponent* Shape);
     void IndexSupportSeams(int32 AuthoredCount);
     // Follow connected public ground once per bearing. Reuse the crossed

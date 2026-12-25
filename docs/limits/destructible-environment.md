@@ -129,3 +129,9 @@
 **Provisional · Restrictiveness: Safe.** A world holds at most 600 sections, or 600 m of wall. The next one is refused with the reason. Sections don't count towards the 400 solid pieces of [LA138](spatial.md#la138), because nobody is stopped by them.
 
 **Reason / tradeoff:** Laying or losing a section prepares the shapes of every wall and building again, and each person's routes are planned with all of them. The number protects that work. It wasn't measured: it is a little more than all the stone on the main map could build. [NRD-X4](../projects/destructible-environment-tech-design.md#experiments) measures it. Prepare only the changed part before raising it.
+
+## NRD-L22 — How much work one player sees and hears at once
+
+**Provisional · Restrictiveness: Very safe.** The game plays at most 12 work sounds, and the farthest gives way. It shows at most 200 chips within 45 m, 14 puffs of dust within 140 m and three captions for sounds. The same caption about someone's work waits 30 seconds before it shows again. A falling tree is always captioned.
+
+**Reason / tradeoff:** A busy camp stays readable and costs little to draw. The numbers are a first judgment and haven't been measured. In a large work party some blows make no sound or throw no chips. The work itself doesn't change.

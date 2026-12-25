@@ -726,6 +726,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 {
     const FString BodyState = String(Row, TEXT("bodyState"));
     const FString Kind = String(Row, TEXT("kind"));
+    Art.bClimbs = Kind != TEXT("station") && Kind != TEXT("resource");
     const auto& MutableReg = MutableCharacterRegistry();
     if (bUseArt && BodyState.IsEmpty() && MutableReg.IsConfigured())
     {
@@ -1120,7 +1121,8 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
             ? FRotator(0, Yaw, 0).Quaternion() * RestingArtRotation(Art.ModelYaw)
             : FRotator(Art.Pitch, Yaw + Art.ModelYaw, 0).Quaternion();
         const double RunGroundLift = (Art.Mutable && Art.Mutable->GetCurrentGait() == EMotionGait::Run) ? 4.0 : 0.0;
-        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift);
+        const double Climb = Art.bClimbs ? 100. * WallLift(ToWorld(At)) : 0.;
+        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift + Climb);
         for (const auto& Part : Art.Parts)
         {
             // Mutable Head, Groom, and ChaosCloth attach hierarchically to BodyComp so
@@ -1162,6 +1164,8 @@ void AOpenLegendScene::ClearActors()
     }
     if (!Contacts.IsEmpty()) ++ChoicesRevision;
     Contacts.Reset();
+    Walls.Reset();
+    DrawWalls();
     PickableContacts.Reset();
     ShowConstructionPreview(nullptr);
     ClearArt(OwnArt);
@@ -2231,6 +2235,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         It.RemoveCurrent();
         bChoicesChanged = true;
     }
+    UpdateWalls();
     if (bChoicesChanged) ++ChoicesRevision;
     if (bFiresChanged || (VisibleFires.Num() > 8 && !Viewer.Equals(LastLightViewer, 0.2))) RefreshFireLights(Viewer);
 }
@@ -2578,7 +2583,7 @@ double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVecto
         if ((Budget || Total) && Length > 0.)
         {
             if (!TileWalkable(X, Z)) return Prior;
-            const double Factor = TilePace[Z * MapWidth + X];
+            const double Factor = TilePace[Z * MapWidth + X] * WallPace(X, Z);
             const double Until = FMath::Min(Crossing, Edge);
             const double Cost = (Until - Prior) * Length / Factor;
             if (Budget && Cost > *Budget)

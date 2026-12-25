@@ -4,6 +4,7 @@
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendAttack.h"
 #include "OpenLegendMenuPage.h"
+#include "OpenLegendOwnWork.h"
 #include "OpenLegendSteering.h"
 #include "OpenLegendVoices.h"
 #include "Styling/SlateBrush.h"
@@ -117,6 +118,20 @@ private:
         FString Support;
         bool operator==(const FBuildSite&) const = default;
     };
+    // A line of low wall, marked in two clicks. See OpenLegendWallBuild.cpp.
+    struct FWallLine
+    {
+        TOptional<FIntPoint> From, To;
+        // Where it will stand, and where it can't.
+        TArray<FBuildSite> Sections;
+        TArray<FVector> Crossed;
+        // The server checks the sections in turn before the work can start.
+        OpenLegend::FObject First;
+        int32 Next = 0, Blocked = 0;
+        TOptional<OpenLegend::FOwnWork> Work;
+        FString Material, MaterialName;
+        double MaterialEach = 0, WorkSeconds = 0, Height = 0;
+    };
     struct FBuildDraft
     {
         OpenLegend::FObject Definition, Preview, SubmittedCommand;
@@ -128,8 +143,33 @@ private:
         double CheckAt = 0;
         int32 Orientation = 0;
         bool bAssembly = false, bChecking = false;
+        TOptional<FWallLine> Wall;
     };
     TOptional<FBuildDraft> BuildDraft;
+    // What is left of a line of wall that the character is laying.
+    struct FWallWork
+    {
+        OpenLegend::FObject Definition, Asked;
+        TArray<FBuildSite> Left;
+        int32 Total = 0, Done = 0, LeftOut = 0;
+        TOptional<OpenLegend::FOwnWork> Current;
+    };
+    TOptional<FWallWork> WallWork;
+    void BeginWallLine(const OpenLegend::FObject& Choice);
+    void MarkWallLine(const FVector2D& Cursor);
+    bool EndWallLine();
+    void ShowWallLine();
+    void RestartWallCheck();
+    bool CheckWallSection(OpenLegend::FObject& Result);
+    static bool IsPlaceRefused(const FString& Code);
+    void ExpectWallWork();
+    FString WallCost(const FWallLine& Line) const;
+    void BeginWallWork();
+    void AskForWallSection();
+    bool AnswerWallSection(const OpenLegend::FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message);
+    void UpdateWallWork(const OpenLegend::FObject& View);
+    void EndWallWork(const FString& Why);
+    void SayOfWall(const FString& Text);
     FString BuildScope, BuildTimeline;
     uint64 BuildRequest = 0;
     bool bPickingBuildSite = false;
@@ -185,7 +225,7 @@ private:
     void QueueBuildPreview(double Delay);
     TSharedPtr<FJsonObject> MakeBuildPlan() const;
     bool CanStartBuild() const;
-    void FinishBuildRequest(const OpenLegend::FObject& Original, TOptional<bool> Accepted, const FString& Message);
+    void FinishBuildRequest(const OpenLegend::FObject& Original, TOptional<bool> Accepted, const FString& Code, const FString& Message);
     TSharedPtr<SVerticalBox> Choices, ContactDetails;
     TArray<TSharedPtr<FJsonValue>, TInlineAllocator<4>> ContactDetailFields;
 

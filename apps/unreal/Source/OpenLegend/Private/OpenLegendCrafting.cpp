@@ -7,6 +7,7 @@
 #include "OpenLegendArt.h"
 #include "OpenLegendActions.h"
 #include "OpenLegendGlass.h"
+#include "OpenLegendOwnWork.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
 #include "Widgets/Layout/SBorder.h"
@@ -179,6 +180,8 @@ public:
         return SEditableTextBox::OnKeyDown(Geometry, Event);
     }
 };
+
+const FString CraftedEvent = TEXT("crafted");
 
 class SCrafting final : public SCompoundWidget
 {
@@ -594,8 +597,8 @@ private:
                             return FText::FromString(Quantity > 1 ? TEXT("Craft ") + Amount(Quantity) : FString(TEXT("Craft"))); })]]]];
         Details->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
             .Visibility_Lambda([this] { return Batch && Batch->Total > 1 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-            .Text_Lambda([this] { return Batch ? FText::FromString(FString::Printf(TEXT("Making %d of %d"),
-                Batch->Total - Batch->Left + 1, Batch->Total)) : FText::GetEmpty(); })];
+            .Text_Lambda([this] { return Batch ? FText::FromString(FString::Printf(TEXT("Making %d of %d: %s"),
+                Batch->Total - Batch->Left + 1, Batch->Total, *Batch->Name)) : FText::GetEmpty(); })];
         Details->AddSlot().AutoHeight()[SAssignNew(OfferFeedback, SMenuReadRegion)
             .WaitingSince_Lambda([this] { return OfferStarted; })[
                 SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
@@ -784,66 +787,41 @@ private:
                     FText::FromString(TEXT("You have enough for {0}")), FText::AsNumber(Supplies.Batches(ShownMethod))); })]];
     }
 
-    // Making several asks for one at a time. The next is asked for once the last
-    // one's own event arrives, so stopping, walking off or running out ends the
-    // batch and keeps everything already finished.
+    // Making several asks for one at a time, and for the next once the last is finished.
     struct FBatch
     {
         TSharedPtr<FJsonObject> Command;
-        FString LastMade;
+        FOwnWork Work;
         int32 Left = 1, Total = 1;
-        double WorkSeenAt = 0;
+        FString Name;
     };
-
-    static FString NewestMade(const FObject& View)
-    {
-        const FString Self = String(Object(View, TEXT("player")), TEXT("id"));
-        FString Id;
-        double Latest = -1;
-        for (const auto& Entry : Array(View, TEXT("events")))
-        {
-            const auto Event = Record(Entry);
-            const double At = NumberOr(Event, TEXT("time"), -1);
-            if (At > Latest && SameWireText(String(Event, TEXT("type")), TEXT("crafted"))
-                && SameWireText(String(Event, TEXT("actorId")), Self)) { Latest = At; Id = String(Event, TEXT("id")); }
-        }
-        return Id;
-    }
 
     void StartBatch(const FObject& Command)
     {
-        Batch.Emplace();
-        Batch->Command = MakeShared<FJsonObject>(*Command);
-        Batch->Left = Batch->Total = FMath::Clamp(Quantity, 1, FMath::Max(1, Supplies.Batches(ShownMethod)));
-        SendBatch();
+        const int32 Count = FMath::Clamp(Quantity, 1, FMath::Max(1, Supplies.Batches(ShownMethod)));
+        const auto& Outputs = Array(ShownMethod, TEXT("outputs"));
+        Batch.Emplace(FBatch{MakeShared<FJsonObject>(*Command), FOwnWork(Session->GetView(), CraftedEvent), Count, Count,
+            String(Outputs.IsEmpty() ? ShownMethod : Record(Outputs[0]), TEXT("name"))});
+        Submit(MakeShared<FJsonObject>(*Command));
         Quantity = 1;
         UpdateDuration();
-    }
-
-    void SendBatch()
-    {
-        Batch->LastMade = NewestMade(Session->GetView());
-        Batch->WorkSeenAt = FPlatformTime::Seconds();
-        Submit(MakeShared<FJsonObject>(*Batch->Command));
     }
 
     void ContinueBatch()
     {
         if (!Batch) return;
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
-        const auto Body = Object(View, TEXT("player"));
-        if (!View || !Bool(Body, TEXT("alive")) || !Bool(Object(View, TEXT("access")), TEXT("controlling"))) { Batch.Reset(); return; }
-        const bool bWorking = Object(Body, TEXT("action")).IsValid();
-        if (!bWorking && CanSubmit() && !SameWireText(NewestMade(View), Batch->LastMade))
+        switch (Batch->Work.Read(View))
         {
-            if (--Batch->Left > 0) SendBatch();
-            else Batch.Reset();
-            return;
+        case FOwnWork::EState::Working: return;
+        case FOwnWork::EState::Blocked:
+        case FOwnWork::EState::Ended: return Batch.Reset();
+        case FOwnWork::EState::Finished:
+            if (!CanSubmit()) return;
+            if (--Batch->Left <= 0) return Batch.Reset();
+            Batch->Work = FOwnWork(View, CraftedEvent);
+            Submit(MakeShared<FJsonObject>(*Batch->Command));
         }
-        // The event of finished work can trail the end of that work by a moment.
-        constexpr double Settling = 2;
-        if (bWorking) Batch->WorkSeenAt = FPlatformTime::Seconds();
-        else if (FPlatformTime::Seconds() - Batch->WorkSeenAt > Settling) Batch.Reset();
     }
 
     void UpdateDuration()

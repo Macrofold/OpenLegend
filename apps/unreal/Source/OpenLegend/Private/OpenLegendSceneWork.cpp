@@ -193,12 +193,19 @@ void AOpenLegendScene::ShowBits(const FWorkBlow& Blow, int32 Count, const FVecto
     const bool bStill = IsGlassMotionReduced();
     const double Away = FVector::Dist(At, WorkEye);
     if (const auto* Look = Count > 0 ? WorkLooks.Piece(Blow.Piece) : nullptr; Look && Away < PiecesInSight)
-        if (const FString* Path = SceneryArt.Paths.Find(TEXT("bit.") + Blow.Piece))
-            if (auto* Mesh = LoadObject<UStaticMesh>(nullptr, **Path))
-                WorkBits.Throw(*this, *Mesh, *Look, Count, At, Out, Spread, Ground, bStill);
+        if (auto* Mesh = WorkModel(TEXT("bit.") + Blow.Piece))
+            WorkBits.Throw(*this, *Mesh, *Look, Count, At, Out, Spread, Ground, bStill);
     // Dust says nothing without its movement. The pieces on the ground keep the mark instead.
     if (Blow.Dust && DustPaint && BodyShape && !bStill && Away < DustInSight)
         WorkBits.Puff(*this, *BodyShape, *DustPaint, At, *Blow.Dust * (.06f + .94f * WaterDaylight), Blow.DustMetres, DustSeconds);
+}
+
+// Work asks for these on every blow and every frame, so each is loaded once and kept.
+UStaticMesh* AOpenLegendScene::WorkModel(const FString& Key)
+{
+    if (const auto* Known = WorkModels.Find(Key)) return *Known;
+    const FString* Path = SceneryArt.Paths.Find(Key);
+    return Path ? WorkModels.Add(Key, LoadObject<UStaticMesh>(nullptr, **Path)).Get() : nullptr;
 }
 
 void AOpenLegendScene::ListenFrom()
@@ -285,8 +292,7 @@ void AOpenLegendScene::PoseWork(FBodyArt& Art, const FStroke& Stroke, double Yaw
         Art.bWorking = true;
     }
 
-    const FString* Path = Stroke.Tool.IsEmpty() ? nullptr : SceneryArt.Paths.Find(TEXT("tool.") + Stroke.Tool);
-    auto* Model = Path ? LoadObject<UStaticMesh>(nullptr, **Path) : nullptr;
+    auto* Model = Stroke.Tool.IsEmpty() ? nullptr : WorkModel(TEXT("tool.") + Stroke.Tool);
     if (!Model) return DropTool(Art);
     // Rigs disagree about which way a hand bone points, so aim the tool by the forearm.
     FVector Hand, Elbow;
@@ -369,7 +375,7 @@ void AOpenLegendScene::TickFalls()
             {
                 WorkSounds.Play(*this, WorkLooks.Cracks.Sound, At, WorkLooks.Cracks.Volume, WorkLooks.Cracks.Range);
                 Caption(WorkLooks.Cracks, At, false);
-                CrackedAt = FPlatformTime::Seconds();
+                SeenCracks.Add(FPlatformTime::Seconds());
             }
         }
         const double Left = (Fall.LandsAt - SceneryClock) / ContactClockRate;
@@ -389,7 +395,7 @@ void AOpenLegendScene::TickFalls()
 void AOpenLegendScene::LandTree(FWorkable::FFall& Fall)
 {
     Fall.bLanded = true;
-    LandedAt = FPlatformTime::Seconds();
+    SeenLandings.Add(FPlatformTime::Seconds());
     const auto& Lands = WorkLooks.Lands;
     const auto& Strip = Fall.Strip;
     const auto Along = [&](double Share)
@@ -412,7 +418,8 @@ void AOpenLegendScene::LandTree(FWorkable::FFall& Fall)
 }
 
 // Events that this player's character perceived. Most falls are in view and have already
-// sounded. The rest were only heard, so they get a direction and no exact place.
+// sounded, and each of those accounts for one event. The rest were only heard, so they get a
+// direction and no exact place.
 void AOpenLegendScene::HearEvents(const FObject& View)
 {
     const auto Rows = View->TryGetField(TEXT("events"));
@@ -420,7 +427,8 @@ void AOpenLegendScene::HearEvents(const FObject& View)
     const bool bFirst = !EventRows.IsValid();
     EventRows = Rows;
     TSet<FString> Now;
-    const double Real = FPlatformTime::Seconds();
+    for (auto* Seen : {&SeenCracks, &SeenLandings})
+        Seen->RemoveAll([Oldest = FPlatformTime::Seconds() - EventIsFresh](double At) { return At < Oldest; });
     for (const auto& Value : Array(View, TEXT("events")))
     {
         const auto Event = Record(Value);
@@ -430,7 +438,8 @@ void AOpenLegendScene::HearEvents(const FObject& View)
             || SceneryClock - NumberOr(Event, TEXT("time"), 0) > EventIsFresh * ContactClockRate) continue;
         const FString Type = String(Event, TEXT("type"));
         const bool bCrack = SameWireText(Type, WorkLooks.Cracks.Event), bLands = SameWireText(Type, WorkLooks.Lands.Event);
-        if (Type.IsEmpty() || (!bCrack && !bLands) || Real - (bCrack ? CrackedAt : LandedAt) < EventIsFresh) continue;
+        if (Type.IsEmpty() || (!bCrack && !bLands)) continue;
+        if (auto& Seen = bCrack ? SeenCracks : SeenLandings; !Seen.IsEmpty()) { Seen.RemoveAt(0); continue; }
         const auto& Blow = bCrack ? WorkLooks.Cracks : WorkLooks.Lands;
         const FVector Ear = OwnBody ? OwnSceneLocation : WorkEye;
         FVector From = Ear;
