@@ -6,7 +6,7 @@ Shared rules stay with their owners: [combat](combat.md), [ranged aim and flight
 
 ## Three steps
 
-1. **Found and simple.** A person starts with a knife. Wood, flint, stone, bone and cord make every early weapon. The player knows these methods from the start and can teach them.
+1. **Found and simple.** The player starts with a knife, a field bow and six arrows. Wood, flint, stone, bone and cord make every early weapon. The player knows these methods from the start and can teach them.
 2. **Found iron.** The [lookout](rewarding-expeditions.md) holds the iron-headed Lookout spear and the Camp hammer.
 3. **Made iron.** The [Broken Watchpost](contested-watchpost.md) cache holds a smith's satchel with salvaged iron and one written method for each iron weapon. Its two occupants want to keep it.
 
@@ -31,12 +31,12 @@ Damage is health points before armor, wounds and guard. Chance is the base chanc
 | Bearded iron axe   | Both  |     18 |    .75 |   1.6 |      1.2 |      18 |      38 | Hammer        | Largest melee hit                          |
 | Iron glaive        | Both  |     15 |    .80 |   2.6 |      2.1 |      18 |      36 | Spear         | Longest reach of any melee weapon          |
 
-| Ranged weapon | Ammunition | Damage | Chance | Range | Recover | Flight speed | Timed release | Why pick it                                              |
-| ------------- | ---------- | -----: | -----: | ----: | ------: | -----------: | ------------- | -------------------------------------------------------- |
-| Field sling   | Stone      |     14 |    .75 |     6 |      18 |          0.5 | Sling         | Learned at the workshop; its user improves with practice |
-| Staff sling   | Stone      |     16 |    .65 |    14 |      30 |          1.0 | Sling         | Throws the same stones more than twice as far            |
-| Field bow     | Arrow      |     18 |    .75 |    24 |      24 |          3.0 | Bow           | Quick and accurate at distance                           |
-| Crossbow      | Bolt       |     36 |    .85 |    30 |      90 |          4.0 | Bow           | One bolt can drop a deer; slow to load                   |
+| Ranged weapon | Ammunition | Damage | Chance | Range | Recover | Flight speed | Timed release | Why pick it                                                                |
+| ------------- | ---------- | -----: | -----: | ----: | ------: | -----------: | ------------- | -------------------------------------------------------------------------- |
+| Field sling   | Stone      |     14 |    .75 |     6 |      18 |          0.5 | Sling         | Learned at the workshop; its user improves with practice                   |
+| Staff sling   | Stone      |     16 |    .65 |    14 |      30 |          1.0 | Sling         | Throws stones that lie everywhere, more than twice as far as a field sling |
+| Field bow     | Arrow      |     18 |    .75 |    24 |      24 |          3.0 | Bow           | Quick and accurate at distance; its few arrows are not recovered           |
+| Crossbow      | Bolt       |     36 |    .85 |    30 |      90 |          4.0 | Bow           | One bolt can drop a deer; slow to load                                     |
 
 All ranged weapons take both hands and use the shared 18-second shot preparation. Flight speed is metres per game second.
 

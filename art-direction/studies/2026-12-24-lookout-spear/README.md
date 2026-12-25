@@ -1,8 +1,8 @@
-# Lookout spear concepts (2026-12-24)
+# Lookout spear (2026-12-24)
 
 ## State
 
-Mike chose to take **all three** concepts forward (2026-12-24). Corrected reference views exist for each and were inspected; he has not reviewed them yet. The images are archived privately in S3. No 3D model and nothing in the game yet.
+Mike chose **all three** concepts (2026-12-24), then asked for all three in 3D with one paid try per head (2026-12-25). [All three models](#3d-models) are built, reviewed and exported, and await his acceptance. In the game they are three separate weapons in the [weapon set](../../../docs/worlds/base/weapons.md): the found Lookout spear uses c01, and a player can make the c02 and c03 spears. The game does not draw them yet.
 
 ## Brief
 
@@ -61,18 +61,54 @@ One agent per spear, all on the coordinating model. Images are in `views/c01`, `
 - **c01 blade:** about 2.6 cm thick at the ridge, as in the concept, which is heavy for a real spearhead.
 - **c02 foot:** flakier than the wood near the point.
 
+## 3D models
+
+Each spear is one straight prop in metres: `+Z` toward the tip, front facing `-Y`, origin at the centre of the main handhold. Empty objects mark `GripPrimary`, `GripSecondary` (52 cm further forward) and `Tip`.
+
+| Spear | Files in `export/` | Triangles | Length | Handhold | Texture sheets (2048 px) |
+| --- | --- | --- | --- | --- | --- |
+| c01 forged iron | `c01/lookout-spear-iron` | 32,608 | 2.10 m | 31.0 mm | pole and head, 3 each |
+| c02 all wood | `c02/lookout-spear-wood` | 50,784 | 2.10 m | 32.4 mm | one set of 3 |
+| c03 knapped flint | `c03/lookout-spear-flint` | 73,022 | 2.10 m | 33.9 mm | pole and head, 3 each |
+
+Each has a `.glb`, an `.fbx` and a `.blend`.
+
+**What the paid tries gave.** One Meshy multi-image job per head, four views each, 100,000 triangles, seed 11 (`models/m01-iron-head.glb`, `models/m03-flint-head.glb`, kept unchanged). Both had the right outline, straight axis and separate parts. Both were smooth: the iron had no hammer marks or rust, and the flint had no flake scars in its shape and glowing orange edges. Neither is used in the finished models. They served as a check on proportions.
+
+**How the finished models were built instead**, at no cost:
+
+- **Shape:** each head follows the front outline for width and the edge outline for thickness, centred on one straight axis. The flint's larger scars and the cord's turns are real geometry; finer marks are in the normal sheets.
+- **Colour:** taken from the approved images. Poles and wraps are the close views unrolled round the pole; blades are projected from the front and back. The iron's worn edge follows the approved edge view.
+- **Fine relief:** worked out from the shading in the same images, so it is an estimate rather than a scan.
+- **Filled in:** wood between the close views repeats clean stretches of them, joined where they differ least. The flint binding uses all four approved sides. Every other wrap was only drawn from the front, so its sides and back reuse that front, shifted until the strips or cord turns meet. The iron neck takes its rust from the blade, because the front and back views mirror each other there. The iron spear's hidden pole end borrows the wood spear's end grain.
+
+Scripts are in `work/`: `unroll.py` (shared), `pole_c02.py`, `spear_c01.py`, `spear_c03.py`, `assemble.py`, `render.py`, `axis.py` (looks down the shaft), `ends.py` (finds open ends), `verify.py` (measures an export); `check.sh` rebuilds and renders one spear.
+
+**Unreal import:** normal maps are OpenGL (`+Y`), so flip green. The third sheet packs occlusion, roughness and metalness in red, green and blue.
+
+**Checked on the final exports** (`verify.py`, `ends.py`, `axis.py` and the [strict prop report](../../../docs/production-workflows/art-flows/tools.md)): correct length and grip points, shaft centred on its axis to within 0.1 mm, no reversed or empty faces, no open ends, and both file types inside the prop limits. Every side was compared with its approved view at matched scale, in colour and in bare clay.
+
+**Independent review.** A fresh reviewer who had not built them compared all three with the approved views. It found no fault in the flint spear that had to be fixed. On the iron spear it rejected mirrored marks on the foot ring and a smeared point; on the wood spear, a pasted-looking foot, blurry wood beside the wraps and a visible seam in the rawhide. All are corrected in the final exports, along with the iron spear's hand stain and the flint spear's pole colour and missing knot.
+
+**Left as they are**, visible only close up: the iron spear's socket is darker and lumpier than approved and its blade edge is duller; the wood spear's foot marks repeat round the pole and its point is mirrored left and right; the flint spear's pole streaks are slightly strong and its pitch is smooth.
+
+**Not checked:**
+
+- **In a hand.** The [grip check](../../../docs/production-workflows/art-flows/3d-props-and-objects.md#part-by-part-cold-visual-review-checklist-weapons--held-tools) needs the approved body. It is not on this Mac or its drives, and its upload was prepared but never published, so there was nothing to download.
+- **In Unreal.** No import or lighting check yet.
+
 ## Cost
 
-Balance 1,713.75 → 1,612.75 Higgsfield credits: **101 credits, about $3.94–4.95** at the Plus plan's value, inside the $10 task budget. Concepts cost 6.5; views cost 35 for c01, 28 for c02 and 31.5 for c03. Refused jobs were refunded.
+Balance 1,713.75 → 1,552.75 Higgsfield credits: **161 credits, about $6.30–7.90** at the Plus plan's value, inside the $10 task budget. Concepts cost 6.5; views cost 35 for c01, 28 for c02 and 31.5 for c03; the two paid heads cost 30 each. Refused jobs were refunded.
 
 The content filter refused several plain descriptions with status `nsfw`. What passed on GPT Image 2.5: an honest archaeology description, a flat outline guide as the first image and a small material crop as the second. c03's concept used Nano Banana 2.1; under Mike's later [rule on art models](../../../.agents/rules/swarming/creative.md#never-use-a-lower-model-for-art), its views used GPT Image 2.5 only.
 
 ## Resume
 
-- **Working files:** `OpenLegend-art/2026-12-24-lookout-spear/study/` on Mike's external drive `Extreme SSD 1`: `concepts/`, `views/` and `review/`.
-- **Private archive (2026-12-25):** two `study` revisions of owner `collection/art-studies`, asset `lookout-spear-20261224`, in `art-studies` / `curated-private`. Uses are `private-study`, `source`, `offline` and `recovery`. All 175 files were downloaded again and matched the originals.
+- **Working files:** `OpenLegend-art/2026-12-24-lookout-spear/study/` on Mike's external drive `Extreme SSD 1`: `concepts/`, `views/`, `models/` (paid heads), `work/` (scripts and texture sheets), `export/` and `review/`.
+- **Private archive (2026-12-25):** three `study` revisions of owner `collection/art-studies`, asset `lookout-spear-20261224`, in `art-studies` / `curated-private`. Uses are `private-study`, `source`, `offline` and `recovery`. All 529 files were downloaded again and matched the originals.
   - Concepts: revision `concepts-20261224`, operation `lookout-spear-concepts-20261224`, 22 files, 15,963,817 bytes, manifest SHA-256 `a89f78ebe57ce059a3d8914d84a99027c819b8e975110f7523602803f5bebc4c`; list in [archive-concepts.index.json](archive-concepts.index.json).
   - Views: revision `views-20261225`, operation `lookout-spear-views-20261225`, 153 files, 133,382,530 bytes, manifest SHA-256 `6f779ecedd4a10c9cc26a9db3754c546858b394ffcafd2ea57feb5e7dee95217`; list in [archive-views.index.json](archive-views.index.json).
-- **Fetch** into a new folder outside the repository: `pnpm assets workspace --index art-direction/studies/2026-12-24-lookout-spear/archive-views.index.json --all --output NEW_FOLDER`.
-- **Next:** Mike reviews the views, then approves 3D work. Build each pole in Blender and use generated detail only for heads and wraps. A finished held weapon also needs the approved body's hand for the grip check; that file was not found on this Mac.
-- **Open:** how three spears are used in the game, which defines only one Lookout spear. c01 and c03 need their own item text, since "a long wooden spear" fits only c02.
+  - Models: revision `models-20261225`, operation `lookout-spear-20261224-models-20261225`, 354 files, 502,930,095 bytes, manifest SHA-256 `d79e19c960fc2da1440ef7d6aa972b7f854bfd34cf4ade43a065fa58832aa3cf`; paid heads, scripts, texture sheets, exports and every review render; list in [archive-models.index.json](archive-models.index.json).
+- **Fetch** into a new folder outside the repository: `pnpm assets workspace --index art-direction/studies/2026-12-24-lookout-spear/archive-models.index.json --all --output NEW_FOLDER`. Use another index for the concepts or views.
+- **Next:** Mike accepts or corrects the three models. Then do the grip check on the Mac that holds the approved body. [WPN03–WPN05](../../../docs/maintainers/weapons.md) own acceptance, pictures and showing them in the game.

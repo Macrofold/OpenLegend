@@ -72,7 +72,7 @@ Do not add a weapon-specific branch to the server or client. If a weapon needs b
 | Simulation step          | None. No new system or per-step work                                                                                                  |
 | Resident decisions       | None for the four residents. Kest and Orin can see one more item, the satchel, in the cache                                           |
 | Someone carrying weapons | One attack choice for each carried melee weapon and visible living target. This already existed; more weapons make it easier to reach |
-| World start              | 13 more definitions, 13 more methods and 5 records, installed once                                                                    |
+| World start              | 14 more definitions, 13 more methods and 5 records, installed once                                                                    |
 | Inventory page           | About 300 bytes for each weapon shown ([WPN-L04](../limits/weapons.md#wpn-l04--weapon-facts-in-the-inventory))                        |
 
 **Experiment — residents who know weapon methods (WPN06).** Uncertain and not enabled. Change only the `learning` value of the eight early methods from `authored-player` to `authored-elementary`, then compare matched resident decisions before and after: request size, latency, cost, and whether residents still choose sensible work. Keep the change only if decisions are no worse and residents use the weapons in a way a player notices.

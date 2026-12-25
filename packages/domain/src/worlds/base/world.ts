@@ -106,7 +106,13 @@ import {
 import { livingBody, nativeActor, hasMemory } from '../../living.js';
 import traitCatalogue from './config/traits.json' with { type: 'json' };
 import { migrateCognition } from '../../experience.js';
-import type { ActorComponent, CharacterTrait, Entity, WorldState } from '../../types.js';
+import type {
+  ActorComponent,
+  CharacterTrait,
+  Entity,
+  WorldState,
+  RecipeDefinition,
+} from '../../types.js';
 import type { ConstructionPermission } from '../../assembly-types.js';
 import { tracksMaterialOrigins } from '../../material-inventory.js';
 import { BASE_RESOURCE_GATHERING_SECONDS, BASE_GATHERING_POLICY } from './resources.js';
