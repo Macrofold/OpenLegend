@@ -760,16 +760,16 @@ def make_weather_materials(substrate):
             choose(material, "translucency_lighting_mode", lighting)
         return material, node
 
-    def in_front_of_mist(material):
-        choose(material, "translucency_pass", "MTP_AfterDOF")
-        # Quick thin shapes would otherwise smear into trails.
-        material.set_editor_property("enable_responsive_aa", True)
+    def in_front_of_mist(material, stage):
+        choose(material, "translucency_pass", stage)
         material.set_editor_property("two_sided", True)
 
     # Everything that falls, splashes, drips, drifts, smokes or sparks. One light reading per corner is enough
     # for shapes this small, and takes in the sun, the sky, fires and lightning.
     material, node = start("Falling", "BLEND_Translucent", "TLM_VolumetricPerVertexNonDirectional")
-    in_front_of_mist(material)
+    # Drawn after the picture is smoothed over several frames, which would leave a faint drop and two ghosts of it.
+    # Nothing tests depth this late. The soft edge below also hides what is behind something.
+    in_front_of_mist(material, "MTP_AfterMotionBlur")
     corner = node(unreal.MaterialExpressionTextureCoordinate)
     inputs = {"corner": corner}
     for index, name in enumerate(("seedA", "seedB", "seedC"), 1):
@@ -811,7 +811,8 @@ def make_weather_materials(substrate):
     # A bolt is a camera-facing strip: a white core inside a faint violet glow.
     material, node = start("Bolt", "BLEND_Additive")
     material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    in_front_of_mist(material)
+    in_front_of_mist(material, "MTP_AfterDOF")
+    material.set_editor_property("enable_responsive_aa", True)
     paint = node(unreal.MaterialExpressionVertexColor)
     glow = shader_node(material, """
         float x = across.x, edge = saturate(1 - x * x);
