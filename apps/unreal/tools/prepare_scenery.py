@@ -195,6 +195,10 @@ def write_quiet_shape(path, source, atlases):
     width = max(high[0] - low[0], high[2] - low[2])
     extent = (width, high[1] - low[1], width)
     pivot = ((low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2)
+    if any(paint["name"] == "tree_small_02_trunk" for paint in model["materials"]):
+        # A crooked tree stands where its trunk meets the ground, which is this scan's
+        # origin. Under the middle of its crown, people would cut and fell it beside itself.
+        pivot = (0, low[1], 0)
     uv_transforms, grass_material, scan_leaves = {}, None, None
     for index, paint in enumerate(model["materials"]):
         name = paint["name"]
