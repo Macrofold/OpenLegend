@@ -834,6 +834,8 @@ fn scenery_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
         #[serde(flatten)]
         headers: CommandHeaders,
         target_id: String,
