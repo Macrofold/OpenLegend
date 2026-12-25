@@ -146,7 +146,7 @@ _Example._ An adult in the bundled world needs a gap of a little under 0.6 m to 
 **Living in a building is stricter, because a few rules depend on it:** [who counts for protection](damage-and-protection.md#protection-settings), the clear way to a door, and who can take over an unkept building.
 
 - **It starts** when someone sleeps there regularly and one of its caretakers has agreed to it, by saying so or by giving them a key or any right. A caretaker needs nobody's agreement. An unkept building has nobody to agree, so there regular sleep is enough. In the bundled world "regularly" means three of any seven nights in a row, leaving out nights when that person was out of the world. Nobody comes to live somewhere by saying so, or by one nap.
-- **It lasts** through journeys. It ends when they say so, when the caretakers take back their agreement, when they have been in the world for 30 nights without sleeping there, or when they have been out of the world for 90 real days. Both numbers are the bundled world's.
+- **It lasts** through journeys. It ends when they say so, when the caretakers take back their agreement, when they have been in the world for 30 nights without sleeping there, or when they have been out of the world for 30 real days. That is the same time after which someone can [ask for an unused home](homes-and-settlements.md#a-home-whose-owner-never-returns). Both numbers are the bundled world's.
 - **People in a ready-made building** live there from the start of the world.
 
 **What follows from calling a place home,** and what doesn't:
@@ -154,7 +154,7 @@ _Example._ An adult in the bundled world needs a gap of a little under 0.6 m to 
 - Several people can share a home, and one person can have several.
 - It stays the same home through rebuilding. If Mara replaces every wall over the years, it is still Mara's home.
 - Joining two buildings doesn't merge two households, their goods or their memories. Dividing a room doesn't split one.
-- It gives **no teleport, no place to return to after death, and no protection.** Its safety comes from its parts, who is nearby and [the world's settings](damage-and-protection.md#protection-settings).
+- It gives **no teleport, no place to return to after death, and no shield.** Its safety comes from its parts, who is nearby and [the world's settings](damage-and-protection.md#protection-settings). If you live there and your character is inside, they [defend it](damage-and-protection.md#your-character-defends-your-home), even while you aren't playing.
 - Calling a place home doesn't settle whose it is. That is one of [four different questions](homes-and-settlements.md#four-different-questions).
 
 ## What happens when

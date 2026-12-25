@@ -87,7 +87,19 @@ The project owner chose real causes, slow and noticeable. The research supports 
 - Most of the materials stay where they fell, and [the arrangement is remembered](changing-and-repairing.md#rebuild-as-it-was).
 - The caretaker can ask what changed, and what the marks suggest.
 
-**What stays exposed.** A house with no residents and no neighbors. That is [CON-Q01](README.md#open-questions). No game in the study shows ordinary NPC neighbors protecting homes, so even the village case is a hope to test.
+**Who defends a lone house.** The project owner was asked whether a house with no residents and no neighbors should get more protection. The answer was that anyone can break in and [your character automatically defends it](damage-and-protection.md#your-character-defends-your-home). That fits the choice of real causes, because a person in the house is a cause and a shield isn't. It also makes where you leave the world a real decision.
+
+The answer didn't say what happens while the player is out of the world. The question was about homes whose players are away, so the design has the character defend then too. That bends an accepted protection: until now nothing could hurt a character whose player had left.
+
+| What an absent player's character risks                             | For                                                                       | Against                                                                                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hurt and knocked down, never killed or robbed** (used for now)    | The intruder faces a real opponent. The player loses a fight, not a life. | The risk isn't equal. An intruder who is knocked down can be robbed or killed by anyone who comes along.                                             |
+| The same as when you play, death included                           | Both sides risk the same.                                                 | Going to bed at home becomes the most dangerous way to stop playing. People would leave from an inn or the woods, and homes would stand empty again. |
+| Nothing, because characters defend only while their player is there | Keeps today's protection whole.                                           | Attackers simply wait until the player leaves, as they do in the games above.                                                                        |
+
+Which of these it should be is [CON-Q07](README.md#open-questions). The research didn't look at characters who fight without their player, so there is no evidence yet about how it feels to either side.
+
+**What stays exposed.** A house with nobody in it and nobody near. The project owner accepts that. No game in the study shows ordinary NPC neighbors protecting homes, so even the village case is a hope to test.
 
 | Protection considered                     | Why it isn't the bundled world's rule                                                                                                                                                                                                              |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,7 +113,7 @@ The project owner chose real causes, slow and noticeable. The research supports 
 
 ## Three rules with no physical cause
 
-The [property rules](../goals-and-intentions/property-and-exchange.md) say that anyone can try anything their body allows, and that only a real cause stops them. This design asks for three exceptions in the bundled world ([CON-Q04](README.md#open-questions)): no building onto or right beside someone else's building without agreement, no closing the last way through a road or shared door, and no careful dismantling by people who don't look after the place.
+The [property rules](../goals-and-intentions/property-and-exchange.md) say that anyone can try anything their body allows, and that only a real cause stops them. This design makes three exceptions in the bundled world, which the project owner accepted on December 25, 2026 ([CON-Q04](README.md#answered-questions)): no building onto or right beside someone else's building without agreement, no closing the last way through a road or shared door, and no careful dismantling by people who don't look after the place.
 
 They exist because building is cheap and harm by building is hard to undo while someone sleeps. Walling in a house, laying foundations across a road and sealing doors after a raid are all recorded elsewhere. The cost is honesty: the game says no where a real wall would have gone up. The refusal also tells a stranger that somebody looks after the building, though never who. That is why they are stated before anyone joins and why any world can drop them.
 
@@ -109,14 +121,14 @@ They exist because building is cheap and harm by building is hard to undo while 
 
 With no decay and no rent, a good valley can fill with houses nobody uses.
 
-| Approach                             | What happened elsewhere                                                                                                                                                           | Judgment                                                                 |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Decay, rent or tax                   | Frees land. People resent it. [Dune: Awakening](../../../archive/02-research/game-inspiration/research-construction-games-without-dossiers.md) removed its tax in February 2026.  | Rejected by the project owner.                                           |
-| Do nothing                           | [Pax Dei](../../../archive/02-research/game-inspiration/dossiers/pax-dei/01-gameplay-and-world.md#construction-study--december-24-2026) named a ghost-town problem within a year. | The rule until CON-Q02 is answered. Fine in the wild and poor in a town. |
-| First to click gets the freed land   | People waited for hours beside dying houses and used scripts.                                                                                                                     | Never.                                                                   |
-| Pack the building away for its owner | Several games store a base and give it back. Nothing is lost.                                                                                                                     | Recommended, but only when someone asks and after notice.                |
+| Approach                             | What happened elsewhere                                                                                                                                                           | Judgment                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Decay, rent or tax                   | Frees land. People resent it. [Dune: Awakening](../../../archive/02-research/game-inspiration/research-construction-games-without-dossiers.md) removed its tax in February 2026.  | Rejected by the project owner.                                                             |
+| Do nothing                           | [Pax Dei](../../../archive/02-research/game-inspiration/dossiers/pax-dei/01-gameplay-and-world.md#construction-study--december-24-2026) named a ghost-town problem within a year. | Fine in the wild and poor in a town. It is still what happens to a home nobody asks about. |
+| First to click gets the freed land   | People waited for hours beside dying houses and used scripts.                                                                                                                     | Never.                                                                                     |
+| Pack the building away for its owner | Several games store a base and give it back. Nothing is lost.                                                                                                                     | Chosen, but only when someone asks and after notice.                                       |
 
-The [recommended rule](homes-and-settlements.md#a-home-whose-owner-never-returns) combines the last with asking first. Packing a building away has no cause inside the world, so it is stated as a world rule and not dressed up as an event. No example was found of this as a standing rule in one lasting shared world. The nearest is [Star Wars Galaxies](../../../archive/02-research/game-inspiration/research-construction-games-without-dossiers.md#star-wars-galaxies), which let players ask for abandoned houses to be packed up in two one-time clean-ups, in 2007 and 2009. Its weakness is that an empty house nobody asks about stays, and a town made of those would still feel dead. The town can ask on its own behalf.
+The [rule](homes-and-settlements.md#a-home-whose-owner-never-returns) combines the last with asking first. The project owner set the wait at 30 real days ([CON-Q02](README.md#answered-questions)). The recommendation had been 90. The shorter wait frees ground sooner. It also reaches people who take a long break from the game, so the notice, the one-word reply, the named successor and packing everything whole matter more. Packing a building away has no cause inside the world, so it is stated as a world rule and not dressed up as an event. No example was found of this as a standing rule in one lasting shared world. The nearest is [Star Wars Galaxies](../../../archive/02-research/game-inspiration/research-construction-games-without-dossiers.md#star-wars-galaxies), which let players ask for abandoned houses to be packed up in two one-time clean-ups, in 2007 and 2009. Its weakness is that an empty house nobody asks about stays, and a town made of those would still feel dead. The town can ask on its own behalf.
 
 ## What careful removal gives back
 
@@ -124,18 +136,21 @@ Everything. A loss on every change would make materials scarcer and stop people 
 
 ## Falling parts
 
-Until [CON-Q03](README.md#open-questions) is answered, nothing that falls hurts anyone, even stone. That is safe and a little false. Injury would make heavy building weighty and would also hand people a new way to hurt each other. The recommendation is to allow injury after a warning, never fatal to a healthy person, and to settle it before anyone walks on an upper floor.
+If stone fell on people harmlessly, heavy building would feel false. If it could kill, every post would be a weapon. The project owner chose the middle for everything that falls, trees and rocks included: it [can hurt badly and never kills](support-and-collapse.md#people-under-a-collapse), and always after a warning. How badly is still to be set ([CON-N19](README.md#needs-design)), before turf and stone arrive in stage 2.
 
 ## What would change these choices
 
-| What we see in play                                                         | What to reconsider                                              |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| People draw a house, then stop before building it                           | Loads and step times, in that order                             |
-| People turn off or fight the automatic joints                               | Which help is on at the start                                   |
-| Most drawn houses are plain rectangles because roofs refuse anything else   | Bring joined roofs forward ([CON-N05](README.md#needs-design))  |
-| People who live alone lose homes overnight, or build only in hiding         | [CON-Q01](README.md#open-questions): try One way in             |
-| Nobody forces a door in weeks of shared play                                | Whether open damage earns its cost                              |
-| People can't say why a part was refused, or why something fell              | The wording first, then the support rule                        |
-| Helpers stand idle beside a site with work to do                            | How work is divided and what blocks it, before adding more NPCs |
-| Friends finish a house and the person who planned it feels they did nothing | Keep the first and last pieces for the planner                  |
-| Popular places fill with houses nobody uses                                 | [CON-Q02](README.md#open-questions)                             |
+| What we see in play                                                         | What to reconsider                                                                                                                           |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| People draw a house, then stop before building it                           | Loads and step times, in that order                                                                                                          |
+| People turn off or fight the automatic joints                               | Which help is on at the start                                                                                                                |
+| Most drawn houses are plain rectangles because roofs refuse anything else   | Bring joined roofs forward ([CON-N05](README.md#needs-design))                                                                               |
+| People who live alone lose homes overnight, or build only in hiding         | Whether [characters who defend their home](damage-and-protection.md#your-character-defends-your-home) are strong enough. Then try One way in |
+| Players are woken night after night for sport, or turn the defense off      | How often one house can call its player's character up, and what the intruder risks                                                          |
+| Everyone leaves the world from an inn to keep out of fights                 | What an absent player's character risks ([CON-Q07](README.md#open-questions))                                                                |
+| Nobody forces a door in weeks of shared play                                | Whether open damage earns its cost                                                                                                           |
+| People can't say why a part was refused, or why something fell              | The wording first, then the support rule                                                                                                     |
+| Helpers stand idle beside a site with work to do                            | How work is divided and what blocks it, before adding more NPCs                                                                              |
+| Friends finish a house and the person who planned it feels they did nothing | Keep the first and last pieces for the planner                                                                                               |
+| Popular places fill with houses nobody uses                                 | Whether people know they can [ask for one](homes-and-settlements.md#a-home-whose-owner-never-returns)                                        |
+| People log in only to keep a home, or come back to find it packed           | Lengthen the 30 days, or let one "Keep it" last longer                                                                                       |

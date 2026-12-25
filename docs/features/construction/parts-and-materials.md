@@ -257,7 +257,7 @@ In the bundled world everyone [starts with](../../worlds/base/construction.md#wh
 
 _Example._ Mara is new and wants the example cottage. Its frame is timber and its door is planks, which Mara hasn't learned. Mara can ask Tavin, who knows both, to work beside them. Or they can build the same cottage in light poles. Poles are too short to cross its 4 m width in one go, so it needs two posts standing indoors, one under each of the two inner roof frames. A hide hangs in the doorway until Mara learns planks.
 
-**This is provisional.** Whether methods are learned at all is [CON-Q05](README.md#open-questions), and how learning works is [CON-N02](README.md#needs-design). Until learning is designed, everyone knows every method the current [stage](README.md#scope-and-stages) offers, because helpers who could teach arrive only in stage 3. If the final answer is that everyone knows every method, only this section changes. Drawing and building stay as they are.
+**The project owner agreed on December 25, 2026 that methods are learned** ([CON-Q05](README.md#answered-questions)). How learning works still needs design ([CON-N02](README.md#needs-design)). Until learning is designed, everyone knows every method the current [stage](README.md#scope-and-stages) offers, because helpers who could teach arrive only in stage 3. Another world may let everyone know every method from the start. Drawing and building work the same there.
 
 ## What happens when
 

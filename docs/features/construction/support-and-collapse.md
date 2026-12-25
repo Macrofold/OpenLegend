@@ -160,20 +160,29 @@ _Decided by question 1._ The wall is three sections long and two rows high. Some
 
 ## People under a collapse
 
-**The rule now: falling parts hurt nobody and trap nobody.** This covers every part, timber and stone included. In the bundled world it stands until the project owner answers [CON-Q03](README.md#open-questions).
+**A heavy part that falls can hurt someone badly. It never kills a person and never traps anyone.** The project owner decided this on December 25, 2026, for everything that falls: trees, rocks and buildings. The general rule belongs to the destructible-environment design, which is being written alongside this one (`docs/features/destructible-environment/how-things-break.md`, not part of this branch yet). Here is what it means for buildings.
 
-- A falling part gives its warning, falls and comes to rest around people. Nobody underneath is hurt, moved or pinned. Animals are treated the same way.
+- **The warning comes first, always.** In the bundled world that is 5 seconds, long enough to walk out of an ordinary room.
+- **Heavy parts can hurt.** That means anything of timber, turf, cob, stone, brick or tile. **Light parts hurt nobody:** cloth, hide, thatch, wattle and poles simply drop.
+- **Only what is underneath is hit.** The part hurts someone standing or lying where it lands, by the [ordinary injury rules](../physical-combat/injuries.md). One falling part hurts each person once.
+- **It never kills a person or knocks them out.** However many parts fall, a person keeps at least a little health. Someone who is already down isn't harmed further. Animals can be killed.
+- **Nobody is buried or pinned.** The parts come to rest around people.
 - Rubble never shuts anyone in for good. Anyone can climb over it or clear it, with or without permission.
 - A person who has left the world isn't touched by anything that falls.
-- The creak should wake people sleeping in that building. Today no sound wakes a sleeper, so this waits for [CON-N18](README.md#needs-design). Until then a sleeper sleeps through it unhurt.
+- **The creak wakes people sleeping in that building.** Today no sound wakes a sleeper, so this waits for [CON-N18](README.md#needs-design). Until that change is made, a falling part doesn't hurt someone who is asleep, because they had no chance to leave.
+- **Whoever caused the fall caused the injury.** It is remembered and talked about like a blow.
+
+How much each kind of part hurts isn't set yet ([CON-N19](README.md#needs-design)). Falling parts hurt nobody until it is. That has to be settled before stage 2, which brings turf and stone.
+
+_Example._ Someone cuts through the post under the middle of Tavin's turf roof while Tavin eats below. The roof frame creaks and dust comes down. Tavin has 5 seconds, sees "The roof above you is giving way" and is out of the door in 2. If Tavin stays, the frame and the turf land. Tavin is badly hurt, still conscious, and can climb out over the rubble. If the roof had been thatch on poles, Tavin would only have been covered in reed.
 
 **What someone can do in the warning time:** walk out from under it, call to others, wake a sleeper within reach, or fit one prop if they already have a pole at hand. Someone under it sees a plain message, such as "The roof above you is giving way."
 
-**The proposal, not yet approved (CON-Q03).** Falling parts could injure someone underneath, by the [ordinary injury rules](../physical-combat/injuries.md), after the same warning. They would never kill someone who was healthy and never touch someone who has left the world. Five light materials would still hurt nobody: cloth, hide, thatch, wattle and poles. Everything else could, timber included. The injury would be the doing of whoever caused the collapse. The reason for it is that a stone roof that lands on people harmlessly makes building in stone feel weightless.
+**Why falls hurt but don't kill.** A stone roof that lands on people harmlessly would make building in stone feel weightless. A roof that could kill would make every post a weapon.
 
 **People standing on something that breaks.** On a floor or deck no more than 1.5 m above the ground, in the bundled world, a person comes down with it and stands on the ground unhurt. Anything higher has no rule yet: [CON-N19](README.md#needs-design). Upper floors, balconies, scaffolding and bridges that people can walk on wait until it has one. What is settled is that nobody can _take down_ a floor under someone. That step [waits, then stops](building-work.md#people-and-things-in-the-way).
 
-**Why a collapse makes a poor weapon.** Posts, beams and piers are thick and slow to break. The fall is announced. For now it hurts nobody. The cause is a fact of the event like any other, and [people who saw it](damage-and-protection.md#evidence) can say who did it.
+**Why a collapse makes a poor weapon.** Posts, beams and piers are thick and slow to break. The fall is announced, and it can't kill. The cause is a fact of the event like any other, and [people who saw it](damage-and-protection.md#evidence) can say who did it.
 
 ## Taking away support on purpose
 

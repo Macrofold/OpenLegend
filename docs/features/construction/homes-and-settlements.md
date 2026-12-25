@@ -95,7 +95,7 @@ Mara sells the cottage by the mill to Tavin. It is the [example cottage](parts-a
 
 ## Neighbors
 
-These rules let people live close together without building against each other. Those marked † are stated rules of the bundled world with no cause inside it. They await the project owner's decision ([CON-Q04](README.md#open-questions)) and apply as written until then.
+These rules let people live close together without building against each other. Those marked † are [stated rules](world-settings.md#the-three-stated-rules) of the bundled world with no cause inside it. The project owner accepted them on December 25, 2026.
 
 - **Not onto it, and not within 1 m.†** Nobody fits a new part onto, joined to or within 1 m of a building someone else looks after, unless one of its caretakers agrees. The distance is measured between the nearest parts, roof edges included. The 1 m applies beside anything with a roof, or with walls [too high to climb](building-work.md#a-way-out) around a space. Beside a fence, a low wall or loose posts the rule is only not to build onto them, so a cheap fence can't keep a neighbor from extending. The message is "Someone looks after this building. Ask them first." It never says who.
 - **Leave a way to the door.†** Each lived-in building keeps one clear way, 1.5 m wide, from a door to open ground.
@@ -140,57 +140,59 @@ _Example._ Joss finds a roofless hut with nobody looking after it. Joss takes it
 
 ## A home whose owner never returns
 
-**Not decided. Until the project owner answers [CON-Q02](README.md#open-questions), nothing at all happens to such a home, however long nobody comes.** Nobody can ask for its site, no notice is sent, nothing is packed away and it never becomes unkept. The rest of this section is a proposal.
+**Once nobody has used a home for 30 real days, someone who wants the site can ask for it.** The project owner decided this on December 25, 2026 ([CON-Q02](README.md#answered-questions)). If nobody asks, nothing happens to the home, however long it stands empty, and it never becomes unkept.
 
 **The problem.** Nothing decays and nobody pays rent. Over the years a good valley could fill with houses that nobody uses, and newcomers would find no room.
 
-**The proposal: ask, give notice, then pack it away.** It would be a rule of the world, told to everyone before they build. It wouldn't be dressed up as a storm or a theft. The numbers are proposed values for the bundled world.
+**The rule: ask, give notice, then pack it away.** It is a rule of the world, told to everyone before they build. It isn't dressed up as a storm or a theft. The 30 days are the project owner's choice. The other numbers are starting values for the bundled world.
 
-1. **It starts only if both of these are true.** Nobody with any right to the building has used it for 90 real days. And someone who wants the site asks for it, or the town asks for itself.
+1. **It starts only if both of these are true.** Nobody with any right to the building has used it for 30 real days. And someone who wants the site asks for it, or the town asks for itself.
 2. **Everyone with a right to it is told,** and has 14 real days to answer. The notice says which building, by what date, and what the answers do. It doesn't say who asked.
-3. **One "Keep it" ends the matter** for another 90 real days. Anyone with a right can say it, once, with no reason.
+3. **One "Keep it" ends the matter** for another 30 real days. Anyone with a right can say it, once, with no reason.
 4. **A named successor may take it over instead,** and the house stays standing. Its caretaker must have named them beforehand. The successor gets the same notice and has the same 14 days to accept. A "Keep it" from someone with a right comes first.
 5. **If nobody does either, the whole building is packed away for its caretakers,** with everything of theirs that is in it. Nothing is lost, and nothing is given to the person who asked. It is kept with no time limit.
 6. **On returning, a caretaker places it again.** It opens as a plan with every real part ready at hand, on the old site if that is free or anywhere else that suits.
+7. **The person who asked has the empty site to themselves for 14 real days.** If they haven't fitted a first part by then, it is free ground like any other. This is the only time the game holds a place for anybody. It holds only the ground the old building stood on.
 
 **Using a home** means that someone with a right enters it, sleeps, works or builds there, or that an NPC lives there. A short visit counts.
 
-**It never happens to a home where anyone regularly sleeps,** with or without a right to it or a caretaker's agreement, because nobody is turned out of the place where they sleep. Someone who has themself been out of the world for those 90 real days doesn't count. If someone moves in during the notice, the matter ends. During a [break-in](damage-and-protection.md#protection-settings), packing waits until the break-in is over.
+**It never happens to a home where anyone regularly sleeps,** with or without a right to it or a caretaker's agreement, because nobody is turned out of the place where they sleep. Someone who has themself been out of the world for those 30 real days doesn't count. If someone moves in during the notice, the matter ends. During a [break-in](damage-and-protection.md#protection-settings), packing waits until the break-in is over.
 
-### If it were approved: a dated example
+### A dated example
 
 Mara's cottage by the mill has nobody living in it. Ada holds Help build. Tavin wants the site.
 
-| Date          | What happens                                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| March 1, 2027 | Mara's last visit.                                                                                                                      |
-| May 30, 2027  | 90 real days have passed. Nothing happens, because nobody has asked.                                                                    |
-| June 12, 2027 | Tavin asks for the site. Mara and Ada are told that they have until June 26. The cottage stands as before, and nobody may take it down. |
-| June 26, 2027 | The 14 days end.                                                                                                                        |
+| Date           | What happens                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| March 1, 2027  | Mara's last visit.                                                                                                                      |
+| March 31, 2027 | 30 real days have passed. Nothing happens, because nobody has asked.                                                                    |
+| June 12, 2027  | Tavin asks for the site. Mara and Ada are told that they have until June 26. The cottage stands as before, and nobody may take it down. |
+| June 26, 2027  | The 14 days end.                                                                                                                        |
 
 What happens next depends on who answered.
 
 | Ending                                                                                    | Result                                                                                                                                                                |
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ada says "Keep it" on June 20.                                                            | The matter ends that day. Nobody can ask again until September 18, 2027.                                                                                              |
-| Mara returns on June 25 and walks in.                                                     | That is use, so the matter ends and a new 90 days begin.                                                                                                              |
+| Ada says "Keep it" on June 20.                                                            | The matter ends that day. Nobody can ask again until July 20, 2027.                                                                                                   |
+| Mara returns on June 25 and walks in.                                                     | That is use, so the matter ends and a new 30 days begin.                                                                                                              |
 | Nobody says "Keep it", but Mara had named Bram as successor, and Bram accepts on June 22. | On June 26 Bram becomes the caretaker of the cottage, which stays standing.                                                                                           |
-| Nobody answers at all.                                                                    | On June 26 all 63 parts and Mara's belongings are packed away. Tavin can build on the empty site.                                                                     |
+| Nobody answers at all.                                                                    | On June 26 all 63 parts and Mara's belongings are packed away. Tavin has until July 10 to fit a first part on the empty site. After that anyone may build there.      |
 | Mara returns on October 3, 2027, after that.                                              | Tavin's workshop is on the old site. Mara places the cottage beside the stream, with all 63 parts at hand. The [steps](building-work.md#steps) still have to be done. |
 
-### Harder cases under the proposal
+### Harder cases
 
-| Case                                                 | Answer                                                                                                                                                          |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goods of a guest or renter are inside                | They can be collected during the notice. Afterward they are kept under that person's name.                                                                      |
-| A part holds up a neighbor's building                | It stays, and the neighbor becomes its caretaker.                                                                                                               |
-| The ground was dug or raised                         | It stays as it is. An open cellar is fenced or filled before the site is free.                                                                                  |
-| Someone is inside when the 14 days end               | Packing waits until they leave. Someone who has left the world doesn't hold it up. They return at the nearest free spot.                                        |
-| Several people want the site                         | They agree among themselves or draw lots. It never goes to whoever clicks first. How long the winner has to start building is part of what CON-Q02 must settle. |
-| Someone asks again and again to annoy the owner      | One "Keep it" stops everybody for 90 real days.                                                                                                                 |
-| Friends visit every few months just to hold the site | That keeps it. The proposal accepts this.                                                                                                                       |
+| Case                                                  | Answer                                                                                                                                                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goods of a guest or renter are inside                 | They can be collected during the notice. Afterward they are kept under that person's name.                                                                                                                 |
+| A part holds up a neighbor's building                 | It stays, and the neighbor becomes its caretaker.                                                                                                                                                          |
+| The ground was dug or raised                          | It stays as it is. An open cellar is fenced or filled before the site is free.                                                                                                                             |
+| Someone is inside when the 14 days end                | Packing waits until they leave. Someone who has left the world doesn't hold it up. They return at the nearest free spot.                                                                                   |
+| Several people want the site                          | They agree among themselves or draw lots. It never goes to whoever clicks first. The winner has the 14 days to start building. If they don't, the ground is free for the others.                           |
+| Someone asks again and again to annoy the owner       | One "Keep it" stops everybody for 30 real days, not only the person who asked.                                                                                                                             |
+| Friends drop in every few weeks just to hold the site | That keeps it. This is accepted.                                                                                                                                                                           |
+| An owner goes on a trip for two months                | If nobody asks, nothing happens. If someone does, a friend with any right can say "Keep it", or the owner can name a successor before leaving. Otherwise the home is packed whole and can be placed again. |
 
-**Weak points.** An empty house that nobody asks about stays, so a town could still feel deserted. A person who never opens the game would see the notice only on returning, unless [CON-N09](README.md#needs-design) lets word reach them outside it. Their home would be packed, not lost. The [tradeoffs page](tradeoffs.md#empty-buildings) compares the alternatives.
+**Weak points.** 30 days is short for someone with a long holiday or a busy season at work. If players feel they must log in every month to keep a home, lengthen it. An empty house that nobody asks about stays, so a town could still feel deserted. A person who never opens the game would see the notice only on returning, unless [CON-N09](README.md#needs-design) lets word reach them outside it. Their home would be packed, not lost. The [tradeoffs page](tradeoffs.md#empty-buildings) compares the alternatives.
 
 ## How much can be built
 
@@ -208,11 +210,11 @@ A town is what people call a place where many buildings stand and many people li
 _A town project is a shared plan._ Four people want a wall around the well yard. Ada draws it and gives Bram, Joss and Nell Help build. Bram brings stone, Joss and Nell fit sections, and Ada changes the plan when the gate turns out too narrow. If Bram loses interest, the finished sections stand and the rest waits.
 
 - **A path gives no claim** to the land it crosses. Anyone may use it.
-- **Main roads and the bridges they cross, shared doors, springs, shared fires, graves and arrival places** are [kept clear](damage-and-protection.md#building-used-to-harm-others). This is another stated rule that awaits [CON-Q04](README.md#open-questions). A town wall across a main road needs a gateway that is open to the sky or has 3.5 m clear beneath it, and any gate in it must be one that anyone can open.
+- **Main roads and the bridges they cross, shared doors, springs, shared fires, graves and arrival places** are [kept clear](damage-and-protection.md#building-used-to-harm-others). This is another [stated rule](world-settings.md#the-three-stated-rules). A town wall across a main road needs a gateway that is open to the sky or has 3.5 m clear beneath it, and any gate in it must be one that anyone can open.
 - **News travels through people.** Nobody is told that a house went up. An NPC who hasn't seen Tavin's new wall walks to the old doorway, finds the wall, and thinks again.
 - **Naming a place** and finding it by name needs design ([CON-N16](README.md#needs-design)).
 
-**Living near others is meant to be safer than hiding far away.** Neighbors can hear, come, remember a face and send word. A lone house has none of that. [The same break-in, told in both places](damage-and-protection.md#when-nobody-is-home), shows the difference and how much of it is still unproven.
+**Living near others is meant to be safer than hiding far away.** Neighbors can hear, come, remember a face and send word. A lone house has only [the character who lives there](damage-and-protection.md#your-character-defends-your-home), and only if they are inside. [The same break-in, told in both places](damage-and-protection.md#when-the-owner-is-away), shows the difference and how much of it is still unproven.
 
 ## Ready-made buildings
 
@@ -230,8 +232,8 @@ Some cottages, villages and ruins stand in a world before anyone plays in it. Th
 | Situation                                                                                | What happens                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A caretaker is removed while inside the building.                                        | They stay where they are and can walk out. They can't take parts down any more. Their key still works.                                                                                                          |
-| A caretaker is banned, or their account is deleted.                                      | Until CON-Q02 is decided, nothing happens to the building, and other caretakers carry on. Under the proposal it counts as an owner who never returns. Moderators may handle a ban differently.                  |
-| The last caretaker stops playing for a year.                                             | Nothing. The building stands as it was, with the same caretaker.                                                                                                                                                |
+| A caretaker is banned, or their account is deleted.                                      | The building stands, and other caretakers carry on. If there are none, it counts as [a home whose owner never returns](#a-home-whose-owner-never-returns). Moderators may handle a ban differently.             |
+| The last caretaker stops playing for a year.                                             | The building stands as it was, with the same caretaker, unless [someone asks for the site](#a-home-whose-owner-never-returns) and nobody answers.                                                               |
 | A building changes hands while guests or renters are in it.                              | Nobody is moved. Their goods stay theirs and their keys still work. Their agreement was with the old caretaker. The new one may honor it, change it or ask them to go.                                          |
 | It is sold while someone sleeps in it.                                                   | The sleeper isn't woken or moved. Both people see the sleeper at the handover if they are in view.                                                                                                              |
 | Two towns claim the same building.                                                       | Both can say so. Its caretakers don't change. The towns can talk, trade, go to law or fall out.                                                                                                                 |

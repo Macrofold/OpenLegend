@@ -2,18 +2,37 @@
 
 **Status: designed December 25, 2026; nothing started and nothing authorized to build.** The [construction specification](../features/construction/README.md) owns the behavior. This page tracks what remains to deliver it. A checkbox here grants no permission: the project owner's go-ahead on a plan does.
 
-**Parent:** [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes). **Order:** after the opening demo, starting with the [AD10](art-direction.md#ad10--environment-approval-samples) cottage sample, unless [CON-Q06](../features/construction/README.md#open-questions) is answered differently. The [light camp](editable-shelters.md) keeps its own tracker and its remaining qualification.
+**Parent:** [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes). **Order:** after the opening demo, starting with the [AD10](art-direction.md#ad10--environment-approval-samples) cottage sample. The project owner confirmed this order on December 25, 2026. The [light camp](editable-shelters.md) keeps its own tracker and its remaining qualification.
 
 ## CON01 — Answers and technical design
 
 **Dependencies:** none. **Owners:** project owner for the questions; construction for the design.
 
-- [ ] Record the project owner's answers to [CON-Q01–CON-Q06](../features/construction/README.md#open-questions) and update the affected chapters and [values](../worlds/base/construction.md).
+- [x] Record the project owner's answers to [CON-Q01–CON-Q06](../features/construction/README.md#answered-questions) and update the affected chapters and [values](../worlds/base/construction.md). Done December 25, 2026.
+- [ ] Record the answer to [CON-Q07](../features/construction/README.md#open-questions).
+- [ ] Bring this design and the destructible-environment design into line, as [listed below](#overlaps-with-the-destructible-environment-design), when both are on one branch.
 - [ ] Write the technical design. It covers how parts, plans, support and changed ground are represented and saved; how the light camp is replaced and not run alongside; and how materials, sizes and strengths stay in the bundled world's own content.
 - [ ] Choose the [bounds that have no number yet](../limits/construction.md#bounds-not-chosen-yet) for stage 1 from measurements.
 - [ ] Settle material amounts for stage 1 parts ([CON-N03](../features/construction/README.md#needs-design)), the planning view ([CON-N17](../features/construction/README.md#needs-design)) and controller drawing ([CON-N07](../features/construction/README.md#needs-design)).
 
 **Exit:** stage 1 can be built without guessing at a rule, a limit or who owns it.
+
+### Overlaps with the destructible-environment design
+
+A second design was written at the same time, on the branch `claude/sleepy-haslett-e4988e`. It covers breakable trees, rocks, ground and buildings, in `docs/features/destructible-environment/` and `docs/worlds/base/natural-resources.md`. Neither branch contains the other. Read at commit `fdde1a4e0`, the two agree on real parts, slow and noisy breaking, warnings before a fall, and falling things that hurt but never kill. They differ here:
+
+| Subject                                                          | This design                                                                       | The other design                                            | Suggested answer                                                            |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| How deep ground can be dug or raised                             | 3 m, and a cellar 2.4 m deep                                                      | 1.5 m                                                       | One number for open ground, and the cellar as an exception under a building |
+| Digging near a building                                          | Refused within 1 m of a standing part, except in an order that keeps it supported | Refused within 1 m of any part, for everyone                | Keep the exception, or cellars and retaining walls can't be built           |
+| Bare hands against walls                                         | Slow, on cloth, thatch and wattle                                                 | No effect                                                   | Choose one. Hands on thatch let someone with no tools get out or in.        |
+| What a broken part leaves                                        | Loose goods, three quarters of its materials                                      | A low heap to clear with work, slow to cross and some cover | The heap can hold the three quarters                                        |
+| Taking a part down carefully                                     | It comes back whole                                                               | It comes back in its present condition                      | These agree once worded alike: whole, and as harmed as it was               |
+| Protection settings                                              | Five                                                                              | Open and Protected                                          | Use the five. Protected matches Safe while away.                            |
+| Carrying soil, breaking times and noise, names for sagging parts | [Bundled values](../worlds/base/construction.md)                                  | Its own values                                              | One table, one set of names                                                 |
+| Stages                                                           | Five                                                                              | Its own numbering                                           | Line them up in one plan                                                    |
+
+Suggested owners: construction owns buildings, what holds them up, protection and ground work around buildings. The other design owns trees, rocks, open ground and the general rule for injuries from falling things.
 
 ## CON02 — Parts that look right at every size
 
@@ -49,25 +68,27 @@
 **Dependencies:** CON04; [heat and materials](heat-and-materials.md) for [CON-N01](../features/construction/README.md#needs-design); [SW17](spatial-world.md) for changed ground. **Chapter:** [site work](../features/construction/site-work.md).
 
 - [ ] Level, cut, raise, slope, ditch and lay paths with real soil. Offer the three ways to build on a slope. Travelers use the changed ground at once.
-- [ ] Add footings, raised floors up to 1.5 m with ladders and railings, turf, cob, log and rough stone walls, wood shingles, hearths, chimneys, smoke holes, smoke, locks, keys and the sled. Settle loads and methods to learn ([CON-N02 and CON-N03](../features/construction/README.md#needs-design)).
+- [ ] Add footings, raised floors up to 1.5 m with ladders and railings, turf, cob, log and rough stone walls, wood shingles, hearths, chimneys, smoke holes, smoke, locks, keys and the sled. Settle loads, methods to learn, and how much falling turf and stone hurts ([CON-N02, CON-N03 and CON-N19](../features/construction/README.md#needs-design)).
 
 **Exit:** the stage 2 checks pass.
 
 ## CON06 — Stage 3: together
 
-**Dependencies:** CON04; the shared-work design in [cooperation](../features/goals-and-intentions/cooperation.md); [CON-N08, CON-N12 and CON-N18](../features/construction/README.md#needs-design). **Chapters:** [homes and settlements](../features/construction/homes-and-settlements.md), [NPC builders](../features/construction/npc-builders.md), [world choices](../features/construction/world-settings.md).
+**Dependencies:** CON04; the shared-work design in [cooperation](../features/goals-and-intentions/cooperation.md); [CON-N08, CON-N12, CON-N18 and CON-N21](../features/construction/README.md#needs-design). **Chapters:** [homes and settlements](../features/construction/homes-and-settlements.md), [NPC builders](../features/construction/npc-builders.md), [world choices](../features/construction/world-settings.md).
 
 - [ ] Share plans, give and withdraw rights, build together, hand buildings over.
 - [ ] NPCs plan, build, help, refuse, live in homes and react to a break-in, with or without a player nearby.
+- [ ] [Characters defend their home](../features/construction/damage-and-protection.md#your-character-defends-your-home) with or without their player, within the limits of [CON-L22](../limits/construction.md#con-l22--a-character-who-defends-a-home-without-their-player). This changes the current [logout protection](../worlds/base/lifecycle-and-protection.md#human-logout-and-return).
+- [ ] Let someone [ask for a home unused for 30 real days](../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns): notice, "Keep it", a named successor, packing away and placing again.
 - [ ] Apply the world's protection setting, kept-clear places and the rule about other people's buildings. Provide "What changed here?" and "Rebuild as it was".
 
-**Exit:** the stage 3 checks pass, including the break-in with an absent owner in a village and at a lone house.
+**Exit:** the stage 3 checks pass, including the break-in with an absent owner in a village, at a lone house with their character inside and at an empty one.
 
 ## CON07 — Stage 4: bigger houses
 
-**Dependencies:** CON05, CON06; [CON-Q03, CON-N05 and CON-N19](../features/construction/README.md#open-questions) settled first.
+**Dependencies:** CON05, CON06; [CON-N05 and CON-N19](../features/construction/README.md#needs-design) settled first.
 
-- [ ] Add the chosen rule for people on or under falling parts before any upper floor can be walked on.
+- [ ] Add the rule for people who fall with a floor, balcony or bridge before any upper floor can be walked on.
 - [ ] Add upper floors, stairs, cellars, hatches, cut stone, brick, tile, slate, hipped, flat and joined roofs, balconies, scaffolding and saved designs.
 
 **Exit:** the stage 4 checks pass.
@@ -84,7 +105,7 @@
 
 **Dependencies:** whichever stage first lets strangers reach someone's building.
 
-- [ ] Before that stage opens to strangers, deliver the way-out check, no building onto other people's buildings, careful taking down only for caretakers and people they allow, kept-clear places, no digging under buildings, evidence, "Rebuild as it was", and the notice that buildings can be damaged while people are away.
+- [ ] Before that stage opens to strangers, deliver the way-out check, no building onto other people's buildings, careful taking down only for caretakers and people they allow, kept-clear places, no digging under buildings, characters who defend their home, evidence, "Rebuild as it was", and the notice that buildings can be damaged while people are away.
 - [ ] Work through every row of [building used to harm others](../features/construction/damage-and-protection.md#building-used-to-harm-others) with two people who are trying.
 
 **Exit:** no known way to trap, seal out or undermine someone remains.

@@ -59,7 +59,7 @@ Prefer consent-based settlement, invitations, trade, nearby shared activities, a
 
 A quiet homeland should retain its identity and player investments under the declared retention policy. Autonomous activity may become cheaper or less frequent; players must know the relevant background rules. Retained history and continued funded intelligence are different promises. Do not assume a deserted world may be deleted, merged, reset, or made unsafe merely because its occupancy is inconvenient.
 
-Any future archival, abandonment, subscription expiry, or public-land reclamation policy needs explicit notice, ownership rules, recovery/export behavior, and its own approval. One such rule, for homes whose owners never return, is [proposed for the bundled world](../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns) and undecided ([CON-Q02](../features/construction/README.md#open-questions)). This suite does not authorize those destructive policies. Avoid creating unbounded free autonomous obligations while postponing that product decision indefinitely.
+Any future archival, abandonment, subscription expiry, or public-land reclamation policy needs explicit notice, ownership rules, recovery/export behavior, and its own approval. One such rule is decided for the bundled world and not built. Once nobody has used a home for 30 real days, [someone can ask for the site](../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns), and after notice the building is packed away whole for its owner. This suite does not authorize those destructive policies. Avoid creating unbounded free autonomous obligations while postponing that product decision indefinitely.
 
 ## 6. Unique inhabitants and distributed significance
 

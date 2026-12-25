@@ -46,7 +46,7 @@ Build connected, testable activities rather than exhaustively completing isolate
 | Add reasons for another session                 | Further destinations, encounters, useful gear, inventions, relationships and creative activities                                   | Expanding every category without additional payoff                                                     |
 | Explore richer or different worlds deliberately | A selected longer social, political, magical or automation experience                                                              | Treating alternate-world systems as hidden prerequisites for ordinary play                             |
 
-The [construction specification](../features/construction/README.md) now describes houses, bridges and castles in five stages. Writing it down changes no priority here: the first home, wall and entrance stay core, and the rest stays an expansion. When it is built is [CON-Q06](../features/construction/README.md#open-questions).
+The [construction specification](../features/construction/README.md) now describes houses, bridges and castles in five stages. Writing it down changes no priority here: the first home, wall and entrance stay core, and the rest stays an expansion. Mike decided on December 25, 2026 that it is built after the opening demo ([CON-Q06](../features/construction/README.md#answered-questions)).
 
 The first playable social encounters use a small cast. [Sustained crowd performance](../maintainers/product-scalability.md#sustained-crowd-performance) is later work for activities that bring many independently acting characters together.
 

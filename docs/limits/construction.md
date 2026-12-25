@@ -50,23 +50,23 @@
 
 ## CON-L12 — Fitting new parts near someone else's building
 
-**Proposed, bundled; awaiting [CON-Q04](../features/construction/README.md#open-questions) · Restrictiveness: Medium.** People who aren't allowed to build there can't fit new parts onto a building someone looks after, or fit parts or pile soil within 1 m of it if it has a roof or closes in a space. Fences and loose posts have no such distance. Anyone may prop, repair, put out a fire or clear rubble. **Why:** building against someone's door is the cheapest way to harm them. **Costs:** it has no physical cause and tells a stranger that somebody looks after the place.
+**Accepted by the project owner December 25, 2026 ([CON-Q04](../features/construction/README.md#answered-questions)), bundled, not built · Restrictiveness: Medium.** People who aren't allowed to build there can't fit new parts onto a building someone looks after, or fit parts or pile soil within 1 m of it if it has a roof or closes in a space. Fences and loose posts have no such distance. Anyone may prop, repair, put out a fire or clear rubble. **Why:** building against someone's door is the cheapest way to harm them. **Costs:** it has no physical cause and tells a stranger that somebody looks after the place.
 
 ## CON-L13 — Places kept clear
 
-**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Safe.** The last way through a main road (3 m wide, 3.5 m high), shared door, spring, shared fire, grave, arrival place or marked resource spot can't be closed. Each lived-in building keeps a way out 1.5 m wide. The only bridge on a main road, or the only one to someone else's home that was there before it, can't be taken down carefully until another way stands. Gates anyone can open are fine when they leave that height clear. **Why:** everyone needs these. **Costs:** a town can't wall off its main road without a gate anyone can open.
+**Accepted by the project owner December 25, 2026 (CON-Q04), bundled, not built; the sizes are proposed · Restrictiveness: Safe.** The last way through a main road (3 m wide, 3.5 m high), shared door, spring, shared fire, grave, arrival place or marked resource spot can't be closed. Each lived-in building keeps a way out 1.5 m wide. The only bridge on a main road, or the only one to someone else's home that was there before it, can't be taken down carefully until another way stands. Gates anyone can open are fine when they leave that height clear. **Why:** everyone needs these. **Costs:** a town can't wall off its main road without a gate anyone can open.
 
 ## CON-L14 — Who can take parts down carefully
 
-**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Medium.** Only caretakers and people they allow take parts down at building pace and get everything back. Anyone else has to force them. An unkept building can be taken down by anyone. **Why:** otherwise a thief could dismantle a home silently and lose nothing.
+**Accepted by the project owner December 25, 2026 (CON-Q04), bundled, not built · Restrictiveness: Medium.** Only caretakers and people they allow take parts down at building pace and get everything back. Anyone else has to force them. An unkept building can be taken down by anyone. **Why:** otherwise a thief could dismantle a home silently and lose nothing.
 
 ## CON-L15 — Protection settings
 
-**Proposed, bundled values · Restrictiveness: Too liberal for a lone home, by choice.** The bundled world is **Open**. Any part can be broken at any time. **Safe while away** would start 10 minutes after the last person who [counts](../features/construction/damage-and-protection.md#protection-settings) goes away, and never during a break-in. **One way in** would allow one opening for each building in any 24 real hours. **Why:** the project owner chose real causes. **Revisit:** [CON-Q01](../features/construction/README.md#open-questions).
+**Open is the project owner's choice; the other values are proposed, bundled · Restrictiveness: Liberal, by choice.** The bundled world is **Open**. Any part can be broken at any time. **Safe while away** would start 10 minutes after the last person who [counts](../features/construction/damage-and-protection.md#protection-settings) goes away, and never during a break-in. **One way in** would allow one opening for each building in any 24 real hours. **Why:** the project owner chose real causes, and on December 25, 2026 kept lone homes open as well, defended by [the characters who live there](#con-l22--a-character-who-defends-a-home-without-their-player) ([CON-Q01](../features/construction/README.md#answered-questions)). **Revisit** if people who live alone lose their homes often.
 
 ## CON-L16 — Harm from falling parts
 
-**Proposed, every-world default until decided · Restrictiveness: Very safe.** Falling parts injure and trap nobody. Upper floors, balconies, scaffolding and bridges wait for a rule about falling with them. A floor up to 1.5 m above the ground doesn't: whoever is on it comes down unhurt. **Revisit:** [CON-Q03 and CON-N19](../features/construction/README.md#open-questions).
+**Decided by the project owner December 25, 2026; not built · Restrictiveness: Safe.** A heavy falling part can hurt a person badly but always leaves them some health. It never traps anyone and hurts each person once. Cloth, hide, thatch, wattle and poles hurt nobody. Until the [amounts](../features/construction/README.md#needs-design) are set, nothing that falls hurts anyone. **Why:** heavy building should feel heavy, and a roof shouldn't become a murder weapon. Upper floors, balconies, scaffolding and bridges wait for a rule about falling with them. A floor up to 1.5 m above the ground doesn't: whoever is on it comes down unhurt. **Revisit:** with [CON-N19](../features/construction/README.md#needs-design).
 
 ## CON-L17 — Changing one's mind
 
@@ -82,11 +82,15 @@
 
 ## CON-L20 — Upkeep and decay
 
-**No limit (deliberate), bundled · Restrictiveness: Liberal.** Buildings don't wear out because time passes or people are away, and there is no fee. **Why:** the project owner's decision. **What still controls growth:** what a place can hold (below) and, if chosen, the rule in [CON-Q02](../features/construction/README.md#open-questions). Until then, homes of people who never return stay forever.
+**No limit (deliberate), bundled · Restrictiveness: Liberal.** Buildings don't wear out because time passes or people are away, and there is no fee. **Why:** the project owner's decision. **What still controls growth:** what a place can hold (below), and the rule that a home unused for 30 real days [can be asked for](../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns). The project owner chose the 30 days. The 14 days' notice and the 14 days to start building are proposed. A home nobody asks about stays forever. **Revisit** the 30 days if people log in only to keep a home.
 
 ## CON-L21 — Buildings each person may have
 
 **No limit (deliberate), every world unless it chooses one · Restrictiveness: Liberal.** **Why:** a count per person punishes builders and is easily dodged with a second account. **What still controls growth:** what a place can hold.
+
+## CON-L22 — A character who defends a home without their player
+
+**Defending is the project owner's decision; the bounds are proposed, bundled · Restrictiveness: Safe for the absent player.** The character warns once, stays within 10 m of the building and never strikes someone who is down. Once knocked down, they are out for that break-in. They can't be killed or robbed, and their player returns with at least a quarter of full health. **Why:** the house needs a defender, and someone who isn't there shouldn't lose a life or belongings to a fight they couldn't play. **Costs:** the two sides don't risk the same. **At the edge:** the character fades out in 5 real seconds and the break-in goes on. **Revisit:** [CON-Q07](../features/construction/README.md#open-questions), and [CON-N21](../features/construction/README.md#needs-design) when the fight itself is designed.
 
 ## Bounds not chosen yet
 
