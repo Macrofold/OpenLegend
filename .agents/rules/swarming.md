@@ -20,7 +20,7 @@ Skip known answers. Combine overlapping investigations and group small cases tha
 
 ## Assign
 
-**Model.** Explicitly choose **GPT-6.2 Sol, high reasoning effort** (`gpt-6.2-sol`, `high`) for routine interpretation, summarization, explanation and execution. **Never delegate below GPT-6.2 Sol. Never use Luna.** Reserve stronger models such as GPT-6.3 Astra for unusually difficult independent judgments. This floor governs development agents, separate from in-game providers, art tools and models under study.
+**Model.** Explicitly choose **GPT-6.2 Sol, high reasoning effort** (`gpt-6.2-sol`, `high`) for routine interpretation, summarization, explanation and execution. **Never delegate below GPT-6.2 Sol. Never use Luna.** Reserve stronger models such as GPT-6.3 Astra for unusually difficult independent judgments. **Art is the exception:** [never use a lower model](swarming/creative.md#never-use-a-lower-model-for-art). This floor governs development agents, separate from in-game providers, art tools and models under study.
 
 Use fresh context (`fork_turns="none"` where supported). A full-history fork can inherit the parent settings and prevent overrides. Check actual model, effort and role settings. Never assume automatic selection will use a cheaper model. If you cannot verify an eligible model and effort, work solo where permitted. Report any blocked independent review and leave it open.
 

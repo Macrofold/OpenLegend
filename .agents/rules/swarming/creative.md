@@ -2,6 +2,13 @@
 
 The [art workflow](../../skills/openlegend-art/SKILL.md) sets scope, references, fidelity, candidate count, tools, approvals and stopping point. A study ends at the agreed deliverable. Follow [shared production rules](../../../docs/production-workflows/README.md#parallel-work-with-shared-inputs) and [asset storage](../../../docs/asset-workflow.md). Respect rights, selections, rejections and budget. Preserve required iterations. Assign distinct IDs and external outputs. Keep the study index, catalog, shared files and publication with one writer. Serialize access to a shared browser or scene. Revisit the [task map](../swarming.md#task-map) between stages.
 
+## Never use a lower model for art
+
+Developer's standing rule (2026-12-24). It covers every art stage, including prompts, generation, inspection and critique.
+
+- **Agents:** run every art subagent on the coordinating chat's model or a stronger one, and set the model explicitly. Saving cost is not a reason to go lower.
+- **Generators:** use the stage's [default model](../../../docs/production-workflows/art-flows/tools.md#default-roster) or one Developer names. If it refuses or fails, reword once in plain, honest terms, then ask Developer before switching.
+
 ## Art direction and a generation brief
 
 The coordinator owns the brief. Identify what players should recognize, from which camera, under what light and in which states. Inspect the references, world direction, prior selections and rejections yourself. Specify which source controls each feature, what may vary and where to stop. Resolve repair versus replacement before building on a rejected base.
