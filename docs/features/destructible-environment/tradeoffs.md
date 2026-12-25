@@ -94,7 +94,28 @@ Following nature gives each kind of tree a use. Birch and broadleaf give poles a
 - **Reeds only** would have kept food pressing people toward hunting, fishing and exploring.
 - **Neither** would have ended building on the main map after about four complete camps, when the fiber ran out.
 
-The danger is that food becomes too easy. The bundled world's patches together can feed almost six people, if someone keeps picking every one of them. Seven start there. Slower berries were considered and turned down for now. Fish and animals don't come back, so [people would starve](../../research/natural-resources-and-destruction/supply-and-use.md#what-this-shows) once those were gone. If hunting and fishing stop mattering, slow the berries before the reeds.
+The danger is that food becomes too easy. The bundled world's patches together can feed almost six people, if someone keeps picking every one of them. Seven start there. With the [fish that come back](#fish-come-back), there is enough for all of them. Much slower berries were considered and turned down for now. Animals don't come back, so [people would starve](../../research/natural-resources-and-destruction/supply-and-use.md#what-this-shows) once those were gone. If hunting stops mattering, slow the berries [a little](../../worlds/base/natural-resources.md#supply-against-use) before the reeds.
+
+## Fish come back
+
+**Mike's choice**, on December 25, 2026.
+
+- **Leaving fish as they were** would have ended fishing on the main map after ten catches. Berries would have been the only lasting food.
+- **Fish that breed**, fewer when few are left, would be more natural. A place fished empty might then never recover. It also needs a design for how animals live and multiply.
+- **Fish that swim in at a steady pace** (chosen) are simple to understand, and no place is lost for good.
+
+The cost is that food gets easier again, and hunting is needed less. It still gives bones and a change of diet.
+
+## A first use for stone
+
+**Mike's choice**, on December 25, 2026: low stone walls come with breaking loose rock. The alternative was to wait for stone buildings. Breaking rock would then have had little point beyond clearing ground.
+
+The rules for the wall itself are proposals to test:
+
+- **Low, so it doesn't replace the fence.** A wall as tall as a fence would need no poles or fiber, and fences would lose their purpose. Taller stone walls wait for the building kit.
+- **Everyone can climb it, animals too.** A ring that wolves couldn't cross would let someone shoot them in complete safety.
+- **Climbing takes a set time.** A wall is so thin that merely walking slower across it would hardly be noticed.
+- **Anyone can take it apart by hand.** This keeps a wall from blocking a path for good. It also means that a wall protects nothing by itself.
 
 ## Rock that never returns
 

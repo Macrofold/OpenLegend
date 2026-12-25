@@ -111,6 +111,24 @@ The bundled world's [amounts and speed](../../worlds/base/natural-resources.md#b
 
 Farming, seasons and plant diseases are outside this design.
 
+## Fish
+
+Fishing places refill too. Mike chose this on December 25, 2026. It arrives together with tree regrowth.
+
+**Fish swim in from up and down the river.** They don't have to breed in the place where people catch them. Even a place that has been fished empty fills again.
+
+- **One at a time.** A place that holds fewer fish than when the world was made gains one after each wait. It never holds more than it began with.
+- **The wait starts when a full place loses a fish.** Catching another during the wait doesn't start it again.
+- **A full place stores up nothing extra.**
+- **An empty place gives nothing until the next fish arrives.** Someone who tries there or looks closely learns that nothing is biting for now. They aren't told how many fish there are, or when the next one comes.
+- **What counts is the moment the cast ends.** If a fish has arrived by then, it can be caught with the usual chance. The chance doesn't change with how many are left.
+- **World time brings them back**, whether or not anyone is near.
+- **A place that held no fish when the world was made stays empty.**
+
+People fish as they [do today](../../worlds/base/river-fishing.md#one-chosen-cast). The bundled world's [amounts and speed](../../worlds/base/natural-resources.md#fish) are in its profile.
+
 ## What doesn't come back
+
+Wild land animals and birds don't come back yet. They need [their own design](../../maintainers/needs-design.md#nd06--ecology-aging-and-generations).
 
 Rock, flint, ore and dug soil stay as people left them. Grass does return on bare soil, so an old ditch turns green but keeps its shape.

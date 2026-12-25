@@ -20,7 +20,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 ## NRD01 — Technical design for shared rules and real trees
 
 - [ ] Prepare a technical design for damage, support, results, warnings and evidence that trees use first and camp barriers already fit. Keep the shared part as small as trees need. Compare with a second world, as [the feature does](../features/destructible-environment/how-things-break.md#the-same-rules-in-another-world).
-- [ ] Decide how a map holds about a thousand solid, cuttable trees now, and several thousand on the planned larger land. Today's [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge alone has 971 reachable trees plus 234 rock columns. [SP07](../limits/spatial.md#sp07--public-static-scenery) allows 12,288 scenery records, and South Ridge uses 12,263.
+- [ ] Decide how a map holds about a thousand solid, cuttable trees now, and several thousand on the planned larger land. Leave room for [low stone walls](../limits/destructible-environment.md#nrd-l20--stone-walls-are-low-and-can-be-climbed), which add one solid thing for each metre. Today's [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge alone has 971 reachable trees plus 234 rock columns. [SP07](../limits/spatial.md#sp07--public-static-scenery) allows 12,288 scenery records, and South Ridge uses 12,263.
 - [ ] Decide how standing, cut, falling, fallen, growing and planted trees are saved and sent, so every view agrees and a long absence costs little.
 - [ ] Cover sight, sound, cover, routes, remembered ground, building space and the far view for each change.
 - [ ] Reuse the constraints in the [earlier felling experiment](../projects/procedural-landscapes-tech-design.md#a-physical-change).
@@ -34,7 +34,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
 - [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
 - [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. On paper, every input can be picked up by hand, including those for the stone axe when the 48 loose flints are gone.
-- [ ] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#questions-for-mike) before stages 2 and 3.
+- [x] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#decided). He chose fish that come back (NRD-Q20) and low stone walls (NRD-Q21) on December 25, 2026.
 - [ ] Compare South Ridge in the same way before it is used for lasting play.
 
 **Exit:** felling has a clear job beside loose gathering. Neither makes the other pointless.
@@ -76,6 +76,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Planting, digging up seedlings, coppicing and pulling up unwanted growth.
 - [ ] Homes, paths and stored goods stay clear by the [stated distances](../worlds/base/natural-resources.md#growing-times), and a few posts can't stop a wood from returning.
 - [ ] Berry, reed and fiber patches [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#other-plants), using the checks in [CS04](changing-supplies.md#cs04--depletion-and-renewal-with-a-finite-yield).
+- [ ] Fishing places [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#fish). Tools, casts and cooking keep their [current rules](../worlds/base/river-fishing.md). Exact numbers of fish stay hidden.
 
 **Exit:** a cleared wood visibly recovers from its edges. The same place seen by two people, and after a restart, holds the same trees.
 
@@ -83,8 +84,10 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [ ] Field stones, heavy stones and boulders are real, can be broken, and stay gone.
 - [ ] The maul, cracks, aimed hits and tools that are too weak.
+- [ ] [Low stone walls](../features/destructible-environment/low-stone-walls.md): marking a line with gaps, laying, climbing, taking apart, damage and repair, for players and NPCs. Animals climb them too.
+- [ ] Their look, sounds and climbing movements for people and for each kind of animal that walks.
 
-**Exit:** a player can clear a building site of stones and use what they cleared.
+**Exit:** a player can clear a building site of stones and lay them as a wall round it. A wolf that comes at night is delayed by the wall and gets over it.
 
 ## NRD08 — Quarries
 

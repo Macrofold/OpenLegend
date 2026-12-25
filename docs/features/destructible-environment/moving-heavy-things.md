@@ -46,12 +46,13 @@ People can stack logs side by side in a pile. A pile:
 
 Fallen trunks and rubble must not turn a wood into a maze or trap anyone.
 
-| In the way                                     | People on foot                                                     | Large animals and dragged loads |
-| ---------------------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
-| Loose branches, chips, a thin fallen trunk     | Step over it, a little slower                                      | Step over it, a little slower   |
-| A thicker fallen trunk or a low pile of rubble | Climb over it, much slower                                         | Go round                        |
-| A trunk as high as a person's waist or more    | Go round, cut through it, or scramble over very slowly             | Go round                        |
-| A trunk still carrying its branches            | Push through the crown, much slower. Climb the bare part as above. | Go round                        |
+| In the way                                      | People on foot                                                     | Large animals and dragged loads                |
+| ----------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| Loose branches, chips, a thin fallen trunk      | Step over it, a little slower                                      | Step over it, a little slower                  |
+| A thicker fallen trunk or a low pile of rubble  | Climb over it, much slower                                         | Go round                                       |
+| A trunk as high as a person's waist or more     | Go round, cut through it, or scramble over very slowly             | Go round                                       |
+| A trunk still carrying its branches             | Push through the crown, much slower. Climb the bare part as above. | Go round                                       |
+| A [low stone wall](low-stone-walls.md#crossing) | Climb over it, which takes a moment                                | Animals climb over it. Dragged loads go round. |
 
 The route a traveler picks takes these speeds into account, using the [ground they know](../navigation/README.md). A trunk across a path costs everyone time, so somebody usually has a reason to clear it.
 

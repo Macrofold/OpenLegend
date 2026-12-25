@@ -60,6 +60,7 @@ A tree can come to matter to someone. People reach that view from things they kn
 | They cut the notch and left it                      | Leave it for a while, then anyone may finish it |
 | They felled it, and the trunk is lying there        | The wood is theirs                              |
 | They keep cutting the same stumps                   | Those are their stumps                          |
+| They built the low stone wall                       | The wall is theirs                              |
 | Everyone uses the place, or people gather there     | Ask around                                      |
 | They have simply said “that's mine”                 | Depends on who, and why                         |
 

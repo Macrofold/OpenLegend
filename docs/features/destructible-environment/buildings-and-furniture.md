@@ -4,7 +4,7 @@
 
 Walls, roofs, doors and furniture break piece by piece. The same rules cover a hut that was there when the world began and one a player built.
 
-This chapter sets the behavior that a building kit must meet. [ND07](../../maintainers/needs-design.md#nd07--editable-buildings-that-become-usable-homes) owns the kit itself: which pieces exist and how people build with them. Light camp barriers already have their own [finished rules](../../worlds/base/editable-shelters.md#damage-repair-and-material-recovery), which stay as they are.
+This chapter sets the behavior that a building kit must meet. [ND07](../../maintainers/needs-design.md#nd07--editable-buildings-that-become-usable-homes) owns the kit itself: which pieces exist and how people build with them. Light camp barriers already have their own [finished rules](../../worlds/base/editable-shelters.md#damage-repair-and-material-recovery), which stay as they are. [Low stone walls](low-stone-walls.md) have their own chapter and arrive earlier.
 
 ## Pieces
 

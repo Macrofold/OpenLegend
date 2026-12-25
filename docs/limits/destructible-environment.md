@@ -2,7 +2,7 @@
 
 [Feature specification](../features/destructible-environment/README.md) · [Bundled world values](../worlds/base/natural-resources.md) · [Delivery](../maintainers/destructible-environment.md) · [Tracking rules](README.md)
 
-**Proposed, December 25, 2026. Not implemented or measured.** NRD-L01 and NRD-L12 follow Mike's decisions of December 24, 2026. NRD-L04, NRD-L06 and NRD-L18 follow his decisions of December 25. The rest are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed. Camp barriers keep their [own limits](editable-shelters.md), and the shared [map limits](spatial.md) still apply.
+**Proposed, December 25, 2026. Not implemented or measured.** NRD-L01 and NRD-L12 follow Mike's decisions of December 24, 2026. NRD-L04, NRD-L06, NRD-L18, NRD-L19 and the use of stone in NRD-L20 follow his decisions of December 25. The rest are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed. Camp barriers keep their [own limits](editable-shelters.md), and the shared [map limits](spatial.md) still apply.
 
 ## NRD-L01 — Trees within reach are real
 
@@ -110,4 +110,16 @@
 
 **Selected by Mike · Restrictiveness: Medium.** Every patch of berries, reeds and fiber grass grows back to what it held when the world was made, and no further. Each patch that isn't full grows [one piece every six game hours](../worlds/base/natural-resources.md#berries-and-reeds). The speed is a starting value to test.
 
-**Reason / tradeoff:** Building doesn't stop for good when the fiber runs out, and a known patch stays worth visiting. Berries alone can feed almost six people, and seven start on the main map. Hunting and fishing therefore matter less than they did. The speed stays because fish and animals don't come back, so slower berries would leave people to starve. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) has the working.
+**Reason / tradeoff:** Building doesn't stop for good when the fiber runs out, and a known patch stays worth visiting. Berries alone can feed almost six people, and seven start on the main map. Hunting therefore matters less than it did. The speed stays because animals don't come back, and berries and fish together feed only about eight. Much slower berries would leave people to starve. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) has the working.
+
+## NRD-L19 — Fishing places refill to what they were
+
+**Selected by Mike · Restrictiveness: Medium.** Each fishing place gains [one fish every six game hours](../worlds/base/natural-resources.md#fish) until it holds what it held when the world was made, and no more. The speed is a starting value to test.
+
+**Reason / tradeoff:** Fishing stays worth doing, and berries aren't the only lasting food. The fish arrive from elsewhere on the river, so people can't wipe them out. That is simpler and less natural than fish that breed.
+
+## NRD-L20 — Stone walls are low and can be climbed
+
+**Use selected by Mike, details proposed · Restrictiveness: Medium.** A stone wall that people stack by hand is [0.75 m high](../worlds/base/natural-resources.md#low-stone-walls). It has one layer, and nothing can rest on it. People and animals can climb over it anywhere. There is **no limit** on how much wall people can build, beyond their stone and the ground.
+
+**Reason / tradeoff:** Stone gets a use without replacing fences or needing the building kit. A wall gives a delay and not safety. Every section is one more solid thing on the map, so technical design must count walls when it replaces [LA138](spatial.md#la138). [Try it](../features/destructible-environment/open-questions.md#questions-to-settle-by-playing).

@@ -12,6 +12,8 @@ The near reach begins with four catch units, a 0.65 success probability and 180-
 
 One catch unit produces one **Raw river fish** item. Stock is finite with no regrowth in this slice. A different reach has its own stock; moving, renaming, returning, learning the method or restarting never refills either. This is honest finite extraction, not a sustainability or scale claim. Reproduction needs its own later ecology design.
 
+**Planned addition.** Mike chose on December 25, 2026 that fishing places will refill, together with tree regrowth. Fish [swim in from up and down the river](../../features/destructible-environment/regrowth-and-planting.md#fish), one [every six game hours](natural-resources.md#fish) in each place, up to its starting amount. Tools, casts, chances and cooking stay as they are. Until then the stock is finite, as above.
+
 ## One chosen cast
 
 **Fish here with River line** approaches the valid stance and performs one cast. At resolution, recheck the exact tool, participation, supported stance, clear line, source and any active-work exclusions. If lawful stock remains, consume one saved-world random draw and commit either one catch/decrement or one empty attempt. No random draw in preview. Failed preparation, cancellation before resolution, unreachable water or a source already exhausted at resolution produces no catch or stock debit; elapsed time is still spent. Concurrent last-catch attempts resolve through the normal deterministic commit order, never negative stock or two fish from one unit.

@@ -43,7 +43,7 @@ Wood is counted after the five offcuts that each camp gives back. Sling stones, 
 
 **Berries feed more people than the design said.** The earlier figure of about two people used an older food need of 259 a day. Today's need is 100. If every patch keeps growing, 32 berries a day feed 5.8 people. Seven people start on the main map, so berries alone almost feed them all.
 
-**Berries are also the only food that comes back.** The map holds ten fish and about 66 portions of meat. Neither returns.
+**Berries were the only food planned to come back.** The map holds ten fish and about 66 portions of meat. This table shows what would happen if neither returned.
 
 | Berry speed                                     | Berries alone feed | Seven people run out of all food after |
 | ----------------------------------------------- | -----------------: | -------------------------------------: |
@@ -52,13 +52,13 @@ Wood is counted after the five offcuts that each camp gives back. Sling stones, 
 
 Slower berries would push people towards hunting and fishing, and then starve them when the animals and fish were gone. The selected speed stays.
 
-**If fish came back too**, one every 6 game hours in each of the two fishing places would feed 2.4 more people. Berries and fish together would then feed about eight.
+**Fish will come back too.** Mike chose this after seeing the comparison. One every 6 game hours in each of the two fishing places feeds 2.4 more people. Berries and fish together then feed about eight, so seven people don't have to run out. They would need to pick and catch most of what returns. With the fish, berries could slow to one every 7 game hours and still feed seven.
 
 **Poles run out before fiber today.** The loose poles make three camps, and the fiber makes four. Once trees can be felled, fiber sets the pace. After the first 408 is gone, the map grows enough for one camp about every 80 real minutes. A camp for each of the seven would take about seven real hours longer than the starting fiber allows.
 
 **Cooking needs very little wood.** A group that puts its fire out after cooking needs one or two wood a day. Trees that are cut and regrow give about 50 a day. The map can't support many fires that never go out, but nothing in the game needs one.
 
-**Stone has almost no use.** People need about five each, once. The map has 218 loose and about 2,900 more in its rocks.
+**Stone had almost no use.** People need about five each, once. The map has 218 loose and about 2,900 more in its rocks. Mike then chose [low stone walls](../../features/destructible-environment/low-stone-walls.md), at 10 stone for each metre. If seven people each build 15 m, a hearth and a hammer, they use about 1,085, a third of it all. Taking a whole wall apart gives every stone back.
 
 **Two gathering speeds make trees look wrong.** Firewood from a 9 m broadleaf tree costs about 116 game seconds for each piece. Picking up a branch takes 42 at a named place and 840 at an older woodland patch. With the shorter time everywhere, loose supplies are the quick choice and trees are the large one. A loose pole takes 60 seconds, and one made from a felled 9 m birch takes about 380.
 

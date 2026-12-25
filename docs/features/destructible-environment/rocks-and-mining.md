@@ -31,6 +31,8 @@ Breaking a field stone, a heavy stone or a boulder is one job. A loose stone hel
 
 A boulder that something rests on can't be broken until that thing is moved. “Mara's shelter post stands on this.” A boulder with a person or animal standing on it can be worked, but the last blow waits until they step off.
 
+**What the stone is for.** Hearths, stone tools, slings and [low stone walls](low-stone-walls.md) use it. Foundations and taller walls come with [buildings](buildings-and-furniture.md).
+
 ## Quarrying an outcrop
 
 An outcrop is a mass of rock made of blocks. Players work it from the outside inward.

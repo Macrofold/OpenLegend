@@ -82,6 +82,10 @@ This page settles unusual cases. Each row gives one outcome. The chapters explai
 | Someone picks a berry or reed patch bare every day          | It gives only what has grown since. The plant isn't harmed.                                                            |
 | Nobody visits a full patch for weeks                        | It stays full. No extra is stored up.                                                                                  |
 | Two people pick the last berries at the same moment         | Whoever finishes first gets them. The other is told that the patch is empty.                                           |
+| Someone fishes a place empty                                | It gives nothing until the next fish swims in. It fills again one fish at a time.                                      |
+| A fish arrives while someone is casting at an empty place   | It can be caught with the usual chance, because what counts is the moment the cast ends.                               |
+| Two people cast for the last fish                           | Whoever finishes first may catch it. If they do, the other catches nothing.                                            |
+| A trunk lies across the place where people stand to fish    | Nobody can fish there until it is cleared. Fish still come back.                                                       |
 
 ## Rock
 
@@ -95,6 +99,22 @@ This page settles unusual cases. Each row gives one outcome. The chapters explai
 | A quarry cuts right through a ridge                                   | It becomes a way through. People learn of it as they see it or hear about it.                                                                                                           |
 | Someone rolls a heavy stone into a doorway, once stones can be rolled | It blocks the way. Anyone can roll it out. People inside can climb over it or push it away.                                                                                             |
 | One person takes every flint, or every seam is worked out             | No new flint appears. Existing tools still work, people can trade, and plain stone still makes a slower axe. See the [open question](open-questions.md#questions-to-settle-by-playing). |
+
+## Low stone walls
+
+| Situation                                                         | Outcome                                                                                                                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone builds a closed ring with no gap                          | Allowed. People and animals climb in and out.                                                                                                           |
+| Someone walls off a public path                                   | Allowed. Walkers climb over, use another way or take it apart. Neighbors can object.                                                                    |
+| A person stands against the far side to stop someone climbing     | It works for that section. The climber can use another.                                                                                                 |
+| Someone is hit while climbing                                     | They are hurt as usual. If it knocks them down, they end up on the side they came from.                                                                 |
+| The world stops or a player loses their connection while climbing | A stopped world carries on from the same point. A character whose player is gone goes back to the side they came from.                                  |
+| Two people build sections in the same place                       | The first finished section stands. The other builder is told that the place is taken and keeps their stones.                                            |
+| Someone takes the loose stones beside a wall that is being built  | The builder uses what is left, then stops and says how much is missing.                                                                                 |
+| Someone takes a wall apart while its owner sleeps                 | Allowed, as with any building in an [open world](buildings-and-furniture.md#while-people-are-away). The missing wall and the loose stones are evidence. |
+| Someone wants to build a fence where a low wall stands            | The preview says to take the wall apart first.                                                                                                          |
+| Someone builds a low wall on an outcrop to stop others quarrying  | The rock under it and right beside it can't be taken while it stands. Anyone can take it apart.                                                         |
+| A trunk falls along the wall                                      | It damages one section after another until its force is spent.                                                                                          |
 
 ## Buildings
 

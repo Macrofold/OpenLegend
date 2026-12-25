@@ -82,6 +82,9 @@ The far view may take a moment to match. It must never show a cut tree to a pers
 | No room to grow                             | “This tree has no room to grow.”                                        |
 | Digging limit                               | “This is as deep as you can dig here.”                                  |
 | Building where a stump is                   | “A stump is in the way. Dig it out first.”                              |
+| Not enough stone for the wall               | “You have stone for six sections. This needs fifteen.”                  |
+| Taking apart a wall known to be someone's   | “Mara built this wall.” **Leave it** or **Take it apart anyway**        |
+| Fishing where no fish are left              | “Nothing is biting here now.”                                           |
 
 A message states what the character can tell. It doesn't give away hidden people, secret claims or things out of sight.
 
@@ -94,6 +97,7 @@ The exact keys and layout belong to the [interface guidance](../../ui-ux/world-i
 - **Cut a new notch** on the side where the character stands, when a tree already has one. There is no control for the fall direction.
 - Mark several trees or stones to work through.
 - Take hold of a log or stone. Let go.
+- Mark a line for a low stone wall, and leave sections out of it. Confirm it.
 - Mark an area to dig, raise or level. Confirm it. Undo the marking before work begins.
 
 While a player is swinging for themselves, the attack control and the work control must be impossible to confuse. A work swing never hurts a person.
@@ -102,19 +106,20 @@ While a player is swinging for themselves, the attack control and the work contr
 
 What exists: scanned and modeled trees, shrubs, boulders and rock faces used as scenery, chosen under the [current art direction](../../../art-direction/decisions.md#current-direction-at-a-glance). None of them can show a cut or come apart.
 
-| Need                                                                                                                                          | Used for                    | Status                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------- |
-| Trunk that shows a cut at any side and depth, per kind and size                                                                               | Notches, unfinished cuts    | Needs making                            |
-| Falling and fallen tree, with and without branches; end grain                                                                                 | The fall, trimming, lengths | Needs making                            |
-| Logs, thick logs, split poles and firewood that match the tree they came from                                                                 | Working the trunk, piles    | Needs making                            |
-| Stumps: fresh, sprouting, rotting; shoots at several heights                                                                                  | What is left, coppicing     | Needs making                            |
-| Seedling, sapling, young, grown, old and dead forms of each kind that read as one species                                                     | Growth, choosing a tree     | Partly. Several sizes exist as scenery. |
-| Boulders whole, split and broken; loose stones and chips                                                                                      | Breaking rock               | Needs making                            |
-| Rock face blocks with fresh faces, ledges, rubble and flint                                                                                   | Quarrying                   | Needs making                            |
-| Chop, clean cut, glance, crack, lean, fall, landing, stone strike, split and digging sounds                                                   | All feedback above          | Needs making                            |
-| Character movements: chop from both sides, walk round, trim, split, strike, dig, drag, roll, climb over, be knocked off one's feet and get up | All work                    | Needs making                            |
-| Flint and stone axes, maul, digging stick and spade                                                                                           | Tools                       | Needs making                            |
-| Damaged and broken building pieces                                                                                                            | Buildings                   | Belongs to the building kit             |
-| Ground that changes shape and shows bare soil, then grass                                                                                     | Digging                     | Needs a test first                      |
+| Need                                                                                                                                                                       | Used for                              | Status                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------- |
+| Trunk that shows a cut at any side and depth, per kind and size                                                                                                            | Notches, unfinished cuts              | Needs making                            |
+| Falling and fallen tree, with and without branches; end grain                                                                                                              | The fall, trimming, lengths           | Needs making                            |
+| Logs, thick logs, split poles and firewood that match the tree they came from                                                                                              | Working the trunk, piles              | Needs making                            |
+| Stumps: fresh, sprouting, rotting; shoots at several heights                                                                                                               | What is left, coppicing               | Needs making                            |
+| Seedling, sapling, young, grown, old and dead forms of each kind that read as one species                                                                                  | Growth, choosing a tree               | Partly. Several sizes exist as scenery. |
+| Boulders whole, split and broken; loose stones and chips                                                                                                                   | Breaking rock                         | Needs making                            |
+| Low stone wall sections: whole, damaged, nearly broken and broken, with corners and ends, on level and sloping ground; stones being laid and lifted, in sound and movement | [Low stone walls](low-stone-walls.md) | Needs making                            |
+| Rock face blocks with fresh faces, ledges, rubble and flint                                                                                                                | Quarrying                             | Needs making                            |
+| Chop, clean cut, glance, crack, lean, fall, landing, stone strike, split and digging sounds                                                                                | All feedback above                    | Needs making                            |
+| Character movements: chop from both sides, walk round, trim, split, strike, dig, drag, roll, climb over, be knocked off one's feet and get up                              | All work                              | Needs making                            |
+| Flint and stone axes, maul, digging stick and spade                                                                                                                        | Tools                                 | Needs making                            |
+| Damaged and broken building pieces                                                                                                                                         | Buildings                             | Belongs to the building kit             |
+| Ground that changes shape and shows bare soil, then grass                                                                                                                  | Digging                               | Needs a test first                      |
 
 Trees should look like the same trees when they are cut. A species whose standing model can't show a believable cut face needs a new model, not a patch. Follow [asset workflows](../../asset-workflow.md) for all of these.
