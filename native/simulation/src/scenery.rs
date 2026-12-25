@@ -10,7 +10,7 @@
 //! docs/projects/destructible-environment-tech-design.md
 use crate::{
     execution::ExecutionError,
-    geometry::{PlacementStance, SceneryInstance},
+    geometry::{PlacementStance, SceneryInstance, SightRay},
     host::retained_size::heap_record,
     install::{DefinitionIdentity, RetainedDefinitions},
     scheduled::Scheduled,
@@ -144,6 +144,8 @@ pub(crate) struct SceneryRules {
     pub events: SceneryEvents,
     /// What a player reads after a stroke that leaves work to do.
     pub swung: InstalledActionMessage,
+    /// How an NPC reads the choice to cut something down.
+    pub choice: String,
     pub category: String,
     pub refusals: SceneryRefusals,
 }
@@ -160,7 +162,7 @@ heap_record!(SceneryEvents { worked, cracked, landed });
 heap_record!(SceneryRefusals {
     needs_tool_code, unavailable, falling, unreachable, far, building, person
 });
-heap_record!(SceneryRules { id, matches, kinds, refills, events, swung, category, refusals });
+heap_record!(SceneryRules { id, matches, kinds, refills, events, swung, choice, category, refusals });
 crate::install::definition_layout!(SceneryRules;
     arrays [SceneryProduct, SceneryMatch];
     maps [SceneryKind, Vec<SceneryMatch>, f64]);
@@ -468,6 +470,21 @@ pub(crate) fn object<'w, 's>(
 ) -> Option<SceneryObject<'w, 's>> {
     current(installed, physical, original(installed, id)?)
 }
+/// Objects within a distance as they are now, in the map's order. Reads its whole list,
+/// so ask once for one place.
+pub(crate) fn near<'w, 's>(
+    installed: &'w InstalledWorld,
+    physical: &'s PhysicalState,
+    from: Point,
+    within: f64,
+) -> impl Iterator<Item = (f64, SceneryObject<'w, 's>)> {
+    installed.geometry.spatial.scenery.iter().flatten().filter_map(move |original| {
+        let distance = crate::spatial::distance(from, original.position);
+        (distance <= within)
+            .then(|| current(installed, physical, original))?
+            .map(|object| (distance, object))
+    })
+}
 fn current<'w, 's>(
     installed: &'w InstalledWorld,
     physical: &'s PhysicalState,
@@ -512,6 +529,10 @@ impl<'w> SceneryObject<'w, '_> {
     /// The work it still takes. Nothing more can be done to one that is falling.
     pub(crate) fn open_work(&self) -> Option<&'w SceneryWork> {
         self.kind.work.as_ref().filter(|_| !self.falling())
+    }
+    /// The items its work leaves for people to gather.
+    pub(crate) fn gives(&self) -> impl Iterator<Item = &'w str> + use<'w> {
+        self.kind.work.iter().flat_map(|work| &work.products).map(|product| product.item.as_str())
     }
     pub(crate) fn falling(&self) -> bool {
         self.change.is_some_and(|change| change.fall.is_some())
@@ -741,6 +762,27 @@ impl Strip {
             .chain(physical.structures.iter().flat_map(|scene| scene.intersecting(self.bounds())))
             .any(|piece| self.touches(&piece.bounds).is_some())
             || self.bodies(installed, physical)?.any(|(entity, _)| entity.hearth.is_some()))
+    }
+    /// What to ask of sight, once for each living person in the strip. A worker holds back
+    /// only for those they can see, so an order never reveals someone hidden.
+    pub(crate) fn people(
+        &self,
+        installed: &InstalledWorld,
+        physical: &PhysicalState,
+        worker: &crate::state::Entity,
+        from: Point,
+    ) -> Result<Vec<SightRay>, ExecutionError> {
+        let eye = Point { y: from.y + worker.body_profile().eye_height, ..from };
+        let range = crate::reception::vision_parameters(installed, worker).radius;
+        Ok(self.bodies(installed, physical)?.filter_map(|(entity, _)| {
+            let person = entity.id != worker.id
+                && entity.animal.is_none()
+                && entity.actor.as_ref().is_some_and(|other| other.alive);
+            let at = entity.world_position()
+                .filter(|at| person && crate::spatial::distance(from, *at) <= range)?;
+            let to = Point { y: at.y + entity.body_profile().height / 2.0, ..at };
+            Some(SightRay { from: eye, to })
+        }).collect())
     }
     /// Bodies in the strip now, in stable order.
     pub(crate) fn bodies<'a>(

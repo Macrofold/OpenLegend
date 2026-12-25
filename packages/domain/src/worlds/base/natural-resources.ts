@@ -460,6 +460,10 @@ export const BASE_NATURAL_RESOURCES = {
     landed: 'tree-landed',
   },
   swung: { code: 'swing-landed', message: 'Your swing landed.' },
+  /** How an NPC reads the choice to cut a tree. The title and the description are the
+   * tree's own. */
+  choice:
+    '{title}, {distance} m away. {description} What it leaves still has to be gathered. It takes {time}.',
   category: 'Gather',
   refusals: {
     /** Carries the kind's own sentence. */

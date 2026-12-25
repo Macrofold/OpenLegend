@@ -70,6 +70,8 @@ Steady work, from the first cut to the crack.
 
 A seedling is pulled up by hand in 30 game seconds. A player who [swings the axe](../../features/destructible-environment/working-with-tools.md#swinging-yourself) does one and a half times the steady work for the time each swing takes.
 
+NPCs cut by the same times and tools. They choose from the [nearest tree](../../limits/cognition.md#cg20--nearest-tree-to-cut) that gives something they lack.
+
 ### What a tree gives
 
 | Size       | Trunk, straight poles   | Branches, wood | Digging out the stump, with a flint axe |

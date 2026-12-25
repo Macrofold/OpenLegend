@@ -3,6 +3,7 @@ items:
     revision: 1
     version: 1
     name: Unworked flint
+    gatherLabel: Gather flint
     description: A suitable flint piece. Knapping with a kept stone can make a cutting stone.
     icon: resource.flint
     portable: true
@@ -13,6 +14,7 @@ items:
     revision: 1
     version: 1
     name: Straight fallen pole
+    gatherLabel: Gather straight poles
     description: A straight fallen pole with 2.40 metres of usable length.
     icon: resource.branch
     portable: true

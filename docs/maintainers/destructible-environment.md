@@ -61,7 +61,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 ## NRD05 — NPCs who cut, and people who care
 
-- [ ] An NPC chooses a tree they can see, cuts it by the same rules and explains a stop when asked.
+- [ ] An NPC chooses a tree they can see, cuts it by the same rules and explains a stop when asked. The [choice is offered](../projects/destructible-environment-tech-design.md#npcs) and carried out. Still to check: what a real model chooses ([NRD-X2](../projects/destructible-environment-tech-design.md#experiments)), and the explanation.
 - [ ] A request can name how many, where and what to leave. The NPC keeps to it.
 - [ ] Planted, felled and repeatedly cut trees give people reasons for their beliefs. No hidden claim is revealed.
 - [ ] A witness, a listener and someone away learn different things from the same fall.

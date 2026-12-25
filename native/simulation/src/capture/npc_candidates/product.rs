@@ -84,6 +84,7 @@ pub enum NpcOfferMeaning {
     Harvest {
         body: usize,
     },
+    WorkScenery,
     Fish {
         body: usize,
     },

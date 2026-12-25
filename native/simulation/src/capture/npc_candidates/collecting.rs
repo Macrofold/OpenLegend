@@ -33,7 +33,7 @@ enum Kind {
 /// Nearest sources of one kind considered beyond detailed attention. More than
 /// one, because the nearest can be hidden, taken or out of reach.
 /// Contract: docs/limits/cognition.md#cg18--nearest-gathering-and-harvesting-choices
-const NEARBY_PER_KIND: usize = 3;
+pub(super) const NEARBY_PER_KIND: usize = 3;
 
 struct Site {
     kind: Kind,
@@ -157,23 +157,31 @@ fn material(
         .ok_or(ExecutionError::Invariant)
 }
 
-/// Whether an active plan already collects this kind. The separate choice to
-/// continue covers that work. Choosing it afresh would cancel it, lose its
-/// progress and prompt another decision about the cancellation, which can then
-/// repeat. A blocked plan does not count: replacing it is how it is cleared.
-fn underway(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
-    let plan = state
+/// The work an active plan is doing or will still do. The separate choice to
+/// continue covers it. Choosing it afresh would cancel it, lose its progress
+/// and prompt another decision about the cancellation, which can then repeat.
+/// A blocked plan does not count: replacing it is how it is cleared.
+pub(super) fn active_commands<'a>(
+    state: &'a SimulationState,
+    actor: &str,
+) -> impl Iterator<Item = &'a NativeCommand> + use<'a> {
+    state
         .physical
         .entities
         .get(actor)
         .and_then(|entity| entity.actor.as_ref())
         .and_then(|actor| actor.agency.plan.as_ref())
-        .filter(|plan| plan.status == PlanStatus::Active);
-    for step in plan.iter().flat_map(|plan| &plan.steps) {
-        if !matches!(step.status, StepStatus::Queued | StepStatus::Running) {
-            continue;
-        }
-        let collected = match &step.command {
+        .filter(|plan| plan.status == PlanStatus::Active)
+        .into_iter()
+        .flat_map(|plan| &plan.steps)
+        .filter(|step| matches!(step.status, StepStatus::Queued | StepStatus::Running))
+        .map(|step| &step.command)
+}
+
+/// Whether an active plan already collects this kind.
+fn underway(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
+    for command in active_commands(state, actor) {
+        let collected = match command {
             NativeCommand::Harvest { .. } => Some(Kind::Remains),
             NativeCommand::Gather { target_id, .. } => gathering::source(state, target_id)
                 .map(|source| material(state, &source))

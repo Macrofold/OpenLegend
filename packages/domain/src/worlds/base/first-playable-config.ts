@@ -542,7 +542,15 @@ export function compileBaseMaterialConfiguration(
             'packingLoad',
             'properties',
           ],
-          ['stockShape', 'equipment', 'melee', 'icon', 'tracksMaterialOrigins', 'assemblyMaterial'],
+          [
+            'stockShape',
+            'equipment',
+            'melee',
+            'icon',
+            'gatherLabel',
+            'tracksMaterialOrigins',
+            'assemblyMaterial',
+          ],
         ) ||
         !isSafeRecordId(row.id) ||
         ids.has(row.id) ||
@@ -552,7 +560,9 @@ export function compileBaseMaterialConfiguration(
         !row.description.trim() ||
         typeof row.portable !== 'boolean' ||
         (row.tracksMaterialOrigins !== undefined && row.tracksMaterialOrigins !== true) ||
-        (row.icon !== undefined && (typeof row.icon !== 'string' || !row.icon.trim())) ||
+        [row.icon, row.gatherLabel].some(
+          (text) => text !== undefined && (typeof text !== 'string' || !text.trim()),
+        ) ||
         !Array.isArray(row.properties) ||
         !row.properties.every((property): property is MaterialProperty =>
           (MATERIAL_PROPERTIES as readonly unknown[]).includes(property),
@@ -571,6 +581,7 @@ export function compileBaseMaterialConfiguration(
         properties: row.properties,
         ...(row.tracksMaterialOrigins === true ? { tracksMaterialOrigins: true } : {}),
         ...(typeof row.icon === 'string' ? { icon: row.icon } : {}),
+        ...(typeof row.gatherLabel === 'string' ? { gatherLabel: row.gatherLabel } : {}),
       };
       if (row.assemblyMaterial !== undefined) {
         const material = row.assemblyMaterial;

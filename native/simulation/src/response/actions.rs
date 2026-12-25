@@ -89,7 +89,7 @@ fn command(
     let catalogue_only = match family {
         // The offer already bound one observed source. A free-form proposal
         // names its target through a request form instead.
-        Some("pickup" | "gather" | "harvest") => {
+        Some("pickup" | "gather" | "harvest" | "work-scenery") => {
             matches!(origin, CommandOrigin::Catalogue | CommandOrigin::ImmediateCatalogue)
         }
         Some("eat") => matches!(origin, CommandOrigin::ImmediateCatalogue),

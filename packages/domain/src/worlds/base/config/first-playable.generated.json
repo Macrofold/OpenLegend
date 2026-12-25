@@ -908,7 +908,8 @@
         "portable": true,
         "packingLoad": 1,
         "properties": ["rigid"],
-        "icon": "resource.flint"
+        "icon": "resource.flint",
+        "gatherLabel": "Gather flint"
       }
     },
     {
@@ -923,6 +924,7 @@
         "properties": ["rigid", "shaft"],
         "tracksMaterialOrigins": true,
         "icon": "resource.branch",
+        "gatherLabel": "Gather straight poles",
         "stockShape": { "usableLengthMeters": 2.4 }
       }
     },

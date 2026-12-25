@@ -289,3 +289,26 @@ An earlier build in this work still offered the same bush while the NPC was pick
 For the same first hungry decision, the two requests sent to the model grew from 90,858 to 94,911 bytes, about 4%. Actual model calls and cost for this work were **0 / $0 USD**.
 
 The camps ran on a debug server whose WebAssembly interpreter was compiled with optimization. In a fully unoptimized build on an overloaded computer, preparing the first walking route took longer than the server's 20-second limit, and the harvest then ended blocked with "No supported route was found." A real model's choices, several NPCs competing for one source and unattended survival over days remain unmeasured.
+
+## Tree cutting offered
+
+On December 25, 2026, the same small camps ran on two debug servers that differ only by [the offer to cut a tree](../projects/destructible-environment-tech-design.md#npcs). One NPC, Ada, stood among the main map's real trees. The model was again a free scripted stand-in, so this shows what is offered and what a choice does, not what a real model would choose.
+
+| Camp                                         | Without the offer        | With it                                                                                              |
+| -------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Cutting stone and knife, loose wood in reach | 11 choices, 37,083 bytes | The same 11 and one tree, for its poles. 38,142 bytes, 2.9% more                                     |
+| Hungry, berries in reach                     | 11 choices, 38,090 bytes | The same 11 and one tree. 39,146 bytes, 2.8% more. Berries stayed on offer, and she gathered and ate |
+| No cutting tool                              | 11 choices, 34,721 bytes | The same 11, no tree                                                                                 |
+| Flint axe, no loose wood                     | No way to get wood       | She cut one tree, then gathered its 2 wood and 2 poles. No second tree was offered                   |
+| Another NPC standing where it would land     | Not run                  | That tree is left out. She cut the next one                                                          |
+
+Two earlier builds asked for far too many decisions, and each decision is paid for with a real model:
+
+- Trees were offered while she gathered berries, and berries while she cut. A stand-in that never chose to continue swapped between them several times a second, and each swap cancelled the work before it. Nobody who is already collecting is now offered a tree.
+- With someone standing in the landing strip, the last cut was refused and the same tree offered again, about three times a second. After the fix she made 4 decisions in 30 seconds from that same saved moment.
+
+A stand-in that never chooses to continue can still swap between gathering two different materials, with or without this change. A real model has to be watched for that.
+
+Finding and checking trees took 1.0–1.8 ms of each decision that considered one, on a map with 1,080 trees, and a few microseconds otherwise. Preparing the whole list of choices took 5–19 ms. The server was an unoptimized build, so these times are high.
+
+Actual model calls and cost for this work were **0 / $0 USD**. Not measured: a real model's choices, several NPCs among the same trees, and days of unattended play.

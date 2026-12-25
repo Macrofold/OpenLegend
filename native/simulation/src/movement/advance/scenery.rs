@@ -9,7 +9,7 @@
 use super::*;
 use crate::{
     events::{AudienceSelection, EmissionText, EventEmissionIntent, EventScope},
-    geometry::{SightRay, StandingQuery},
+    geometry::StandingQuery,
     host::retained_size::HeapBytes,
     narration::Narration,
     reception::EventScalar,
@@ -107,20 +107,9 @@ impl MoveAdvanceCursor {
                 self.fail(&rules.refusals.building.message)?;
                 return self.drive(core, None);
             }
-            let eye = Point { y: from.y + actor.body_profile().eye_height, ..from.point() };
-            let range = crate::reception::vision_parameters(&installed, actor).radius;
-            for (entity, _) in strip.bodies(&installed, &core.state.physical)? {
-                let person = binding.manner != Manner::Swing
-                    && entity.id != self.actor_id
-                    && entity.animal.is_none()
-                    && entity.actor.as_ref().is_some_and(|other| other.alive);
-                let Some(at) = entity.world_position().filter(|at| {
-                    person && crate::spatial::distance(from.point(), *at) <= range
-                }) else {
-                    continue;
-                };
-                let to = Point { y: at.y + entity.body_profile().height / 2.0, ..at };
-                query.sight.push(SightRay { from: eye, to });
+            if binding.manner != Manner::Swing {
+                query.sight =
+                    strip.people(&installed, &core.state.physical, actor, from.point())?;
             }
         }
         query.standing.push(StandingQuery { point: from, body: actor.body_profile().into_owned() });

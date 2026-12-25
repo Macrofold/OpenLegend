@@ -201,7 +201,13 @@ Melee attacks can't carry this. They need a living target from preparation to re
 
 ## NPCs
 
-An NPC who can see a workable object that falls, and carries a tool for it, is offered the nearest one of each supply they lack, as the same command. The offer names what it gives and how long it takes. It is limited to one object for each supply, so a wood doesn't flood the choice list. This waits for the change that offers ordinary gathering to NPCs (commit `fe0ba3dd7`, not merged yet), because today's NPCs are never offered the trunk they would make. Felling then becomes one more stage beside that change's collecting stage, and passes through the same choice text, plan step and response checks. See [experiments](#experiments).
+An NPC who can see a standing tree that gives a supply they lack, and who carries a tool for it, is offered the nearest one as the same command. The offer names what the tree gives and how long the work takes. One offer covers everything its tree gives, so a wood adds at most one choice for each missing supply.
+
+A supply is missing unless the NPC carries some, was just offered some to gather, or a tree that will leave it is already falling nearby. An NPC decides again before their own tree lands, and would otherwise start on the next one. Nobody who is already gathering, harvesting or working on a tree is offered one, so a long job and a short one can't keep replacing each other.
+
+NPCs are offered steady work only, because it stops for buildings and people. A tree that would land on someone they can see is left out. Its last cut would be refused, and offering it again would repeat that at once, with a paid decision each time.
+
+[Felling](../../native/simulation/src/capture/npc_candidates/felling.rs) is one more stage after the one that offers gathering. It uses the same choice text, plan step and response checks. It is an [experiment](#experiments).
 
 ## Tools and supplies in the world files
 
@@ -219,6 +225,8 @@ Each is separate from the rest, so it can be measured and dropped on its own.
 | NRD-X3 | The shorter gathering time for the older woodland patches    | People finish gathering about ten times sooner, so they make more decisions and events in an hour.                                                | Decisions and events for each game day with the same people, before and after                                                                                                         | The rise stays within the ordinary budget of a running world                   |
 
 NRD-X1's planned approach: a second collision index that holds only trunks as upright boxes, built once for each map and changed one entry at a time. Movement, sight and stance checks ask it after the structure scene. Route columns add the trunks of their own square only. Nothing copies the structure scene, and the 400-piece allowance stays for building.
+
+NRD-X2 is built and switched on. With a [scripted stand-in for the model](../verification/embodied-survival.md#tree-cutting-offered), the offer adds one line to an otherwise identical list and about 3% to the request. An NPC cut one tree, gathered from it and started no second. What a real model chooses still has to be measured. To drop it, remove the `Fell` step from the [list of choices](../../native/simulation/src/capture/npc_candidates/enumerate.rs).
 
 ## Order of work
 
