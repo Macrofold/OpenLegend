@@ -242,6 +242,10 @@ It leaves out, on purpose: a door leaf and shutter, changing a finished building
 
 ## Open
 
+- <a id="final-look"></a>**Final look (a proposal, not approved).** Today's parts are [plain blocks drawn by code](#drawing-parts) with photo-scanned surfaces, and stand in for real art. No 3D model was made or generated for them. The proposal:
+  - Make concept pictures of the example cottage first, in Higgsfield or another tool of the [art workflow](../../.agents/skills/openlegend-art/SKILL.md), so the project owner can choose the look.
+  - Generate models only for fixed-size details, such as a door leaf, shutters, a carved beam end or a roof ornament.
+  - Keep walls, roof frames and thatch drawn by code, with better surfaces and less regular timber to match the chosen picture. A generated house is one fixed object: it can't be drawn at any size, and its parts can't be swapped or broken one by one.
 - **Loads (CON-N03).** Carrying is unlimited today, so a cottage can be hauled in one trip.
 - **Controller drawing (CON-N07).** The proof of concept uses pointer and keyboard. Suggested for stage 1: the stick moves a corner in 0.25 m steps, one button fixes it, the other corner follows.
 - **Planning view (CON-N17).** The proof of concept uses the ordinary camera. A raised view and cut-away walls remain. Indoors, the roof stays drawn and the character shows through it as an outline.

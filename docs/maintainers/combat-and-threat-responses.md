@@ -170,6 +170,7 @@ Contract: the canonical [animal profile](../worlds/base/animal-responses.md); it
 - [x] Remove the ranged approach allowance’s dependency on the obsolete uniform flee speed while preserving the [explicit ranged-world value](../worlds/base/ranged-counterplay.md#selected-approach-allowance-during-animal-speed-integration). Reconcile Hunt, Aim, Shoot once, Practice shot and their displayed approach facts through the same helper; qualify real range-loss outcomes and the early hunt-to-meal journey.
 - [x] Replace routine position jumps with admitted timed movement. Integrate alarm with the existing world restorative-rest predicates while preserving actual exhaustion and incapacity.
 - [x] Integrate perched and airborne birds through one flight owner and real connected authored escape/perch corridors. Integrate the stag's existing territorial withdrawal without resetting relinquished territory or installing a second prey controller.
+- [ ] Play [wild animals running from people](../worlds/base/animal-responses.md#people-coming-near) in the real client, for each species, beside a hunting wolf pack, a resting bear and the stag. The rule is implemented.
 - [ ] Qualify the canonical animal matrix, including small bends, hidden corridors, enclosed ground, multi-human routes, physical rest/exhaustion, blocked flight and continuous safe time. Record zero animal model calls separately from native CPU/memory and playability measurements.
 
 The real-server density matrix now constructs all 500 requested alarms through
