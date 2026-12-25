@@ -525,7 +525,8 @@ bool AOpenLegendPlayer::PickContextAtCursor(const FVector2D& Cursor, FSelectionH
     auto WorldHit = bHasRay ? TraceFittedSelection(Cursor, Start, Ray) : TraceSelection(Cursor);
     bSelf = bHasRay
         && Scene->HitsOwnBody(Start,WorldHit ? ToScene(WorldHit->Position) : Start+Ray*HitResultTraceDistance);
-    if (!bSelf && (!WorldHit || (WorldHit->Contact.IsEmpty() && WorldHit->Surface.IsEmpty()))) return false;
+    if (!bSelf && (!WorldHit || (WorldHit->Contact.IsEmpty() && WorldHit->Surface.IsEmpty()
+        && WorldHit->Scenery.IsEmpty()))) return false;
     Hit = bSelf ? FSelectionHit{} : MoveTemp(*WorldHit);
     return true;
 }
@@ -587,6 +588,12 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
         TargetRevision = String(Body,TEXT("contextActionRevision"));
         Context->SetStringField(TEXT("targetId"), Target);
     }
+    else if (!Hit.Scenery.IsEmpty())
+    {
+        // It belongs to the map, so its choices last as long as the ground's do.
+        bGroundContext = true;
+        Context->SetStringField(TEXT("targetId"), Hit.Scenery);
+    }
     else
     {
         bGroundContext = true;
@@ -609,7 +616,7 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
     const FString Selected = Target;
     const auto View = Session()->GetView();
     const auto Here = bSelf ? Object(View, TEXT("player")) : Scene->CurrentContact(Selected);
-    const FString Name = String(Here, TEXT("name"));
+    const FString Name = Hit.Scenery.IsEmpty() ? String(Here, TEXT("name")) : Scene->SceneryName(Hit.Scenery);
     const FString State = String(Here, TEXT("status"));
     const auto Release = Object(View, TEXT("presentationRelease"));
     const auto Portrait = Object(Here, TEXT("portrait"));
@@ -617,7 +624,7 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
         ? MakeItemArt(Here, IsInstalledArtRelease(Release), 40, false, TEXT("ui-inview"))
         : MakePlayerPortrait(Portrait, Release, 48);
     int32 Remaining = 4;
-    if (bGroundContext && Steering.CanControl() && !Hit.Surface.IsEmpty())
+    if (bGroundContext && Steering.CanControl() && Hit.Scenery.IsEmpty() && !Hit.Surface.IsEmpty())
     {
         auto Destination = MakeShared<FJsonObject>(*Context);
         AddQuickUtility(*Utilities, Valid, TEXT("Compare routes"), TEXT("ui-search"),

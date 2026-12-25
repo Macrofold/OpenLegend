@@ -36,6 +36,7 @@ pub mod experience;
 mod flight;
 mod projectile;
 pub use projectile::spread::AimSpread;
+pub use scenery::FallStripView;
 pub mod gathering;
 pub mod handover;
 mod stock_transfer;

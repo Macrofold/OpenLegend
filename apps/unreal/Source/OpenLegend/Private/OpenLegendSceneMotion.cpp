@@ -332,6 +332,8 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
         // Let the final moving frame keep its gait before processing a stop.
         if (!Body.bArtOnlyTurn && !bHasTravel && !bMoved && !(bPlaysPose && Pose->At < Pose->Until)) It.RemoveCurrent();
     }
+    if (!bPictureAnimationPaused) SceneryClock += DeltaSeconds * ContactClockRate;
+    for (const FString& Id : FallingTrees) PoseFallingTree(Workables.FindChecked(Id));
     if (AnimateFire())
     {
         // One presentation clock for all plumes and at most eight local lights.
@@ -340,7 +342,7 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
         for (auto& Pair : FireLights)
             if (auto* Light = Pair.Value.Get()) SetFirePulse(*Light, FireSeconds);
     }
-    else if (MovingContacts.IsEmpty()) SetActorTickEnabled(false);
+    if (!NeedsTick()) SetActorTickEnabled(false);
 }
 
 void AOpenLegendScene::SetFireShadows(bool bCast)
@@ -397,5 +399,5 @@ void AOpenLegendScene::RefreshFireLights(const FVector& Viewer)
         Slot->SetWorldLocation(ToScene(VisibleFires.FindChecked(Id)) + FVector(0, 0, 48));
         SetFirePulse(*Slot.Get(), FireSeconds);
     }
-    SetActorTickEnabled(!MovingContacts.IsEmpty() || AnimateFire());
+    SetActorTickEnabled(NeedsTick());
 }

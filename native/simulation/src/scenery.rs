@@ -549,6 +549,16 @@ pub(crate) fn speed(
     Ok(best)
 }
 
+/// Where the tree a person is cutting would land, from where they stand now.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct FallStripView {
+    pub position: Point,
+    pub heading: f64,
+    pub length: f64,
+    /// Full widths. The crown covers the far half.
+    pub trunk: f64,
+    pub crown: f64,
+}
 /// The ground that a falling object covers: a trunk for its whole length and a crown
 /// over its far half.
 #[derive(Clone, Copy, Debug)]
@@ -577,6 +587,15 @@ impl Strip {
             length,
             trunk: trunk_width / 2.0,
             crown: crown_width.max(trunk_width) / 2.0,
+        }
+    }
+    pub(crate) fn view(&self) -> FallStripView {
+        FallStripView {
+            position: Point { x: self.foot.0, y: self.ground, z: self.foot.1 },
+            heading: self.heading(),
+            length: self.length,
+            trunk: 2.0 * self.trunk,
+            crown: 2.0 * self.crown,
         }
     }
     /// The same turn that people and supplies use: zero looks along +z.

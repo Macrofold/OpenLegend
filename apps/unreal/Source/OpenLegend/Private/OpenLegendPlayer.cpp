@@ -1021,7 +1021,22 @@ void AOpenLegendPlayer::CancelPointerGesture()
     LastHeldAimCursor.Reset();
 }
 
+// The nearest subject, or else the ground or structure with the tree or rock that stands in
+// front of it. The position stays on the surface behind, so aiming doesn't change.
 TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(const FVector2D& Screen,
+    FCollisionQueryParams* Cover) const
+{
+    auto Hit = TraceSurface(Screen, Cover);
+    FVector Start, Ray;
+    if (!Scene || (Hit && !Hit->Contact.IsEmpty()) || !DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Ray)) return Hit;
+    auto Standing = Scene->SceneryAt(Start, Ray, Hit ? FVector::Dist(Start, ToScene(Hit->Position)) : HitResultTraceDistance);
+    if (!Standing) return Hit;
+    if (!Hit) Hit = FSelectionHit{ToWorld(Standing->At)};
+    Hit->Scenery = MoveTemp(Standing->Id);
+    return Hit;
+}
+
+TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSurface(const FVector2D& Screen,
     FCollisionQueryParams* Cover) const
 {
     if (!Scene) return {};
@@ -1343,6 +1358,11 @@ void AOpenLegendPlayer::EndPick()
     if (Hit && !Hit->Contact.IsEmpty())
     {
         OpenOffers(Hit->Contact);
+        return;
+    }
+    if (Hit && !Hit->Scenery.IsEmpty())
+    {
+        OpenContextForHit(*Hit, false, Cursor, FSlateApplication::Get().GetCursorPos(), false);
         return;
     }
     if (bChoosingContact || CatalogueKey.IsSet() || !Target.IsEmpty() || bSelfContext || bGroundContext) ClearSelection();

@@ -21,7 +21,7 @@ void AOpenLegendPlayer::VerifyLastContextDrag()
     bool Self=false;
     if (!Valid() || bRotationLocked || Algo::AnyOf(bKeys) || !Direction.IsNearlyZero() || !PickContextAtCursor(PointerCheck->Pixel,Now,Self)
         || Self!=PointerCheck->bSelf || !SameWireText(Now.Contact,PointerCheck->Hit.Contact)
-        || !SameWireText(Now.Surface,PointerCheck->Hit.Surface))
+        || !SameWireText(Now.Surface,PointerCheck->Hit.Surface) || !SameWireText(Now.Scenery,PointerCheck->Hit.Scenery))
     {
         UE_LOG(LogOpenLegendPointer,Warning,TEXT("Gesture check did not run. Unlock camera rotation, stand still, open a subject's menu with a right click, then dismiss it."));
         return;

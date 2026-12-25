@@ -381,7 +381,7 @@ pub struct OwnAction {
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<Arc<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fells: Option<String>,
+    fall_strip: Option<openlegend_simulation::FallStripView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     execution: Option<OwnAttackExecution>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -775,10 +775,8 @@ pub fn prepare_self(
                 assessment: execution.assessment,
             })
         }).transpose()?;
-        if action.guard_label.is_some() || action.fells.is_some() {
-            let bytes = action.guard_label.map_or(0, str::len).checked_mul(2)
-                .and_then(|bytes| bytes.checked_add(action.fells.map_or(0, str::len)))
-                .ok_or(SceneError::Capacity)?;
+        if let Some(label) = action.guard_label {
+            let bytes = label.len().checked_mul(2).ok_or(SceneError::Capacity)?;
             custody.resize(custody.bytes().checked_add(bytes).ok_or(SceneError::Capacity)?)?;
         }
         Ok::<_, SceneError>(OwnAction {
@@ -804,7 +802,7 @@ pub fn prepare_self(
                 && action.ranged_ready != Some(true)
                 && execution.as_ref().is_none_or(|execution| !execution.ready),
             detail,
-            fells: action.fells.map(str::to_owned),
+            fall_strip: action.fall_strip,
             execution,
             spread: action.spread,
             controls,

@@ -14,6 +14,7 @@ class UBillboardComponent;
 class UBoxComponent;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
+class UHierarchicalInstancedStaticMeshComponent;
 class ULineBatchComponent;
 class UMeshComponent;
 class UMaterialInterface;
@@ -110,6 +111,12 @@ public:
     uint64 CameraGeometryRevision() const { return GeometryRevision; }
     FString SupportAt(const FHitResult& Hit) const;
     FString BlockerAt(const FHitResult& Hit) const;
+    // A tree or loose rock with work to do. Tests upright cylinders, not meshes: a thin
+    // trunk stays easy to point at, and leaves never take the pointer from a trunk.
+    struct FSceneryHit { FString Id; FVector At; };
+    TOptional<FSceneryHit> SceneryAt(const FVector& Start, const FVector& Direction, double MaxDistance) const;
+    FString SceneryName(const FString& Id) const;
+    void SetHoveredScenery(const FString& Id);
     // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
     void ShowConstructionPreview(const OpenLegend::FObject& Preview);
 #if !UE_BUILD_SHIPPING
@@ -154,6 +161,8 @@ private:
         FVector Foot;
         double Width, Height, Seed;
         bool bShadow;
+        // Public map ID, for the ones that people can change.
+        FString Id;
 
         // Keep wake tests and the seated height of the stone scans together.
         double StoneSink() const { return Height * (Height < .43 ? .28 : .16); }
@@ -375,6 +384,75 @@ private:
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FWalkingPlanes> WalkingPlanes;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
+    // Models for scenery appearances, read once per map build and used again
+    // for whatever later stands in the place of a felled tree.
+    struct FSceneryArt
+    {
+        struct FTreeFamily
+        {
+            double CanopyMetres;
+            TArray<FString> Understory, Canopy;
+        };
+        TMap<FString, FString> Paths;
+        TMap<FString, FTreeFamily> TreeForms;
+
+        void Load();
+        static uint32 FootHash(const FVector& Foot);
+        static double Bearing(const FSceneryPlacement& Placement);
+        const FString& VisibleKey(const FSceneryPlacement& Placement) const;
+    };
+    FSceneryArt SceneryArt;
+    // One changeable tree or rock. Its own instances stay in the forest's batches and are
+    // only hidden, so felling a tree never rebuilds the forest.
+    struct FWorkable
+    {
+        struct FDrawn
+        {
+            TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> Batch;
+            int32 Index;
+            FTransform Whole;
+        };
+        struct FFall { double StartsAt, LandsAt; FVector Axis; };
+        FSceneryPlacement Original;
+        FString OriginalName;
+        TArray<FDrawn, TInlineAllocator<2>> Drawn;
+        // What is there now. Without a name there is nothing to do.
+        FString Name;
+        double Width, Height;
+        bool bTree = false, bOriginalShown = true;
+        TOptional<FFall> Fall;
+        TSharedPtr<FJsonValue> Change;
+        TArray<TWeakObjectPtr<UPrimitiveComponent>> Parts;
+    };
+    OpenLegend::TWireStringMap<FWorkable> Workables;
+    TSharedPtr<FJsonValue> SceneryRows;
+    TSet<FString> FallingTrees;
+    double SceneryClock = 0;
+    struct FWorkOutline
+    {
+        // The ground that the tree a player is cutting would land on.
+        struct FStrip
+        {
+            FVector Foot;
+            double Heading, Length, Trunk, Crown;
+            bool operator==(const FStrip&) const = default;
+        };
+        FString Hovered;
+        TOptional<FStrip> Strip;
+        bool operator==(const FWorkOutline&) const = default;
+    };
+    FWorkOutline WorkOutline;
+    UPROPERTY()
+    TObjectPtr<ULineBatchComponent> WorkOutlineLines;
+    void UpdateWorkables(const OpenLegend::FObject& View, double Seconds);
+    void ShowWorkable(const FString& Id, FWorkable& Workable, const OpenLegend::FObject& Change);
+    void AddCutMarks(FWorkable& Workable, const FSceneryPlacement& Placement, int32 Quarters);
+    UStaticMeshComponent* PlainPart(const FVector& Foot, double Width, double Height, FColor Color);
+    void PoseFallingTree(FWorkable& Workable) const;
+    void RefreshWorkOutline(FWorkOutline Next);
+    double GroundAt(double X, double Z, double Otherwise) const;
+    UHierarchicalInstancedStaticMeshComponent* PlantBatch(const FString& Key, UStaticMesh& Model,
+        const TArray<FTransform>& Transforms, bool bWood, bool bShadow);
     UPROPERTY()
     TObjectPtr<UPostProcessComponent> RevealPass;
     UPROPERTY()
@@ -427,6 +505,7 @@ private:
     bool bFireShadows = true;
     bool bSceneryStill = false;
     bool bPictureAnimationPaused = false;
+    bool NeedsTick() const { return !MovingContacts.IsEmpty() || !FallingTrees.IsEmpty() || AnimateFire(); }
     TArray<FSurface> Surfaces;
     OpenLegend::TWireStringMap<int32> SupportIds;
     TArray<double> TilePace;

@@ -1517,8 +1517,14 @@ export interface GameView {
       spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
-      /** The tree this work will bring down. */
-      fells?: string;
+      /** Where the tree being cut would land. The crown covers the far half. */
+      fallStrip?: {
+        position: Position;
+        heading: number;
+        length: number;
+        trunk: number;
+        crown: number;
+      };
     } | null;
     traits?: Array<{ id: string; name: string; description: string }>;
     /** Personal history is fetched only by its visible reader; this marks committed changes. */

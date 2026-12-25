@@ -1,0 +1,280 @@
+// Trees and loose rocks that people have changed. The public map lists every one as the
+// world began and never changes. The server's `scenery` list says how the present differs.
+//
+// The forest draws thousands of instances in a few batches. Rebuilding a batch stalls the
+// frame, so a changed tree only has its own instances scaled to nothing. Whatever stands
+// there now is a separate part at the same foot. Keep it that way when adding new looks.
+#include "OpenLegendScene.h"
+
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/LineBatchComponent.h"
+#include "Dom/JsonValue.h"
+#include "Engine/StaticMesh.h"
+#include "OpenLegendCoordinates.h"
+#include "OpenLegendGlass.h"
+#include "OpenLegendJson.h"
+
+using namespace OpenLegend;
+
+namespace
+{
+    // Degrees that a cracked tree leans before it goes.
+    constexpr double CrackedLean = 2.;
+    const FColor CutWood(214, 180, 128), OldWood(112, 92, 72), RockDust(158, 156, 148);
+}
+
+void AOpenLegendScene::UpdateWorkables(const FObject& View, double Seconds)
+{
+    // Views arrive a little unevenly. Follow the world clock forward, and only step back
+    // when it really did.
+    if (Seconds > SceneryClock || SceneryClock - Seconds > FMath::Max(1., ContactClockRate)) SceneryClock = Seconds;
+    const auto Rows = View->TryGetField(TEXT("scenery"));
+    if (Rows != SceneryRows)
+    {
+        SceneryRows = Rows;
+        TWireStringMap<TSharedPtr<FJsonValue>> Changes;
+        for (const auto& Row : Array(View, TEXT("scenery"))) Changes.Add(String(Record(Row), TEXT("id")), Row);
+        for (auto& Pair : Workables)
+        {
+            const auto Change = Changes.FindRef(Pair.Key);
+            auto& Shown = Pair.Value.Change;
+            if (Change == Shown || (Change && Shown && FJsonValue::CompareEqual(*Change, *Shown))) continue;
+            Shown = Change;
+            ShowWorkable(Pair.Key, Pair.Value, Record(Change));
+        }
+    }
+    if (!FallingTrees.IsEmpty()) SetActorTickEnabled(true);
+
+    FWorkOutline Next{WorkOutline.Hovered};
+    const auto Strip = Object(Object(Object(View, TEXT("player")), TEXT("action")), TEXT("fallStrip"));
+    FWorkOutline::FStrip Lands;
+    if (Point(Object(Strip, TEXT("position")), Lands.Foot) && Number(Strip, TEXT("heading"), Lands.Heading)
+        && Number(Strip, TEXT("length"), Lands.Length) && Number(Strip, TEXT("trunk"), Lands.Trunk)
+        && Number(Strip, TEXT("crown"), Lands.Crown)) Next.Strip = Lands;
+    RefreshWorkOutline(MoveTemp(Next));
+}
+
+void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, const FObject& Change)
+{
+    for (const auto& Part : Workable.Parts)
+    {
+        Scenery.Remove(Part);
+        if (Part.IsValid()) Part->DestroyComponent();
+    }
+    Workable.Parts.Reset();
+    Workable.Fall.Reset();
+    FallingTrees.Remove(Id);
+
+    auto Now = Workable.Original;
+    const bool bOriginal = !Change || Bool(Change, TEXT("original"));
+    if (!bOriginal)
+    {
+        const auto Look = Object(Change, TEXT("look"));
+        Now.Key = String(Look, TEXT("appearance"));
+        Now.Width = NumberOr(Look, TEXT("width"), 0);
+        Now.Height = NumberOr(Look, TEXT("height"), 0);
+    }
+    Workable.Name = Change ? String(Change, TEXT("name")) : Workable.OriginalName;
+    Workable.Width = Now.Width;
+    Workable.Height = Now.Height;
+    Workable.bTree = CanopyKeys.Contains(Now.Key);
+
+    const auto Fall = Object(Change, TEXT("fall"));
+    const bool bShowOriginal = bOriginal && !Fall;
+    if (Workable.bOriginalShown != bShowOriginal)
+    {
+        Workable.bOriginalShown = bShowOriginal;
+        for (const auto& Drawn : Workable.Drawn)
+            if (auto* Batch = Drawn.Batch.Get())
+            {
+                // Same place, no size. This also drops the trunk's camera collision.
+                auto At = Drawn.Whole;
+                if (!bShowOriginal) At.SetScale3D(FVector::ZeroVector);
+                Batch->UpdateInstanceTransform(Drawn.Index, At, false, true, true);
+            }
+    }
+    if (Now.Height <= 0. || Now.Width <= 0.) return;
+    if (!bShowOriginal)
+    {
+        // Stumps have no models of their own yet. They share the forest's old stump, or a
+        // low plain shape in a build without that art.
+        const FString Key = SceneryArt.Paths.Contains(SceneryArt.VisibleKey(Now)) ? SceneryArt.VisibleKey(Now)
+            : FloorForms.IsValidIndex(1) ? FloorForms[1] : FString();
+        const FString* Path = SceneryArt.Paths.Find(Key);
+        if (auto* Model = Path ? LoadObject<UStaticMesh>(nullptr, **Path) : nullptr)
+        {
+            const bool bWood = Workable.bTree && Model->ContainsPhysicsTriMeshData(false);
+            auto* Part = PlantBatch(Key, *Model, {FTransform(FRotator(0, FSceneryArt::Bearing(Now), 0), FVector::ZeroVector,
+                FVector(Now.Width, Now.Width, Now.Height))}, bWood, true);
+            Part->SetWorldLocation(ToScene(Now.Foot));
+            Scenery.Add(Part);
+            Workable.Parts.Add(Part);
+        }
+        else Workable.Parts.Add(PlainPart(Now.Foot, Now.Width, 2. * Now.Height, OldWood));
+    }
+    if (Fall)
+    {
+        const double Heading = NumberOr(Fall, TEXT("heading"), 0);
+        const FVector Towards = ToScene(FVector(FMath::Sin(Heading), 0., FMath::Cos(Heading))).GetSafeNormal();
+        Workable.Fall = FWorkable::FFall{NumberOr(Fall, TEXT("startsAt"), 0), NumberOr(Fall, TEXT("landsAt"), 0),
+            FVector::UpVector ^ Towards};
+        FallingTrees.Add(Id);
+        PoseFallingTree(Workable);
+    }
+    else if (const int32 Cut = int32(NumberOr(Change, TEXT("cut"), 0))) AddCutMarks(Workable, Now, Cut);
+}
+
+// Hinges on the foot. The tree gathers speed as it goes, so someone who arrives late sees
+// it at the same angle as everyone else.
+void AOpenLegendScene::PoseFallingTree(FWorkable& Workable) const
+{
+    const auto& Fall = *Workable.Fall;
+    double Share = FMath::Clamp((SceneryClock - Fall.StartsAt) / FMath::Max(1., Fall.LandsAt - Fall.StartsAt), 0., 1.);
+    if (IsGlassMotionReduced()) Share = Share > 0. ? 1. : 0.;
+    const double Lean = CrackedLean + (90. - CrackedLean) * Share * Share;
+    for (const auto& Part : Workable.Parts)
+        if (Part.IsValid()) Part->SetWorldRotation(FQuat(Fall.Axis, FMath::DegreesToRadians(Lean)));
+}
+
+UStaticMeshComponent* AOpenLegendScene::PlainPart(const FVector& Foot, double Width, double Height, FColor Color)
+{
+    auto* Part = NewObject<UStaticMeshComponent>(this);
+    Part->SetupAttachment(GetRootComponent());
+    Part->SetStaticMesh(BodyShape);
+    Part->SetMaterial(0, SolidMaterial(Color));
+    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Part->SetCanEverAffectNavigation(false);
+    Part->SetWorldLocation(ToScene(Foot));
+    Part->SetWorldScale3D(100. * FVector(Width, Width, Height) / BodyShape->GetBoundingBox().GetSize());
+    Part->RegisterComponent();
+    return Part;
+}
+
+// Started work shows from every side: a widening pale cut around a trunk, or more pieces
+// lying around a rock or a stump.
+void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement& Placement, int32 Quarters)
+{
+    if (Workable.bTree)
+    {
+        const FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
+        double Trunk = .05 * Placement.Height;
+        // Measure the drawn trunk where its mesh has collision.
+        FHitResult Hit;
+        if (GetWorld()->LineTraceSingleByChannel(Hit, ToScene(Centre + FVector(1., 0., 0.)), ToScene(Centre), ECC_Camera,
+            FCollisionQueryParams(NAME_None, true)))
+            Trunk = 2. * FVector::Dist(Hit.ImpactPoint, ToScene(Centre)) / 100.;
+        Workable.Parts.Add(PlainPart(Centre, 1.16 * Trunk, .09 * (1 + Quarters), CutWood));
+        return;
+    }
+    const FColor Color = EmbeddedKeys.Contains(Placement.Key) ? RockDust : OldWood;
+    for (int32 I = 0; I < 3 * Quarters; ++I)
+    {
+        const double Angle = Placement.Seed + 2.399963 * I, Size = .1 + .05 * (I % 3);
+        const FVector Lies = Placement.Foot + FVector(FMath::Cos(Angle), 0., FMath::Sin(Angle)) * (.55 * Placement.Width + .06 * I);
+        Workable.Parts.Add(PlainPart(FVector(Lies.X, GroundAt(Lies.X, Lies.Z, Lies.Y), Lies.Z), Size, .8 * Size, Color));
+    }
+}
+
+TOptional<AOpenLegendScene::FSceneryHit> AOpenLegendScene::SceneryAt(const FVector& Start, const FVector& Direction,
+    double MaxDistance) const
+{
+    TOptional<FSceneryHit> Nearest;
+    const FVector2D Flat(Direction);
+    const double Run = Flat.SizeSquared();
+    for (const auto& Pair : Workables)
+    {
+        const auto& Object = Pair.Value;
+        if (Object.Name.IsEmpty() || Object.Height <= 0.) continue;
+        const FVector Foot = ToScene(Object.Original.Foot);
+        const double Radius = 100. * (Object.bTree ? FMath::Max(.35, .03 * Object.Height) : FMath::Max(.25, .5 * Object.Width));
+        double From = 0., To = MaxDistance;
+        const auto Keep = [&](double A, double B) { From = FMath::Max(From, FMath::Min(A, B)); To = FMath::Min(To, FMath::Max(A, B)); };
+        const FVector2D Offset(Start - Foot);
+        if (Run > UE_DOUBLE_SMALL_NUMBER)
+        {
+            const double Half = (Offset | Flat) / Run;
+            const double Inside = Half * Half - (Offset.SizeSquared() - Radius * Radius) / Run;
+            if (Inside < 0.) continue;
+            Keep(-Half - FMath::Sqrt(Inside), -Half + FMath::Sqrt(Inside));
+        }
+        else if (Offset.SizeSquared() > Radius * Radius) continue;
+        const double Low = Foot.Z - Start.Z, High = Low + 100. * Object.Height;
+        if (FMath::Abs(Direction.Z) > UE_DOUBLE_SMALL_NUMBER) Keep(Low / Direction.Z, High / Direction.Z);
+        else if (Low > 0. || High < 0.) continue;
+        if (From > To) continue;
+        MaxDistance = From;
+        Nearest = FSceneryHit{Pair.Key, Start + From * Direction};
+    }
+    return Nearest;
+}
+
+FString AOpenLegendScene::SceneryName(const FString& Id) const
+{
+    const auto* Object = Workables.Find(Id);
+    return Object ? Object->Name : FString();
+}
+
+double AOpenLegendScene::GroundAt(double X, double Z, double Otherwise) const
+{
+    const FVector At(X, 0., Z);
+    for (const auto& Surface : Surfaces)
+        if (Surface.bTerrain && Surface.Contains(At)) return Surface.HeightAt(At);
+    return Otherwise;
+}
+
+void AOpenLegendScene::SetHoveredScenery(const FString& Id)
+{
+    RefreshWorkOutline({Workables.Contains(Id) ? Id : FString(), WorkOutline.Strip});
+}
+
+// Draws a ring around the object under the pointer, and the ground that the tree a player is
+// cutting would land on. Both follow the slope.
+void AOpenLegendScene::RefreshWorkOutline(FWorkOutline Next)
+{
+    if (Next == WorkOutline) return;
+    WorkOutline = MoveTemp(Next);
+    if (!WorkOutlineLines)
+    {
+        WorkOutlineLines = NewObject<ULineBatchComponent>(this);
+        WorkOutlineLines->SetupAttachment(GetRootComponent());
+        WorkOutlineLines->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        WorkOutlineLines->RegisterComponent();
+        WorkOutlineLines->SetComponentTickEnabled(false);
+    }
+    WorkOutlineLines->Flush();
+    const auto Draw = [&](TConstArrayView<FVector2D> Corners, double Height, const FLinearColor& Color)
+    {
+        const auto Rest = [&](const FVector2D& At)
+        { return ToScene(FVector(At.X, GroundAt(At.X, At.Y, Height) + .06, At.Y)); };
+        for (int32 I = 0; I < Corners.Num(); ++I)
+        {
+            const FVector2D A = Corners[I], B = Corners[(I + 1) % Corners.Num()];
+            const int32 Steps = FMath::Max(1, FMath::CeilToInt(FVector2D::Distance(A, B)));
+            for (int32 Step = 0; Step < Steps; ++Step)
+                WorkOutlineLines->BatchedLines.Emplace(Rest(FMath::Lerp(A, B, double(Step) / Steps)),
+                    Rest(FMath::Lerp(A, B, double(Step + 1) / Steps)), Color, -1.f, 2.f, SDPG_World);
+        }
+    };
+    if (const auto* Object = Workables.Find(WorkOutline.Hovered))
+    {
+        constexpr int32 Sides = 20;
+        const double Radius = Object->bTree ? FMath::Max(.45, .05 * Object->Height) : FMath::Max(.3, .58 * Object->Width);
+        TArray<FVector2D, TInlineAllocator<Sides>> Ring;
+        for (int32 I = 0; I < Sides; ++I)
+            Ring.Emplace(Object->Original.Foot.X + Radius * FMath::Cos(UE_DOUBLE_TWO_PI * I / Sides),
+                Object->Original.Foot.Z + Radius * FMath::Sin(UE_DOUBLE_TWO_PI * I / Sides));
+        Draw(Ring, Object->Original.Foot.Y, FLinearColor(FColor(207, 223, 182)));
+    }
+    if (const auto& Strip = WorkOutline.Strip)
+    {
+        const FVector2D Along(FMath::Sin(Strip->Heading), FMath::Cos(Strip->Heading)), Across(Along.Y, -Along.X);
+        const auto At = [&](double Reach, double Side)
+        { return FVector2D(Strip->Foot.X, Strip->Foot.Z) + Along * Reach + Across * Side; };
+        const double Half = .5 * Strip->Length, Trunk = .5 * Strip->Trunk, Crown = .5 * Strip->Crown;
+        const FVector2D Corners[] = {At(0, -Trunk), At(Half, -Trunk), At(Half, -Crown), At(Strip->Length, -Crown),
+            At(Strip->Length, Crown), At(Half, Crown), At(Half, Trunk), At(0, Trunk)};
+        Draw(Corners, Strip->Foot.Y, FLinearColor(FColor(240, 190, 118)));
+    }
+    WorkOutlineLines->UpdateBounds();
+    WorkOutlineLines->MarkRenderStateDirty();
+}

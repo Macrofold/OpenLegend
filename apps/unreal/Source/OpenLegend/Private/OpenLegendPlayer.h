@@ -406,6 +406,8 @@ private:
         FVector Normal = FVector::UpVector;
         FString PoseReference;
         double DisplayedAt = 0;
+        // A tree or rock with work to do, in front of the surface or in the open.
+        FString Scenery;
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
     void ClearWalkMarker();
@@ -443,6 +445,7 @@ private:
     void PresentStoragePage();
     void EndStorage(const FString& Reason = {}, bool bRestoreFocus = true);
     bool StorageWalking() const;
+    TOptional<FSelectionHit> TraceSurface(const FVector2D& Screen, FCollisionQueryParams* Cover) const;
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
         FCollisionQueryParams* Cover = nullptr) const;
     TOptional<FSelectionHit> TraceFittedSelection(const FVector2D& Screen,

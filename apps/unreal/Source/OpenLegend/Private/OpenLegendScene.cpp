@@ -1679,7 +1679,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
                 { return Footprint.ComputeSquaredDistanceToPoint(At) <= ReachSquared; })) continue;
             auto& Placement = Dressing.AddDefaulted_GetRef();
             Placement = {String(Row, TEXT("appearance")), Foot, WidthMetres, HeightMetres, Seed,
-                Bool(Row, TEXT("castShadows"))};
+                Bool(Row, TEXT("castShadows")), String(Row, TEXT("id"))};
             if (TerrainLayers.IsEmpty() || !CanopyKeys.Contains(Placement.Key)) continue;
             // Litter spreads beyond a crown. Overlapping edges can close
             // the canopy even where neither tree dominates the ground.
@@ -1886,7 +1886,8 @@ void AOpenLegendScene::Apply(const FObject& View)
     }
     const bool bStill = IsGlassMotionReduced() || bPaused;
     if (bPicturePauseChanged || bSceneryStill != bStill)
-        SetActorTickEnabled(!MovingContacts.IsEmpty() || (!FireLights.IsEmpty() && !bStill && !bPicturePaused));
+        SetActorTickEnabled(!MovingContacts.IsEmpty() || !FallingTrees.IsEmpty()
+            || (!FireLights.IsEmpty() && !bStill && !bPicturePaused));
     if (bSceneryStill != bStill)
     {
         bSceneryStill = bStill;
@@ -1926,6 +1927,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             BuildPublicScene(NewMap);
         }
     }
+    UpdateWorkables(View, Seconds);
     const auto Player = Object(View, TEXT("player"));
     CaptureSight(View, Player);
     CaptureHearing(View, Player);
@@ -2000,7 +2002,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             ApplyCombatAnimation(Contact);
         }
         MovingContacts.Reset();
-        SetActorTickEnabled(AnimateFire());
+        SetActorTickEnabled(NeedsTick());
     }
     const auto Rows = View->TryGetField(TEXT("entities"));
     FVector Viewer = FVector::ZeroVector;
