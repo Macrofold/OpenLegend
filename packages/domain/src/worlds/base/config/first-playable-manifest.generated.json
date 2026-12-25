@@ -1046,7 +1046,7 @@
     "id": "wayside-building-stock",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 15, "y": 0, "z": 11, "surfaceId": "terrain" }
+    "position": { "x": 15, "y": 0, "z": 13, "surfaceId": "terrain" }
   },
   "building:timber:ground:0": {
     "id": "building:timber:ground:0",

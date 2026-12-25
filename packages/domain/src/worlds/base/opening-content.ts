@@ -41,7 +41,14 @@ export interface BaseOpeningContent {
     description: string;
     position: Point;
     ownerRole?: PersonRole;
-    lots: Array<{ id: string; definitionId: string; quantity: number; positions: Point[] }>;
+    appearance?: string;
+    lots: Array<{
+      id: string;
+      definitionId: string;
+      quantity: number;
+      positions: Point[];
+      appearance?: string;
+    }>;
   }>;
   introduction: string;
 }
@@ -139,7 +146,11 @@ export function compileBaseOpeningContent(
   }
   for (const stock of content.groundStocks) {
     if (
-      !hasRecordFields(stock, ['id', 'name', 'description', 'position', 'lots'], ['ownerRole']) ||
+      !hasRecordFields(stock, ['id', 'name', 'description', 'position', 'lots'], [
+        'ownerRole',
+        'appearance',
+      ]) ||
+      (stock.appearance !== undefined && !text(stock.appearance)) ||
       !text(stock.name) ||
       !text(stock.description) ||
       !point(stock.position) ||
@@ -150,7 +161,8 @@ export function compileBaseOpeningContent(
     id(stock.id);
     for (const lot of stock.lots) {
       if (
-        !hasRecordFields(lot, ['id', 'definitionId', 'quantity', 'positions']) ||
+        !hasRecordFields(lot, ['id', 'definitionId', 'quantity', 'positions'], ['appearance']) ||
+        (lot.appearance !== undefined && !text(lot.appearance)) ||
         !isSafeRecordId(lot.definitionId) ||
         !Number.isSafeInteger(lot.quantity) ||
         lot.quantity < 1 ||
@@ -264,6 +276,7 @@ function installGroundStock(
     id: stock.id,
     name: stock.name,
     description: stock.description,
+    ...(stock.appearance ? { appearance: stock.appearance } : {}),
     kind: 'item-pile',
     spatial: baseSpatial('object'),
     placement: worldPlacement(centre, centre.surfaceId),
@@ -281,6 +294,7 @@ function installGroundStock(
         id: pileId,
         name: stock.name,
         description: stock.description,
+        ...(row.appearance ? { appearance: row.appearance } : {}),
         kind: 'item-pile',
         spatial: baseSpatial('object'),
         placement: worldPlacement(point, point.surfaceId),

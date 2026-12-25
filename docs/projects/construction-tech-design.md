@@ -67,14 +67,20 @@ pub struct BuildingPart { pub item_id: String, pub role: BuildingRole, pub slot:
 
 ```rust
 pub fn layout(plan: &DrawnPlan, rules: &BuildingRules) -> Result<Layout, PlanProblem>;
-pub struct Layout { pub slots: Vec<Slot>, pub steps: Vec<Step> }
+pub struct Layout { pub slots: IndexMap<String, Slot>, pub steps: Vec<Step> }
 pub struct Slot {
-    pub id: String, pub role: BuildingRole, pub frame: PartFrame,
+    pub role: BuildingRole, pub frame: PartFrame,
     pub needs: Vec<Vec<usize>>,   // each inner list: at least one of these slots must stand
 }
-pub struct Step { pub id: String, pub kind: StepKind, pub slots: Vec<usize> }
-pub struct PartFrame { at: Point, along: Along, length: f64, height: f64, depth: f64, rise: [f64; 2] }
+pub struct Step { pub id: String, pub kind: StepKind, pub slots: Vec<usize>, pub contacts: Vec<Contact> }
+pub struct PartFrame {
+    pub at: Point, pub along: Along, pub length: f64, pub height: f64, pub depth: f64,
+    pub rise: [f64; 3],             // extra height at the start, middle and end
+    pub opening: Option<[f64; 3]>,  // width, bottom and top of a doorway or window
+}
 ```
+
+`at` is the middle of the part's footprint at its base. A roof section slopes across `depth`; a gable and a roof frame rise along `length`. `contacts` are the points on the wall line a builder can work from.
 
 It works in this order:
 
@@ -84,9 +90,9 @@ It works in this order:
 4. **Supports.** A beam needs its two posts. A panel needs its beam. A roof frame needs a post or beam under each end. A roof section needs both frames.
 5. **Steps.** A bay step holds its beam, its panel and both end posts. A frame step holds a roof frame, plus its gable panels at an end. A roof step holds one section. A step fits only the slots of its list that are still empty, which is how the first bay brings two posts and later ones bring one.
 
-`PlanProblem` is a list of short codes, such as `wall-too-short`, `room-too-wide`, `walls-cross` and `no-way-out`. Each names the wall or roof at fault. The words for each code belong to the authored family.
+`PlanProblem` is the first thing wrong, as a short code such as `wall-too-short`, `room-too-wide`, `walls-cross`, `roofs-overlap` or `no-way-out`, with the wall or roof at fault. The words for each code belong to the authored family. A room with no door still returns its walls, so the player can see where to put one.
 
-**`next_step(layout, parts, standing)`** picks what to do next: steps already begun, then ground to roof, then nearest. `Build` passes one chosen step. `Keep building` passes none.
+**`next_step`** picks what to do next from the ready steps: ground to roof, then nearest. A player who clicks a part names its step. `Keep building` names none.
 
 ### Materials
 
@@ -94,8 +100,8 @@ A part is one unit of one carried item. The family maps each role to an item def
 
 ## Following one step from click to house
 
-1. **Draw.** The client keeps the draft and draws an instant local outline. At most every 100 ms it sends the draft to `POST /api/construction/building-plan`.
-2. **Check.** The server runs `layout`, then asks the spatial owner once whether every post has ground and every piece is clear. It returns each part's `PartFrame`, the problems in words, and the materials needed and carried. Nothing is saved.
+1. **Draw.** The client keeps the draft and draws four plain wall sheets at once. When the room is finished or changed it sends the plan to the preview read the camp already uses (`BoundaryPreview`).
+2. **Check.** The server runs `layout`, then asks the spatial owner once whether every post has ground and every piece is clear. It returns each part's `PartFrame`, whether its step is ready, what is wrong in words, and the materials needed and carried. Nothing is saved.
 3. **Build.** The client sends a `construction` command with a `BoundaryPlan::Building`. A new site sends the plan. An existing one sends its contact, revision and optionally a step.
 4. **Prepare.** `building::prepare` finds the step, picks the actor's own carried items, and returns the same prepared record the camp uses: work points, posts to check for ground, pieces to check for space, materials, seconds and label.
 5. **Walk, work and finish.** The existing `assemble` action does this. `prepare` runs again at the end against the world as it then is. The items first chosen are reused, so the choice can't shift during work.
@@ -124,9 +130,13 @@ If a number or a sentence appears in Rust or C++, it is in the wrong place.
 
 `apps/unreal/Source/OpenLegend/Private/`:
 
-- **`OpenLegendHouse.cpp`** — drawing, the review panel and Keep building. It holds no building rules. It sends the plan and shows the answer.
-- **`OpenLegendHouseMesh.cpp`** — one function that turns a `PartFrame` and a role into a mesh. Fitted parts use wood, wattle and thatch. Planned parts use the same mesh with the plan material, so the outline is exactly what will be built.
-- **The plan effect** — a see-through blue body, near-white edges and a slow band of light that travels up the walls. Ready parts are blue, the part to be fitted next is bright white, and problems are amber with words. Reduced motion stops the band. People can change the colors ([planning](../features/construction/planning.md)).
+<a id="planning-in-the-client"></a>**Planning: `OpenLegendHouse.cpp`.** Drawing, the building panel and Keep building. It holds no building rules: it sends the plan and shows the answer. It keeps one drawn room, and learns where the bays are from the parts the server returns. Click-and-click and press-and-drag both draw, and the arrow keys with Enter do the same without a pointer. Keep building asks for the next step each time one finishes. It stops when the player walks, presses Stop, hides the plan, is interrupted, or runs out of something.
+
+<a id="drawing-parts"></a>**Drawing parts: `OpenLegendHouseMesh.cpp`.** One function turns a part's frame and role into blocks. Fitted parts, planned parts and the stacks of unused materials on the ground all come from those blocks, so the plan shows exactly what will be built. A whole house is merged into two pictures, one below the eaves and one above, which keeps it to six draws however many parts it has. Collision is separate and unseen: one simple convex shape for each solid, because movement sweeps need one shape per component. A building is redrawn only when a step finishes.
+
+**The plan effect: [`BuildingPlan.ush`](../../apps/unreal/tools/BuildingPlan.ush).** A see-through blue body, near-white edges and a slow band of light that travels up the walls. Ready parts are blue, the part to be fitted next is bright white, and a plan with a problem is amber with words beside it. Reduced motion stops the band. Choosing other colors ([planning](../features/construction/planning.md)) remains.
+
+**Surfaces.** Timber, daubed wattle and thatch are Poly Haven scans (CC0), pinned by address and SHA-256 in `packages/domain/src/worlds/base/outdoor-art.json`. The packaging script fetches and checks them. They are placeholders until [AD10](../maintainers/art-direction.md#ad10--environment-approval-samples).
 
 ## Bounds for stage 1
 
@@ -175,7 +185,7 @@ Work through these in order. Each ends with something that compiles.
 
 ### Proof of concept
 
-1. **Authored family.** Add `building:` to `construction.yaml`. Add its type to `packages/domain/src/assembly-types.ts`, its checks to `assembly-validation.ts`, and an installer beside `installBaseBoundary` in `camp-boundaries.ts`. Add the four items and a stock of them near the arrival point in `opening.yaml`. Regenerate `first-playable.generated.json` with its owner script.
+1. **Authored family.** `building:` in `construction.yaml`, typed in `packages/domain/src/building-types.ts` and installed by `packages/domain/src/worlds/base/buildings.ts`. The four items lie in stacks near the arrival point, as one of the `groundStocks` in `opening.yaml`.
 2. **Rust data.** Add `assembly/building.rs` with `plan.rs`, `layout.rs`, `solids.rs` and `prepare.rs`. Add `FamilyRules::Building` in `assembly/family.rs` and the `Building` variant in `assembly.rs`. The compiler then lists every `match` that needs an arm: `membership.rs`, `scene.rs`, `solids.rs`, `observed.rs` and `execution/structures.rs`.
 3. **Commands.** Add `BoundaryPlan::Building`. Route `prepare` by plan. Update the places that take `BoundaryPlan::Grounded` apart: `commands/run/construction.rs`, `execution/structures/construction.rs`, `state/work_approach.rs`, `execution/routes.rs` and `player_http/construction.rs`.
 4. **Commit.** Add `execution/structures/building.rs`: release holds, create the root if new, attach each part, raise `revision`, publish geometry.

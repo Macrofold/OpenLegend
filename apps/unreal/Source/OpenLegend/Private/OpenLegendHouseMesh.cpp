@@ -272,6 +272,36 @@ void HouseBlocks(const FHousePart& Part, bool bPlan, TArray<FHouseBlock>& Out)
     }
 }
 
+TArray<FHousePart> StackedParts(const FString& Appearance)
+{
+    TArray<FHousePart> Parts;
+    const auto Add = [&Parts](EHouseRole Role, double Up, double Across, double Length, double Height, double Depth, double Peak = 0)
+    {
+        // A little unevenness reads as something people stacked by hand.
+        const double Uneven = FMath::Frac(Parts.Num() * .618) - .5;
+        FHousePart Part;
+        Part.Role = Role;
+        Part.At = FVector(Uneven * .12, Up, Across);
+        Part.Length = Length;
+        Part.Height = Height;
+        Part.Depth = Depth;
+        Part.Rise = FVector(0, Peak, 0);
+        Parts.Add(Part);
+    };
+    if (Appearance == TEXT("stack:posts"))
+    {
+        for (int32 Layer = 0; Layer < 4; ++Layer)
+            for (int32 I = 0; I < 6 - Layer; ++I) Add(EHouseRole::Beam, Layer * .18, (I - (5 - Layer) / 2.) * .195, 2.2, .18, .18);
+    }
+    else if (Appearance == TEXT("stack:walls"))
+        for (int32 I = 0; I < 5; ++I) Add(EHouseRole::Wall, 0, (I - 2) * .19, 1.3, 2.1, .12);
+    else if (Appearance == TEXT("stack:roof-frames"))
+        for (int32 I = 0; I < 3; ++I) Add(EHouseRole::RoofFrame, 0, (I - 1) * .28, 2.6, .2, .18, 1.3);
+    else if (Appearance == TEXT("stack:thatch"))
+        for (int32 I = 0; I < 5; ++I) Add(EHouseRole::RoofSection, I * .21, 0, 1.4, .2, 1.2);
+    return Parts;
+}
+
 void HouseHulls(const FHousePart& Part, TArray<FHouseBlock>& Out)
 {
     if (Part.Role == EHouseRole::RoofSection) return RoofSection(Out, Part, false);

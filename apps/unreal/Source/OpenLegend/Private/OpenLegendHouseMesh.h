@@ -67,6 +67,9 @@ namespace OpenLegend
     };
 
     void HouseBlocks(const FHousePart& Part, bool bPlan, TArray<FHouseBlock>& Out);
+    // Unused parts stored on the ground, centered on it. Worlds name these shapes as an entity's
+    // appearance: stack:posts, stack:walls, stack:roof-frames or stack:thatch. Empty for any other name.
+    TArray<FHousePart> StackedParts(const FString& Appearance);
     // What the server collides with. Every block is an upright box except a sloped roof section.
     void HouseHulls(const FHousePart& Part, TArray<FHouseBlock>& Out);
     // Textured, with softened edges.

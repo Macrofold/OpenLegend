@@ -806,10 +806,13 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             && Number(Pose, TEXT("bodyHeight"), FittedHeight) && FittedHeight > 0)
             Height = FittedHeight; // The fitted clip already supplies the animated crouch.
     }
-    const FString Path = Model ? Model->Assets : FString();
+    const FString Appearance = String(Row, TEXT("appearance"));
+    // Drawn from the same parts as a building instead of an imported model.
+    const bool bStack = bUseArt && !Model && Appearance.StartsWith(TEXT("stack:"), ESearchCase::CaseSensitive);
+    const FString Path = Model ? Model->Assets : bStack ? Appearance : FString();
     const double ModelYaw = Model ? Model->Yaw : 0;
     const bool bPlume = Path.StartsWith(TEXT("staticFire|"), ESearchCase::CaseSensitive);
-    const bool bStatic = bPlume || Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    const bool bStatic = bPlume || bStack || Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
     const bool bBurning = bPlume && FirePaint && Bool(Object(Row, TEXT("heat")), TEXT("lit"));
     const bool bLying = (bAnimalRemains || bDowned) && !Path.IsEmpty();
     if (Model == Art.Model && Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
@@ -821,7 +824,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         TArray<FString> Parts;
         Path.ParseIntoArray(Parts, TEXT("|"));
         const bool bPicture = Parts.Num() == 4 && Parts[0] == TEXT("picture");
-        if (Parts.Num() == 1 || bPicture)
+        if ((Parts.Num() == 1 && !bStack) || bPicture)
         {
             if (auto* Texture = LoadObject<UTexture2D>(nullptr, *Parts.Last()))
             {
@@ -871,11 +874,11 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                     Art.Strike = Clip;
                 }
         }
-        const int32 FirstMesh = bStatic ? 1 : bAnimated ? 3 : Parts.Num();
+        const int32 FirstMesh = bStack ? 0 : bStatic ? 1 : bAnimated ? 3 : Parts.Num();
         for (int32 I = FirstMesh; I < Parts.Num(); ++I)
         {
-            auto* Mesh = LoadObject<UObject>(nullptr, *Parts[I]);
-            UMeshComponent* Visual = nullptr;
+            auto* Mesh = bStack ? nullptr : LoadObject<UObject>(nullptr, *Parts[I]);
+            UMeshComponent* Visual = bStack ? StackedPicture(Parts[I]) : nullptr;
             if (auto* Skeletal = Cast<USkeletalMesh>(Mesh))
             {
                 auto* Component = NewObject<USkeletalMeshComponent>(this);
@@ -889,9 +892,12 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Visual = Component;
             }
             if (!Visual) break;
-            Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Visual->SetupAttachment(GetRootComponent());
-            Visual->RegisterComponent();
+            if (!Visual->IsRegistered())
+            {
+                Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Visual->SetupAttachment(GetRootComponent());
+                Visual->RegisterComponent();
+            }
             if (auto* Skeletal = Cast<USkeletalMeshComponent>(Visual))
             {
                 if (auto* Idle = Art.Idle.Get()) Skeletal->PlayAnimation(Idle, true);

@@ -367,29 +367,34 @@
           "id": "wayside-building-stock",
           "name": "Building supplies",
           "description": "Timber, wall panels and thatch left beside the wayside for anyone who wants to build.",
-          "position": { "x": 15, "z": 11 },
+          "position": { "x": 15, "z": 13 },
+          "appearance": "study:marker-single-board",
           "lots": [
             {
               "id": "building:timber",
               "definitionId": "framing_timber",
+              "appearance": "stack:posts",
               "quantity": 72,
               "positions": [{ "x": 14, "z": 9 }]
             },
             {
               "id": "building:panels",
               "definitionId": "wattle_wall_panel",
+              "appearance": "stack:walls",
               "quantity": 54,
               "positions": [{ "x": 16, "z": 9 }]
             },
             {
               "id": "building:roof-frames",
               "definitionId": "timber_roof_frame",
+              "appearance": "stack:roof-frames",
               "quantity": 12,
               "positions": [{ "x": 14, "z": 11 }]
             },
             {
               "id": "building:thatch",
               "definitionId": "thatch_section",
+              "appearance": "stack:thatch",
               "quantity": 24,
               "positions": [{ "x": 16, "z": 11 }]
             }

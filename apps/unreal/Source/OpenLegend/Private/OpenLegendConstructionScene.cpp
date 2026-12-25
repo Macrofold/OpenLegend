@@ -115,29 +115,40 @@ void AOpenLegendScene::AddBuildingParts(FContact& Contact, const FString& Id, co
             Contact.AssemblyPieces.Add(Solid);
         }
     }
-    static const FColor Plain[HouseSurfaces] = {FColor(111, 81, 49), FColor(176, 150, 112), FColor(135, 121, 72)};
     for (const auto& Layer : Shown)
-    {
-        UProceduralMeshComponent* Mesh = nullptr;
-        for (int32 Surface = 0; Surface < HouseSurfaces; ++Surface)
-        {
-            if (Layer[Surface].Indices.IsEmpty()) continue;
-            if (!Mesh)
-            {
-                Mesh = NewObject<UProceduralMeshComponent>(this);
-                Mesh->SetupAttachment(GetRootComponent());
-                Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            }
-            Layer[Surface].Upload(*Mesh, Surface);
-            UMaterialInterface* Material = BuildingSurfaces[Surface];
-            if (!Material && TerrainMaterial) Material = SolidMaterial(Plain[Surface]);
-            if (Material) Mesh->SetMaterial(Surface, Material);
-        }
-        if (!Mesh) continue;
-        Mesh->RegisterComponent();
-        Contact.AssemblyPieces.Add(Mesh);
-    }
+        if (auto* Mesh = BuildingPicture(Layer)) Contact.AssemblyPieces.Add(Mesh);
     if (!Contact.AssemblyPieces.IsEmpty()) ++GeometryRevision;
+}
+
+UProceduralMeshComponent* AOpenLegendScene::BuildingPicture(TConstArrayView<FHouseMesh> Shown)
+{
+    static const FColor Plain[HouseSurfaces] = {FColor(111, 81, 49), FColor(176, 150, 112), FColor(135, 121, 72)};
+    UProceduralMeshComponent* Mesh = nullptr;
+    for (int32 Surface = 0; Surface < HouseSurfaces; ++Surface)
+    {
+        if (Shown[Surface].Indices.IsEmpty()) continue;
+        if (!Mesh)
+        {
+            Mesh = NewObject<UProceduralMeshComponent>(this);
+            Mesh->SetupAttachment(GetRootComponent());
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        }
+        Shown[Surface].Upload(*Mesh, Surface);
+        UMaterialInterface* Material = BuildingSurfaces[Surface];
+        if (!Material && TerrainMaterial) Material = SolidMaterial(Plain[Surface]);
+        if (Material) Mesh->SetMaterial(Surface, Material);
+    }
+    if (Mesh) Mesh->RegisterComponent();
+    return Mesh;
+}
+
+UMeshComponent* AOpenLegendScene::StackedPicture(const FString& Appearance)
+{
+    FHouseMesh Shown[HouseSurfaces];
+    TArray<FHouseBlock> Blocks;
+    for (const auto& Part : StackedParts(Appearance)) HouseBlocks(Part, false, Blocks);
+    for (const auto& Block : Blocks) AddFittedBlock(Block, Shown[int32(Block.Surface)]);
+    return BuildingPicture(Shown);
 }
 
 void AOpenLegendScene::ShowBuildingPlan(TConstArrayView<FPlannedPart> Parts)

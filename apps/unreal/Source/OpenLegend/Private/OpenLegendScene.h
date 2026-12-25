@@ -26,7 +26,7 @@ class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
 struct FCollisionQueryParams;
-namespace OpenLegend { struct FPlannedPart; }
+namespace OpenLegend { struct FHouseMesh; struct FPlannedPart; }
 class UProceduralMeshComponent;
 enum class EOpenLegendOpeningFrame : uint8 { Preparing, Ready, Unavailable };
 UCLASS()
@@ -543,6 +543,8 @@ private:
         double Heading, double Width, double Height);
     void UpdateAssembly(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
     void AddBuildingParts(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
+    UProceduralMeshComponent* BuildingPicture(TConstArrayView<OpenLegend::FHouseMesh> Shown);
+    UMeshComponent* StackedPicture(const FString& Appearance);
     void ClearAssembly(FContact& Contact);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,
