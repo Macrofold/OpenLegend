@@ -65,12 +65,13 @@ bool AOpenLegendScene::FFallStrip::Covers(const FVector& At, double Margin) cons
 {
     const FVector2D Along(FMath::Sin(Heading), FMath::Cos(Heading)), Offset(At.X - Foot.X, At.Z - Foot.Z);
     const double Reach = Offset | Along, Side = FMath::Abs(Offset ^ Along);
-    return Reach > -Margin && Reach < Length + Margin && Side < .5 * (2. * Reach < Length ? Trunk : Crown) + Margin;
+    return Reach > 0. && Reach < Length + Margin && Side < .5 * (2. * Reach < Length ? Trunk : Crown) + Margin;
 }
 
 FString AOpenLegendScene::FallWarning(const FObject& View) const
 {
-    // Warn a little beyond the edge. The server decides who is hurt.
+    // Warn a little beyond the edge, but not behind the foot, where whoever cut it stands.
+    // The server decides who is hurt.
     constexpr double Margin = .5;
     FVector Foot;
     if (FallingTrees.IsEmpty() || !Point(Object(Object(View, TEXT("player")), TEXT("position")), Foot)) return {};
