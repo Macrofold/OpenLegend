@@ -51,7 +51,7 @@ Suggested owners: construction owns buildings, what holds them up, protection an
 **Dependencies:** CON01, CON02. **Build order:** [steps 8–10 and 16–17](../projects/construction-tech-design.md#rest-of-stage-1), after the proof of concept. **Chapters:** [planning](../features/construction/planning.md), [parts](../features/construction/parts-and-materials.md), [building work](../features/construction/building-work.md), [holding up](../features/construction/support-and-collapse.md).
 
 - [x] Proof of concept, authorized by the project owner on December 25, 2026 ahead of the opening demo: draw one room, build it part by part in the real game, walk in, save and reload. [What it covers](../projects/construction-tech-design.md#proof-of-concept) · [What was played](../verification/construction.md)
-- [ ] Play [people making room](../projects/construction-tech-design.md#making-room) for a builder in the real client: idle, busy, asleep and steered. The rule is implemented.
+- [ ] Play [people making room](../projects/construction-tech-design.md#making-room) for a builder in the real client: idle, busy, asleep and steered. The rule is implemented and [not yet played](../verification/construction.md#known-gaps).
 - [ ] Draw, check, change and undo a one-story plan with rooms, walls, fences, openings and lean-to and gable roofs, using pointer, keyboard or controller.
 - [ ] Build it in steps from materials nearby, stop and resume, and survive interruption, reconnection and restart without losing or duplicating anything.
 - [ ] Apply the three support questions while drawing, building and removing. Apply the way-out check to every closing part.
