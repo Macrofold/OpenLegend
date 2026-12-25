@@ -6,6 +6,10 @@
 
 Each dossier owns its mechanics, worked interactions, source annotations, edition boundaries, review disagreements and access limitations. Read those qualifications before extracting a pattern.
 
+## Rogue Trader and Fields of Mistria — December 2026 additions
+
+[Warhammer 40,000: Rogue Trader — G194](warhammer-40000-rogue-trader.md) studies command, tactical combat, ship and estate play, convictions, companions and the decline of its expansions. [Fields of Mistria — G195](fields-of-mistria.md) studies daily work, reactive residents, resistance to automation and the replacement of a game engine shortly before release. Each audits the Steam Revenue Calculator's figures and offers its own range. The [scoped record](../research-progress-rogue-trader-fields-of-mistria-2026-12-25.md) owns completion and access limits.
+
 ## Pax Dei — November 2026 addition
 
 [Pax Dei — G192](pax-dei.md) studies persistent construction, shared encounters, ordinary play, reception, production, economics and marketing. Its [application map](pax-dei/05-openlegend-lessons.md#10-continue-through-existing-owners) routes the findings to existing design and work owners; the [scoped record](../research-progress-pax-dei-2026-11-14.md) preserves completion and evidence limits.
