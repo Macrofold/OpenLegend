@@ -28,7 +28,8 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 ## NRD02 — Wood and stone that fit the economy
 
 - [x] Choose one gathering time for each material: [the shorter ones](../worlds/base/natural-resources.md#supply-against-use).
-- [ ] Use those times for every loose pile and patch, in the same change as felling. Check that more frequent gathering doesn't slow the game.
+- [x] Use those times for every loose pile and patch.
+- [ ] Check that more frequent gathering doesn't slow the game ([NRD-X3](../projects/destructible-environment-tech-design.md#experiments)).
 - [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
 - [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
 - [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. On paper, every input can be picked up by hand, including those for the stone axe when the 48 loose flints are gone.
@@ -39,19 +40,20 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 ## NRD03 — Trees that stand, fall and become wood
 
-- [ ] Every tree in reach can be selected and shows its size and kind.
-- [ ] One click fells it. The side, the unfinished cut, helpers, the last cut and the fall follow [Trees](../features/destructible-environment/trees.md) and [Situations](../features/destructible-environment/situations.md).
-- [ ] The trunk, branches and stump can be used, and what is left rots.
-- [ ] A player can swing the axe at a tree with the attack control.
-- [ ] The flint axe and the stone axe can be made. Their numbers as weapons and against camp barriers are settled (NRD-D4).
-- [ ] Building through a standing trunk is refused.
+- [ ] Every tree in reach can be selected and shows its size and kind. Still to check: the 22 crooked riverside trees in a client packaged with their re-centered model.
+- [x] One click fells it. The side, the unfinished cut, helpers, the last cut and the fall follow [Trees](../features/destructible-environment/trees.md) and [Situations](../features/destructible-environment/situations.md).
+- [x] The trunk, branches and stump can be used, and what is left rots.
+- [x] A player can swing the axe at a tree with the attack control.
+- [x] The flint axe and the stone axe can be made.
+- [ ] Settle their numbers as weapons and against camp barriers (NRD-D4).
+- [x] Building through a standing trunk is refused.
 
 **Exit:** one person with no tools can make an axe, fell a chosen tree with one click without hitting the hut beside it, carry the poles home and build with them. Leaving, restarting and returning keeps every step.
 
 ## NRD04 — How it looks, sounds and handles
 
 - [ ] A felled tree is gone at every distance and quality setting, after loading and after rejoining. Its stump, trunk and new growth appear in its place.
-- [ ] Everyone sees the same warning, fall and landing. The landing strip shows while the player cuts.
+- [x] Everyone sees the same warning, fall and landing. The landing strip shows while the player cuts.
 - [ ] Cut surfaces, fallen trees, stumps and growth for each kind, made through [asset workflows](../asset-workflow.md) (NRD-D2).
 - [ ] Work movements, chips, sounds, captions and the warning. Reduced motion works.
 
@@ -68,18 +70,18 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 ## NRD06 — Woods that come back
 
-- [ ] Stumps grow or rot by kind, and trees return where they stood. Growth follows world time, with or without anyone near.
-- [ ] Planting, coppicing and pulling up unwanted growth.
-- [ ] Growth waits near buildings and people by the [stated distances](../worlds/base/natural-resources.md#growing-times).
-- [ ] Berry, reed and fiber patches [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#other-plants), using the checks in [CS04](changing-supplies.md#cs04--depletion-and-renewal-with-a-finite-yield).
-- [ ] Fishing places [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#fish). Tools, casts and cooking keep their [current rules](../worlds/base/river-fishing.md). Exact numbers of fish stay hidden.
+- [x] Stumps grow or rot by kind, and trees return where they stood. Growth follows world time, with or without anyone near.
+- [x] Planting, coppicing and pulling up unwanted growth.
+- [x] Growth waits near buildings and people by the [stated distances](../worlds/base/natural-resources.md#growing-times).
+- [x] Berry, reed and fiber patches [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#other-plants), using the checks in [CS04](changing-supplies.md#cs04--depletion-and-renewal-with-a-finite-yield).
+- [x] Fishing places [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#fish). Tools, casts and cooking keep their [current rules](../worlds/base/river-fishing.md). Exact numbers of fish stay hidden.
 
 **Exit:** a cleared wood visibly recovers. The same place seen by two people, and after a restart, holds the same trees.
 
 ## NRD07 — Loose rock
 
-- [ ] Field stones, heavy stones and boulders can be broken into loose stones, and stay gone.
-- [ ] The maul can be made.
+- [x] Field stones, heavy stones and boulders can be broken into loose stones, and stay gone.
+- [x] The maul can be made.
 - [ ] [Low stone walls](../features/destructible-environment/low-stone-walls.md): marking a line with gaps, laying, climbing, taking apart, damage and repair, for players and NPCs. Animals climb them too.
 - [ ] Their look, sounds and climbing movements for people and for each kind of animal that walks.
 

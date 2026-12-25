@@ -87,7 +87,7 @@ Two world-level tables, written only when a row changes. Both use `ScheduledRows
 `work-scenery { targetId, manner }`. `targetId` is the scenery ID, which the public map already gives to everyone. `manner` is `steady`, `anyway` (“Cut down anyway”) or `swing` ([below](#swinging-yourself)).
 
 1. **Kind and tool.** Look up the current kind. Refuse if it has no work or is falling. Choose the fastest usable tool the actor holds or carries. If none works, refuse with the kind's `needs`.
-2. **Standing places.** Take eight points round the object. Keep those with ground, from where the hand reaches it. For steady work on something that falls, compute each place's strip and drop the places whose strip [touches a building](#what-a-strip-touches). If none is left, refuse with “Every way it can fall, it would hit a building.”
+2. **Standing places.** Take eight points round the object. Keep those with ground, from where the hand reaches it. Leave out a place where someone else stands or is about to work, because nobody walks round a person who stands still. If any is taken, also offer eight points one body farther out, still within reach. If every place is taken, keep the first eight, and the helper waits. For steady work on something that falls, compute each place's strip and drop the places whose strip [touches a building](#what-a-strip-touches). If none is left, refuse with “Every way it can fall, it would hit a building.”
 3. **Clear places and routes.** One geometry question asks which places a body fits in. A second asks for routes to those, and `choose_work_route` picks the nearest, as other work does.
 4. **Start.** Admit the action and emit its one start event.
 
@@ -183,7 +183,7 @@ NPCs learn of a felled tree through the events they notice and the supplies they
 2. **Draw a separate part** for whatever is there instead: the forest's own model at the given height, the old-stump model for a stump, or a plain low shape if the build has neither. The same part stands in for an original while it falls.
 3. **Fall:** turn that part about its foot onto its `strip`. It leans two degrees when it cracks and gathers speed from `startsAt` to `landsAt` on the world clock, so a client that joins late shows the correct angle. Reduced motion skips to the end.
 4. **Show started work:** a pale ring round a trunk, or pieces round a rock or stump. Both grow with `cut`.
-5. **Select** by testing the pointer's ray against an upright cylinder for each record. Meshes aren't used: a thin trunk stays easy to point at and leaves never take the pointer. A person, animal or object under the pointer always comes first.
+5. **Select** the tree whose drawn wood the pointer hits. Otherwise test the pointer's ray against an upright cylinder for each record, so a thin trunk stays easy to point at. Leaves never take the pointer. A person, animal or object under the pointer always comes first.
 6. **Hover** shows the name and a ring on the ground. A left or right click opens the same menu that other things have.
 7. **Strip:** outline `fallStrip` and every falling tree's `strip` on the ground. A player standing in a falling tree's strip is told `warns` once.
 

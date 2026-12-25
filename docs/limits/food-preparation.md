@@ -4,7 +4,7 @@
 
 **Current, October 7, 2026; restrictiveness: Medium.** This entry moved from the batch 05 proposal inventory when AV05 shipped. The [river profile](../worlds/base/river-fishing.md) owns initial local stocks, cast time/chance, the reusable tool and food values. Those are authored content choices, not maximum world counts. One chosen cast attempts one catch without automatic retry; success removes one finite supply unit and creates one item. Initial stocks do not replenish. This supports a peaceful finite food activity without claiming a breeding population or indefinite food. Reproduction, boats, bait, rod repair and spoilage remain excluded; a selected later gameplay consumer triggers reconsideration.
 
-**Planned change, December 25, 2026:** [NRD-L19](destructible-environment.md#nrd-l19--fishing-places-refill-to-what-they-were) will let each fishing place refill to its starting amount. The other bounds here stay.
+**Changed December 25, 2026:** [NRD-L19](destructible-environment.md#nrd-l19--fishing-places-refill-to-what-they-were) lets each fishing place refill to its starting amount. The other bounds here stay.
 
 Only explicitly supported water footprints/stances permit casting. Invalid preparation, interruption and exhaustion refuse or end the attempt without a draw or stock debit. A lawful resolution draws once; an empty attempt spends time without stock consumption. Public/NPC reads hide exact remaining catch quantity and future outcomes while describing ordinary chance/time and observed exhaustion. The restriction preserves honest observation rather than simplifying choice through hidden data.
 
