@@ -151,7 +151,7 @@ void UOpenLegendPrecipitation::ShowLayer(int32 Layer, FOpenLegendFall Fall)
     Fall.Write(*Paints[Layer]);
 }
 
-void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
+void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float Flash)
 {
     using namespace OpenLegendFalling;
     if (!bBuilt) Build();
@@ -216,11 +216,13 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
     // Zoomed far out, the near box would show as a dense patch in the middle.
     const float Close = 1.f - EaseIn(800.f, 1500.f, float(Watched.HalfHeight));
     const float Banding = .45f * Gusts;
-    const float NightGlow = .008f + .022f * (1.f - Frame.Daylight);
+    // Lightning catches every drop in the air, or the brighter land would hide them.
+    const float Caught = .8f * Flash;
+    const float NightGlow = .008f + .022f * (1.f - Frame.Daylight) + .3f * Caught;
     // Drops and flakes pass on light from the whole sky, which their one light reading misses.
     // Without it they are drawn darker than the ground, snow looks like ash and a night downpour looks dry.
-    const float RainGlow = FMath::Lerp(.09f, .55f, Frame.Daylight);
-    const float SnowGlow = FMath::Lerp(.10f, .75f, Frame.Daylight);
+    const float RainGlow = FMath::Lerp(.09f, .55f, Frame.Daylight) + Caught;
+    const float SnowGlow = FMath::Lerp(.10f, .75f, Frame.Daylight) + Caught;
 
     {
         FOpenLegendFall Rain;
@@ -232,7 +234,6 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Rain.Width = FMath::Lerp(.95f, 1.35f, Air.Rain);
         Rain.Length = FMath::Lerp(9.f, 16.f, Air.Rain);
         Rain.Opacity = FMath::Lerp(.30f, .44f, Air.Rain) * Firmer;
-        Rain.LeastPixels = 1.25f;
         Rain.Banding = Banding;
         Rain.Tint = FLinearColor(.70f, .76f, .82f, RainGlow);
         ShowLayer(RainNear, Rain);
@@ -253,7 +254,6 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         // Still air grows big loose flakes. Wind breaks them up.
         Snow.Width = FMath::Lerp(3.2f, 2.7f, FMath::Min(1.f, Air.WindMetres / 11.f)) * FMath::Lerp(1.f, .62f, Sleet);
         Snow.Opacity = FMath::Min(1.f, FMath::Lerp(.84f, .58f, Sleet) * Firmer);
-        Snow.LeastPixels = 1.7f;
         Snow.Flutter = 9.f * Swirl * (1.f - .7f * Sleet);
         Snow.Eddies = Swirl * (1.f - .8f * Sleet) * (12.f + 4.5f * FMath::Min(Air.WindMetres, 14.f) * (.35f + .65f * Air.Gust));
         Snow.Banding = Banding;
@@ -293,7 +293,6 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Splash.Width = FMath::Lerp(8.f, 15.f, Air.Rain);
         Splash.Length = FMath::Lerp(8.f, 16.f, Air.Rain);
         Splash.Opacity = FMath::Lerp(.26f, .42f, Air.Rain) * Firmer;
-        Splash.LeastPixels = 1.f;
         Splash.Banding = Banding;
         Splash.Mode = .25f + .75f * Air.GroundWet;
         Splash.Tint = FLinearColor(.74f, .80f, .86f, NightGlow);
@@ -306,7 +305,6 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Drip.Width = 1.1f;
         Drip.Length = 3.f;
         Drip.Opacity = .5f;
-        Drip.LeastPixels = 1.25f;
         Drip.Tint = Splash.Tint;
         ShowLayer(Drips, Drip);
     }

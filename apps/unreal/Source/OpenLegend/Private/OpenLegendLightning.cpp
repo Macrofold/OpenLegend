@@ -341,7 +341,6 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
         Fall.Width = 1.3f;
         Fall.Length = 17.f;
         Fall.Opacity = .45f + .5f * Share;
-        Fall.LeastPixels = 1.4f;
         Fall.Tint = FLinearColor(.58f, .70f, 1.f, 9.f);
         ShowEmbers(Crackle, &Fall);
         // It breathes slowly. A flicker would be a flash of its own.
@@ -364,7 +363,6 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
         Fall.Width = 1.7f;
         Fall.Length = 5.f;
         Fall.Mode = 1.f;
-        Fall.LeastPixels = 1.4f;
         Fall.Tint = FLinearColor(1.f, .50f, .16f, 12.f);
         ShowEmbers(Burst, &Fall);
     }
@@ -456,7 +454,6 @@ void UOpenLegendLightning::ShowScars(const FOpenLegendWeatherFrame& Frame, const
         Fall.Width = 210.f;
         Fall.Opacity = .24f * EaseIn(0.f, 60.f, float(Age)) * (1.f - EaseIn(1500.f, float(SmokeGameSeconds), float(Age)))
             * (1.f - .4f * Frame.Air.Rain);
-        Fall.LeastPixels = 1.f;
         Fall.Tint = FLinearColor(.30f, .29f, .28f, 0.f);
         ShowEmbers(Smoke + I, &Fall);
     }

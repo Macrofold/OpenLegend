@@ -100,7 +100,7 @@ _Remember Me_ also gives useful amounts: 20, 40 and 60 splashes for light, moder
 **Traps.**
 
 - Overlapping transparent quads near the camera are the main cost. Measure coverage of the screen, not the count of quads.
-- The project's temporal anti-aliasing blends each frame with earlier ones, so thin fast streaks smear or vanish. Two material settings may help: _Responsive AA_, which the engine describes as meant for small moving particles, or drawing _After Motion Blur_, which the engine composes after anti-aliasing (**Engine**). Test both. The second may show jagged edges against roofs (**Inference**).
+- The project's temporal anti-aliasing blends each frame with earlier ones, so thin fast streaks smear or vanish. Two material settings may help: _Responsive AA_, which the engine describes as meant for small moving particles, or drawing _After Motion Blur_, which the engine composes after anti-aliasing (**Engine**). The second may show jagged edges against roofs (**Inference**). [Both were tested](../../maintainers/weather.md#unreal-client-december-25-2026), and the second is in use.
 - A vertex shader that moves quads far from the mesh's stated bounds gets the whole mesh culled. Set generous bounds.
 - Fall distance computed from raw time loses precision after hours and jumps when speed changes. Accumulate it in code, wrap it to the box size, and pass the offset. Pausing then works for free.
 - Transparent streaks ignore cloud shadow unless `r.SupportCloudShadowOnForwardLitTranslucent` is on (**Engine**).

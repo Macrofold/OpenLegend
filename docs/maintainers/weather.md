@@ -67,6 +67,16 @@ Do not read the lower figure as a saving. The two worlds drift apart once people
 
 ### Unreal client, December 25, 2026
 
+**WE3 passed: rain is drawn after the picture is smoothed.** At High the engine blends each frame with earlier ones, and its setting for small moving particles had no effect. Running rain was faint and each streak had two ghosts. The same second and view of the day 3 storm were filmed both ways.
+
+| Rain over open ground                     | Before (responsive AA) | After (after motion blur) |
+| ----------------------------------------- | ---------------------- | ------------------------- |
+| Ground covered by streaks, paused         | 12.1%                  | 11.5%                     |
+| Ground covered by streaks, running        | 4.2 to 5.8%            | 9.2 to 10.4%              |
+| Brightness of running streaks, out of 255 | 19 to 20               | 27 to 35                  |
+
+No streak appeared in front of a tree, roof or person that should hide it, and edges stayed clean. Unsmoothed streaks broke into dots, so every falling shape is now at least two pixels wide and fainter to match. Rain also vanished in a flash, because only the land grew brighter. Drops now take the flash too: covered ground goes from 3.4 to 8.8 percent in a flash, where it used to fall from 5.0 to 1.5.
+
 **WE5 passed by calculation: flashes stay within the limit.** The brightness curve and the limiter were run at 120 pictures a second, once with the 23 flashes that the server sent in the day 3 storm and once with ten random flashes a second for ten minutes. The rise and fall of a flash counts as one. Published guidance allows three in any second.
 
 | Most flashes in any one second                | Full flashes | Soft flashes     |

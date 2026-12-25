@@ -39,7 +39,9 @@ struct FOpenLegendFall
     float Width = 1.f;
     float Length = 1.f;
     float Opacity = 1.f;
-    float LeastPixels = 1.f;      // Thinner quads are widened and made fainter.
+    // Thinner quads are widened and made fainter. Nothing smooths them after they are drawn,
+    // and a slanted line under two pixels breaks into dashes.
+    float LeastPixels = 2.f;
     float Flutter = 0.f;
     float Eddies = 0.f;
     float Banding = 0.f;          // How much gusts thicken and thin it, 0 to 1.
@@ -72,8 +74,8 @@ class UOpenLegendPrecipitation final : public UActorComponent
     GENERATED_BODY()
 
 public:
-    // Call once per frame, paused or not.
-    void Show(const FOpenLegendWeatherFrame& Frame);
+    // Call once per frame, paused or not. Flash is how much lightning lights the land, 0 to 1.
+    void Show(const FOpenLegendWeatherFrame& Frame, float Flash);
 
 private:
     void Build();

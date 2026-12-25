@@ -395,8 +395,9 @@ void UOpenLegendWeather::ShowParts(float RealSeconds)
 {
     Shelter->Show(RealSeconds);
     Trail->Show(Frame);
-    Falling->Show(Frame);
+    // Before the rain, which is lit by this frame's flash.
     Lightning->Show(Frame, Flashes, Scorches);
+    Falling->Show(Frame, FlashGlow());
     for (const auto& Flash : Flashes)
         if (Flash.bStrike && Frame.GameSeconds >= Flash.WarnsAt && Frame.GameSeconds < Flash.At)
             Sound->Warn(Flash.Foot, float((Frame.GameSeconds - Flash.WarnsAt) / (Flash.At - Flash.WarnsAt)));

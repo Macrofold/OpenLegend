@@ -188,7 +188,7 @@ A flash lights the whole ground through one shadowed directional light that the 
 
 ### Falling rain and snow
 
-One mesh of small quads follows the camera's position and never its rotation. The material gives each quad a place in the world, adds the accumulated fall and wraps it into a box around the camera. Quads beneath the shelter picture vanish. Rain, snow, far curtains, splashes, drips and ground snow are sections of that one mesh and differ in length, speed, flutter and color. Sleet is rain and snow together, each at its own speed. Far curtains are a few large soft sheets. Splashes sit at the shelter picture's height, so drops land on roofs and on open ground alike.
+One mesh of small quads follows the camera's position and never its rotation. The material gives each quad a place in the world, adds the accumulated fall and wraps it into a box around the camera. Quads beneath the shelter picture vanish. Rain, snow, far curtains, splashes, drips and ground snow are sections of that one mesh and differ in length, speed, flutter and color. Sleet is rain and snow together, each at its own speed. Far curtains are a few large soft sheets. Splashes sit at the shelter picture's height, so drops land on roofs and on open ground alike. All of it is drawn after the engine smooths the picture over several frames, which would fade and double quick streaks. Nothing tests depth that late, so the material fades out what lies behind something. Lightning brightens the drops by the same limited amount as the land.
 
 ### Shelter picture
 
