@@ -26,8 +26,8 @@
 | WX14 | Rain, wind and thunder sound                                                             | WE6                                                                                                          | In progress   |
 | WX15 | Weather in the time display, two settings, development preview                           | Soft flashes and reduce motion keep the weather readable                                                     | In progress   |
 | WX16 | Snow trails                                                                              | Tracks follow real movement and fill in                                                                      | In progress   |
-| WX17 | Experiments WE1–WE6 with **Before \| After** results here                                | Results in [Measurements](#measurements)                                                                     | Not started   |
-| WX18 | Reconciled guides, limits, help text and history                                         | No page still says rain is harmless to bodies and fires                                                      | Not started   |
+| WX17 | Experiments WE1–WE6 with **Before \| After** results here                                | Results in [Measurements](#measurements)                                                                     | In progress   |
+| WX18 | Reconciled guides, limits, help text and history                                         | No page still says rain is harmless to bodies and fires                                                      | In progress   |
 | WX19 | Balance after a full cycle of play                                                       | [Open questions](../features/weather/README.md#questions-that-stay-open) answered                            | Awaiting play |
 
 ## Measurements

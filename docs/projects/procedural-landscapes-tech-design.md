@@ -28,7 +28,7 @@ Update affected callers, scripts and [limits](../limits/spatial.md#scaling-playa
 
 **Future experiments.** Compare [weather and water](procedural-landscapes-feature-spec.md#longer-term-experiments) separately against Main in motion and measure added cost.
 
-- **Weather.** [One climate](weather-tech-design.md) covers the whole map. A visible front needs weather that differs by place, and information about where rain falls within the permitted view. Respect [roof coverage](../worlds/base/editable-shelters.md#ordinary-daily-rain-and-the-roofs-benefit). Derive seasons from saved world time and an authored calendar. Check pause, rejoin and reduced motion.
+- **Weather.** [One climate](weather-tech-design.md) covers the whole map. A visible front needs weather that differs by place, and information about where rain falls within the permitted view. Respect [roof coverage](../worlds/base/editable-shelters.md#rain-and-the-roofs-benefit). Derive seasons from saved world time and an authored calendar. Check pause, rejoin and reduced motion.
 - **Water.** [River flow](../../apps/unreal/Source/OpenLegend/Private/OpenLegendRiver.cpp) accounts for selected stones at mesh creation. Compare a local shallow-water simulation with that baseline using only permitted observations. Wakes must not reveal hidden actors or objects. Preserve bed, shoreline and crossing cues through removal and rejoin.
 
 ## Size the work that actually runs

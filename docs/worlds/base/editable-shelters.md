@@ -158,7 +158,7 @@ The shelter stays in its actual place while its player is absent. Current-format
 
 The executable authoring target is `packages/domain/src/worlds/base/config/first-playable/construction.yaml`, compiled through the existing config generation/check pipeline. Item manufacture/finite sources live once in the matching survival resources/recipes files. Labels, descriptions, action verbs, examples and icons come from the same selected construction rows. All values below are selected balance inputs, not measured material engineering or player-enjoyment evidence.
 
-### Ordinary daily rain and the roof's benefit
+### Rain and the roof's benefit
 
 [Weather](weather.md) decides when rain and snow fall. They fall straight down on the whole map, on roofs and raised things alike. A camp, a conversation or a player's position never causes them.
 
