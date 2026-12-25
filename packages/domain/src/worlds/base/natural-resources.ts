@@ -34,6 +34,8 @@ export interface SceneryFall {
   crownHarm: number;
   /** Continues the sentence of whoever makes the last cut. */
   cracks: string;
+  /** Shown to a player who stands where it will land. */
+  warns: string;
   lands: string;
   /** What a hurt person's history calls it. */
   harm: string;
@@ -295,6 +297,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
               trunkWidth: 1,
               ...size.falls,
               cracks: 'It cracks and starts to fall.',
+              warns: `${capital(article(name))} is falling toward you.`,
               lands: `${capital(article(name))} crashes to the ground.`,
               harm: 'a falling tree',
               anywayLabel: 'Cut down anyway',

@@ -291,6 +291,7 @@ private:
     FString Outcome, SessionStatus;
     uint64 NextOutcomeOrder = 0, ShownOutcomeOrder = 0;
     double OutcomeUntil = 0;
+    FString FallWarning;
     void ShowOutcome(FString Text, uint64 Order = 0);
     bool HasVisibleOutcome() const;
     bool bHasPresentedWorld = false;

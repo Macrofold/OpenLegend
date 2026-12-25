@@ -199,7 +199,7 @@ struct CommandInput {
     gate_choice: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     impact_choice: Option<String>,
-    /// Fell a tree even if every side would drop it on a building.
+    /// With `work-scenery`: steady work, work that ignores buildings, or one swing.
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     manner: Option<openlegend_simulation::SceneryManner>,
     #[serde(

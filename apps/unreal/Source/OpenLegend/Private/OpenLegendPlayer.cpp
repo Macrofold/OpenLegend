@@ -847,6 +847,11 @@ void AOpenLegendPlayer::ApplyView()
         || bSpeechControl != Steering.CanControl())) ReadSpeechAvailability();
     if (bComposerOpen) RefreshComposerPortrait(View);
     UpdateCameraOwner(View);
+    // Say it once for each time a falling tree puts this character in its way.
+    FString Warning = Scene ? Scene->FallWarning(View) : FString();
+    if (Warning == FallWarning) return;
+    FallWarning = MoveTemp(Warning);
+    if (!FallWarning.IsEmpty()) ShowOutcome(FallWarning);
 }
 
 void AOpenLegendPlayer::ApplyInputMode()

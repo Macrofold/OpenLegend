@@ -1242,6 +1242,14 @@ export interface AiJobPage {
   next?: { createdAt: number; id: string };
 }
 
+/** The ground a tree covers when it lands, in full widths. The crown covers the far half. */
+export interface FallStripView {
+  position: Position;
+  heading: number;
+  length: number;
+  trunk: number;
+  crown: number;
+}
 /** How one tree, stump or rock differs from the public map. Everyone gets the same list. */
 export interface SceneryChangeView {
   id: string;
@@ -1252,8 +1260,8 @@ export interface SceneryChangeView {
   look: { appearance: string; height: number; width: number } | null;
   /** Quarters of its work done. */
   cut: 0 | 1 | 2 | 3;
-  /** World time in seconds. It turns about its foot towards `heading`. */
-  fall: { heading: number; startsAt: number; landsAt: number } | null;
+  /** It turns about its foot onto `strip` in world seconds. `warns` is for whoever stands there. */
+  fall: { strip: FallStripView; startsAt: number; landsAt: number; warns: string } | null;
 }
 export interface GameView {
   /** Native simulation time through which this acquired projection is complete. */
@@ -1518,14 +1526,8 @@ export interface GameView {
       spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
-      /** Where the tree being cut would land. The crown covers the far half. */
-      fallStrip?: {
-        position: Position;
-        heading: number;
-        length: number;
-        trunk: number;
-        crown: number;
-      };
+      /** Where the tree being cut would land. */
+      fallStrip?: FallStripView;
     } | null;
     traits?: Array<{ id: string; name: string; description: string }>;
     /** Personal history is fetched only by its visible reader; this marks committed changes. */

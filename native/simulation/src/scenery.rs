@@ -49,6 +49,8 @@ pub(crate) struct SceneryFalling {
     pub trunk_harm: f64,
     pub crown_harm: f64,
     pub cracks: String,
+    /// Shown to a player who stands where it will land.
+    pub warns: String,
     pub lands: String,
     /// What a hurt person's history calls it.
     pub harm: String,
@@ -147,7 +149,7 @@ pub(crate) struct SceneryRules {
 }
 heap_record!(SceneryLook { appearance });
 heap_record!(SceneryProduct { item, name, name_form, appearance });
-heap_record!(SceneryFalling { cracks, lands, harm, anyway_label, anyway_description });
+heap_record!(SceneryFalling { cracks, warns, lands, harm, anyway_label, anyway_description });
 heap_record!(SceneryWork {
     label, title, description, starts, done, finished, tools, needs, products, becomes, falls
 });
@@ -329,8 +331,7 @@ pub(crate) fn valid_saved(installed: &InstalledWorld, action: &crate::state::Act
 }
 
 /// Places around an object where this actor could stand and reach it. A tree falls away
-/// from its feller, so steady work
-/// leaves out the sides that would drop it on a building.
+/// from its feller, so steady work leaves out the sides that would drop it on a building.
 pub(crate) fn work_points(
     state: &SimulationState,
     actor: &crate::state::Entity,
@@ -489,11 +490,13 @@ pub struct SceneryChangeView {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneryFallView {
-    pub heading: f64,
+    pub strip: FallStripView,
     pub starts_at: f64,
     pub lands_at: f64,
+    pub warns: String,
 }
-heap_record!(SceneryChangeView { id, name, look });
+heap_record!(SceneryFallView { warns });
+heap_record!(SceneryChangeView { id, name, look, fall });
 
 /// What every player sees changed. Reads only changed rows, and leaves out a tree with
 /// less than a quarter of its work done.
@@ -510,9 +513,10 @@ pub(crate) fn public_changes(
         let cut = work.map_or(0, |work| (4.0 * change.work / work.seconds) as u8).min(3);
         let fall = match (&change.fall, work.and_then(|work| work.falls.as_ref())) {
             (Some(fall), Some(falls)) => Some(SceneryFallView {
-                heading: object(installed, physical, &change.id)?.strip(falls, fall.from).heading(),
+                strip: object(installed, physical, &change.id)?.strip(falls, fall.from).view(),
                 starts_at: fall.starts_at,
                 lands_at: fall.lands_at,
+                warns: falls.warns.clone(),
             }),
             _ => None,
         };
@@ -565,7 +569,7 @@ pub(crate) fn speed(
     Ok(best.map(|best| best * rate))
 }
 
-/// Where the tree a person is cutting would land, from where they stand now.
+/// The ground that a falling object covers.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct FallStripView {
     pub position: Point,

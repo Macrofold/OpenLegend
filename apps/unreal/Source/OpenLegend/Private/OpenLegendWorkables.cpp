@@ -46,12 +46,37 @@ void AOpenLegendScene::UpdateWorkables(const FObject& View, double Seconds)
     if (!FallingTrees.IsEmpty()) SetActorTickEnabled(true);
 
     FWorkOutline Next{WorkOutline.Hovered};
-    const auto Strip = Object(Object(Object(View, TEXT("player")), TEXT("action")), TEXT("fallStrip"));
-    FWorkOutline::FStrip Lands;
-    if (Point(Object(Strip, TEXT("position")), Lands.Foot) && Number(Strip, TEXT("heading"), Lands.Heading)
-        && Number(Strip, TEXT("length"), Lands.Length) && Number(Strip, TEXT("trunk"), Lands.Trunk)
-        && Number(Strip, TEXT("crown"), Lands.Crown)) Next.Strip = Lands;
+    if (const auto Cutting = FFallStrip::Read(Object(Object(Object(View, TEXT("player")), TEXT("action")), TEXT("fallStrip"))))
+        Next.Strips.Add(*Cutting);
+    for (const FString& Id : FallingTrees) Next.Strips.Add(Workables.FindChecked(Id).Fall->Strip);
     RefreshWorkOutline(MoveTemp(Next));
+}
+
+TOptional<AOpenLegendScene::FFallStrip> AOpenLegendScene::FFallStrip::Read(const FObject& Row)
+{
+    FFallStrip Strip;
+    if (!Point(Object(Row, TEXT("position")), Strip.Foot) || !Number(Row, TEXT("heading"), Strip.Heading)
+        || !Number(Row, TEXT("length"), Strip.Length) || !Number(Row, TEXT("trunk"), Strip.Trunk)
+        || !Number(Row, TEXT("crown"), Strip.Crown)) return {};
+    return Strip;
+}
+
+bool AOpenLegendScene::FFallStrip::Covers(const FVector& At, double Margin) const
+{
+    const FVector2D Along(FMath::Sin(Heading), FMath::Cos(Heading)), Offset(At.X - Foot.X, At.Z - Foot.Z);
+    const double Reach = Offset | Along, Side = FMath::Abs(Offset ^ Along);
+    return Reach > -Margin && Reach < Length + Margin && Side < .5 * (2. * Reach < Length ? Trunk : Crown) + Margin;
+}
+
+FString AOpenLegendScene::FallWarning(const FObject& View) const
+{
+    // Warn a little beyond the edge. The server decides who is hurt.
+    constexpr double Margin = .5;
+    FVector Foot;
+    if (FallingTrees.IsEmpty() || !Point(Object(Object(View, TEXT("player")), TEXT("position")), Foot)) return {};
+    for (const FString& Id : FallingTrees)
+        if (const auto& Fall = *Workables.FindChecked(Id).Fall; Fall.Strip.Covers(Foot, Margin)) return Fall.Warns;
+    return {};
 }
 
 void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, const FObject& Change)
@@ -80,7 +105,8 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
     Workable.bTree = CanopyKeys.Contains(Now.Key);
 
     const auto Fall = Object(Change, TEXT("fall"));
-    const bool bShowOriginal = bOriginal && !Fall;
+    const auto Strip = FFallStrip::Read(Object(Fall, TEXT("strip")));
+    const bool bShowOriginal = bOriginal && !Strip;
     if (Workable.bOriginalShown != bShowOriginal)
     {
         Workable.bOriginalShown = bShowOriginal;
@@ -112,12 +138,11 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
         }
         else Workable.Parts.Add(PlainPart(Now.Foot, Now.Width, 2. * Now.Height, OldWood));
     }
-    if (Fall)
+    if (Strip)
     {
-        const double Heading = NumberOr(Fall, TEXT("heading"), 0);
-        const FVector Towards = ToScene(FVector(FMath::Sin(Heading), 0., FMath::Cos(Heading))).GetSafeNormal();
+        const FVector Towards = ToScene(FVector(FMath::Sin(Strip->Heading), 0., FMath::Cos(Strip->Heading))).GetSafeNormal();
         Workable.Fall = FWorkable::FFall{NumberOr(Fall, TEXT("startsAt"), 0), NumberOr(Fall, TEXT("landsAt"), 0),
-            FVector::UpVector ^ Towards};
+            FVector::UpVector ^ Towards, *Strip, String(Fall, TEXT("warns"))};
         FallingTrees.Add(Id);
         PoseFallingTree(Workable);
     }
@@ -224,11 +249,11 @@ double AOpenLegendScene::GroundAt(double X, double Z, double Otherwise) const
 
 void AOpenLegendScene::SetHoveredScenery(const FString& Id)
 {
-    RefreshWorkOutline({Workables.Contains(Id) ? Id : FString(), WorkOutline.Strip});
+    RefreshWorkOutline({Workables.Contains(Id) ? Id : FString(), WorkOutline.Strips});
 }
 
-// Draws a ring around the object under the pointer, and the ground that the tree a player is
-// cutting would land on. Both follow the slope.
+// Draws a ring around the object under the pointer, and the ground that trees will land on.
+// Both follow the slope.
 void AOpenLegendScene::RefreshWorkOutline(FWorkOutline Next)
 {
     if (Next == WorkOutline) return;
@@ -265,15 +290,15 @@ void AOpenLegendScene::RefreshWorkOutline(FWorkOutline Next)
                 Object->Original.Foot.Z + Radius * FMath::Sin(UE_DOUBLE_TWO_PI * I / Sides));
         Draw(Ring, Object->Original.Foot.Y, FLinearColor(FColor(207, 223, 182)));
     }
-    if (const auto& Strip = WorkOutline.Strip)
+    for (const auto& Strip : WorkOutline.Strips)
     {
-        const FVector2D Along(FMath::Sin(Strip->Heading), FMath::Cos(Strip->Heading)), Across(Along.Y, -Along.X);
+        const FVector2D Along(FMath::Sin(Strip.Heading), FMath::Cos(Strip.Heading)), Across(Along.Y, -Along.X);
         const auto At = [&](double Reach, double Side)
-        { return FVector2D(Strip->Foot.X, Strip->Foot.Z) + Along * Reach + Across * Side; };
-        const double Half = .5 * Strip->Length, Trunk = .5 * Strip->Trunk, Crown = .5 * Strip->Crown;
-        const FVector2D Corners[] = {At(0, -Trunk), At(Half, -Trunk), At(Half, -Crown), At(Strip->Length, -Crown),
-            At(Strip->Length, Crown), At(Half, Crown), At(Half, Trunk), At(0, Trunk)};
-        Draw(Corners, Strip->Foot.Y, FLinearColor(FColor(240, 190, 118)));
+        { return FVector2D(Strip.Foot.X, Strip.Foot.Z) + Along * Reach + Across * Side; };
+        const double Half = .5 * Strip.Length, Trunk = .5 * Strip.Trunk, Crown = .5 * Strip.Crown;
+        const FVector2D Corners[] = {At(0, -Trunk), At(Half, -Trunk), At(Half, -Crown), At(Strip.Length, -Crown),
+            At(Strip.Length, Crown), At(Half, Crown), At(Half, Trunk), At(0, Trunk)};
+        Draw(Corners, Strip.Foot.Y, FLinearColor(FColor(240, 190, 118)));
     }
     WorkOutlineLines->UpdateBounds();
     WorkOutlineLines->MarkRenderStateDirty();

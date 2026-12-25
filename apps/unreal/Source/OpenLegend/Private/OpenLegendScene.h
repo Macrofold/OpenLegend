@@ -117,6 +117,8 @@ public:
     TOptional<FSceneryHit> SceneryAt(const FVector& Start, const FVector& Direction, double MaxDistance) const;
     FString SceneryName(const FString& Id) const;
     void SetHoveredScenery(const FString& Id);
+    // What to tell this player when a falling tree will land on them. Empty otherwise.
+    FString FallWarning(const OpenLegend::FObject& View) const;
     // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
     void ShowConstructionPreview(const OpenLegend::FObject& Preview);
 #if !UE_BUILD_SHIPPING
@@ -402,6 +404,15 @@ private:
         const FString& VisibleKey(const FSceneryPlacement& Placement) const;
     };
     FSceneryArt SceneryArt;
+    // The ground a tree covers when it lands, in full widths. The crown covers the far half.
+    struct FFallStrip
+    {
+        FVector Foot;
+        double Heading, Length, Trunk, Crown;
+        bool operator==(const FFallStrip&) const = default;
+        static TOptional<FFallStrip> Read(const OpenLegend::FObject& Row);
+        bool Covers(const FVector& At, double Margin) const;
+    };
     // One changeable tree or rock. Its own instances stay in the forest's batches and are
     // only hidden, so felling a tree never rebuilds the forest.
     struct FWorkable
@@ -412,7 +423,7 @@ private:
             int32 Index;
             FTransform Whole;
         };
-        struct FFall { double StartsAt, LandsAt; FVector Axis; };
+        struct FFall { double StartsAt, LandsAt; FVector Axis; FFallStrip Strip; FString Warns; };
         FSceneryPlacement Original;
         FString OriginalName;
         TArray<FDrawn, TInlineAllocator<2>> Drawn;
@@ -430,15 +441,9 @@ private:
     double SceneryClock = 0;
     struct FWorkOutline
     {
-        // The ground that the tree a player is cutting would land on.
-        struct FStrip
-        {
-            FVector Foot;
-            double Heading, Length, Trunk, Crown;
-            bool operator==(const FStrip&) const = default;
-        };
         FString Hovered;
-        TOptional<FStrip> Strip;
+        // Where the tree this player is cutting would land, and where falling trees will.
+        TArray<FFallStrip> Strips;
         bool operator==(const FWorkOutline&) const = default;
     };
     FWorkOutline WorkOutline;

@@ -155,7 +155,7 @@ interface SceneryChangeView {
   original: boolean; // still drawn as the map made it
   look: { appearance: string; height: number; width: number } | null; // what stands there instead
   cut: 0 | 1 | 2 | 3; // quarters of the work done
-  fall: { heading: number; startsAt: number; landsAt: number } | null; // game seconds
+  fall: { strip: FallStripView; startsAt: number; landsAt: number; warns: string } | null; // game seconds
 }
 ```
 
@@ -163,7 +163,7 @@ interface SceneryChangeView {
 - A patch carries the whole list, and only when it changed. `cut` moves four times for each job, not for each blow.
 - Supplies are ordinary entity rows. Their amounts keep today's visibility rules.
 
-The map sent once also carries `workable`: for each scenery look, the names by height. A client can then name and select a tree without knowing any rule. A player's own action carries `fallStrip`, the place, heading and widths of the strip from where they stand, while they work on something that falls.
+The map sent once also carries `workable`: for each scenery look, the names by height. A client can then name and select a tree without knowing any rule. A strip is a place, heading, length and two widths. A player's own action carries one as `fallStrip`, from where they stand, while they work on something that falls.
 
 NPCs learn of a felled tree through the events they notice and the supplies they see. No tree enters their observation by itself.
 
@@ -177,11 +177,11 @@ NPCs learn of a felled tree through the events they notice and the supplies they
 
 1. **Hide an original** by scaling its instances to nothing. The forest is never rebuilt for one tree, and the trunk's camera collision goes with it.
 2. **Draw a separate part** for whatever is there instead: the forest's own model at the given height, the old-stump model for a stump, or a plain low shape if the build has neither. The same part stands in for an original while it falls.
-3. **Fall:** turn that part about its foot along `heading`. It leans two degrees when it cracks and gathers speed from `startsAt` to `landsAt` on the world clock, so a client that joins late shows the correct angle. Reduced motion skips to the end.
+3. **Fall:** turn that part about its foot onto its `strip`. It leans two degrees when it cracks and gathers speed from `startsAt` to `landsAt` on the world clock, so a client that joins late shows the correct angle. Reduced motion skips to the end.
 4. **Show started work:** a pale ring round a trunk, or pieces round a rock or stump. Both grow with `cut`.
 5. **Select** by testing the pointer's ray against an upright cylinder for each record. Meshes aren't used: a thin trunk stays easy to point at and leaves never take the pointer. A person, animal or object under the pointer always comes first.
 6. **Hover** shows the name and a ring on the ground. A left or right click opens the same menu that other things have.
-7. **Strip:** outline `fallStrip` on the ground.
+7. **Strip:** outline `fallStrip` and every falling tree's `strip` on the ground. A player standing in a falling tree's strip is told `warns` once.
 
 Supplies left by the work use the released branch, wood and stone models. [NRD-D2](../features/destructible-environment/open-questions.md#design-tasks) covers proper art.
 
