@@ -182,13 +182,34 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
 {
     if (Workable.bTree)
     {
-        const FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
+        FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
         double Trunk = .05 * Placement.Height;
-        // Measure the drawn trunk where its mesh has collision.
-        FHitResult Hit;
-        if (GetWorld()->LineTraceSingleByChannel(Hit, ToScene(Centre + FVector(1., 0., 0.)), ToScene(Centre), ECC_Camera,
-            FCollisionQueryParams(NAME_None, true)))
-            Trunk = 2. * FVector::Dist(Hit.ImpactPoint, ToScene(Centre)) / 100.;
+        // Where its mesh has collision, measure the drawn trunk from opposite sides. It
+        // leans and is rarely round, so one side alone gives a loose hoop.
+        const auto Side = [&](const FVector& From) -> TOptional<FVector>
+        {
+            FHitResult Hit;
+            if (!GetWorld()->LineTraceSingleByChannel(Hit, ToScene(Centre + From), ToScene(Centre - From), ECC_Camera,
+                FCollisionQueryParams(NAME_None, true)) || SceneryOf(Hit) != Placement.Id) return {};
+            return ToWorld(Hit.ImpactPoint);
+        };
+        const double Reach = FMath::Max(1., .25 * Placement.Height);
+        FVector Middle = Centre;
+        double Across = 0.;
+        int32 Measured = 0;
+        for (const FVector& From : {FVector(Reach, 0., 0.), FVector(0., 0., Reach)})
+        {
+            const auto Near = Side(From), Far = Side(-From);
+            if (!Near || !Far) continue;
+            Middle += .5 * (*Near + *Far) - Centre;
+            Across += FVector::Dist(*Near, *Far);
+            ++Measured;
+        }
+        if (Measured > 0)
+        {
+            Centre = Middle;
+            Trunk = Across / Measured;
+        }
         Workable.Parts.Add(PlainPart(Centre, 1.16 * Trunk, .09 * (1 + Quarters), CutWood));
         return;
     }
