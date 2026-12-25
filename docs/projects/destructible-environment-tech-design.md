@@ -202,7 +202,7 @@ An NPC who can see a workable object that falls, and carries a tool for it, is o
 ## Tools and supplies in the world files
 
 - New items and recipes are data: `flint_axe`, `stone_axe`, `stone_maul` and the pole-splitting recipe, in `packages/domain/src/worlds/base/config/first-playable/`. Axes join the list of cutting tools. Barrier damage gains their rows at the stone tool's values.
-- One gathering time for each material replaces the four constants in `packages/domain/src/worlds/base/resources.ts`.
+- One gathering time for each material, in `packages/domain/src/worlds/base/resources.ts`.
 
 ## Experiments
 

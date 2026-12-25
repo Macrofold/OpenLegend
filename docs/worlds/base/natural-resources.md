@@ -220,7 +220,7 @@ Compared on paper on December 25, 2026, for the main map. [Supply and use](../..
 | Stone  | 4 for a hearth, 1 to keep as a hammer, sling stones, and 10 for each metre of low wall | 218 loose, about 2,900 in rocks                                                                        | Enough for about 310 m of low wall if all of it is used. A hearth, a hammer and a 15 m wall for each of seven people take about a third. |
 | Flint  | 1 for a cutting stone and 2 for an axe                                                 | 48 loose, and more in seams                                                                            | Enough for 16 people. After that, people make stone axes.                                                                                |
 
-**One gathering time for each material.** Every loose pile and patch uses the shorter time that the named places have: stone 24 game seconds, berries 30, raw fiber 36 and wood 42. The older woodland patches took 480 to 840, left over from an experiment. Without it, picking up one branch from those patches would take about six times as long as making one piece of firewood from a tree.
+**One gathering time for each material.** Every loose pile and patch uses the shorter time that the named places have: stone 24 game seconds, berries 30, raw fiber 36 and wood 42. At the 480 to 840 of an earlier experiment, picking up one branch would take about six times as long as making one piece of firewood from a tree.
 
 **Loose first, then trees.** A loose pole takes 60 game seconds, and one from a grown birch about 270 with the felling counted. A loose branch takes 42, and a piece of firewood from the same tree about 130. Loose supplies are quick and soon gone. Trees are slower and last.
 

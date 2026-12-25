@@ -260,7 +260,7 @@ World creation installs this content once; restored saves are not reseeded. Loca
 ## BW15 — Everyday work pacing
 
 **Current mixed implementation · Restrictiveness: Medium.** Ordinary gathering
-retains 480–840 game seconds depending on the source. The approved first-playable
+takes 24–42 game seconds depending on the material. The approved first-playable
 methods clean two raw fibers into two prepared fibers in 48 seconds and twist two
 prepared fibers into one cord in 60 seconds. Ordinary and genuinely invented
 cordage share that authored arithmetic and keep separate provenance. The
@@ -268,9 +268,11 @@ cordage share that authored arithmetic and keep separate provenance. The
 sources own these values. Actual work must elapse before output; manufacturing
 inputs remain spent on interruption.
 
-**Reason / tradeoff:** Large gathering durations retain the October 17 pacing
-experiment's lower completion/write frequency and reduced production rate. The
-shorter material methods implement the accepted natural survival chain. Earlier
+**Reason / tradeoff:** One gathering time for each material keeps loose supplies
+quicker than [felling a tree](../worlds/base/natural-resources.md#supply-against-use).
+It gives up the lower completion/write frequency of the October 17 pacing
+experiment. [NRD-X3](../projects/destructible-environment-tech-design.md#experiments)
+measures that cost. The shorter material methods implement the accepted natural survival chain. Earlier
 uniform twentyfold/tenfold measurements describe their recorded settings;
 [PF16.66](../maintainers/performance.md) retains evidence and unmet performance
 acceptance. They do not qualify the current mixture, final world or human balance.

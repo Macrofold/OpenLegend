@@ -26,10 +26,10 @@ Fresh bundled worlds use these gathering and preparation times:
 
 | Work                | Game seconds |
 | ------------------- | -----------: |
-| Gather plant fibers |          720 |
-| Gather wood         |          840 |
-| Gather stone        |          480 |
-| Gather berries      |          600 |
+| Gather plant fibers |           36 |
+| Gather wood         |           42 |
+| Gather stone        |           24 |
+| Gather berries      |           30 |
 | Clean fibers        |           48 |
 | Twist cord          |           60 |
 
@@ -40,12 +40,10 @@ supply fiber cleaning and the shared ordinary/invented cordage arithmetic. Menus
 known methods and execution consume those sources. Material manufacture spends
 inputs when work starts and keeps that cost when interrupted.
 
-**Selected December 25, 2026, not installed yet:** these four gathering times will
-become the [shorter times of the named places](natural-resources.md#supply-against-use)
-when tree felling arrives.
-
-Gathering retains the selected October 17 experimental twentyfold pacing while
-the natural-material source configuration is being implemented. Fiber cleaning
+These are the [times of the named places](natural-resources.md#supply-against-use),
+so one material takes one time everywhere. The shorter times are
+[an experiment](../../projects/destructible-environment-tech-design.md#experiments):
+their effect on a world where NPCs gather is unmeasured. Fiber cleaning
 and cord twisting use the approved first-playable 48/60-second work. The former
 uniform pacing measurements remain in [PF16.66](../../maintainers/performance.md);
 they do not qualify responsiveness or balance with these current mixed settings.
