@@ -564,7 +564,7 @@ export function selectedNativeLawDefinitions(
       activityHostForCommand(world, 'tend-fire') === BASE_FIRE_ACTIVITY_HOST
         ? { ...BASE_FIRE_CARE, host: activityHostPin(BASE_FIRE_ACTIVITY_HOST) }
         : null,
-    scenery: world.itemDefinitions['straight_pole'] ? BASE_NATURAL_RESOURCES : null,
+    scenery: selectedScenery(world),
     observationRules: BASE_OBSERVATION_RULES,
     eventAppraisalRules: BASE_EVENT_APPRAISAL_RULES,
     eventDisclosure: BASE_EVENT_DISCLOSURE_DATA,
@@ -665,6 +665,10 @@ export function selectedPrivacyOutcomes(world: WorldState) {
 export function selectedTimeRules(world: Pick<WorldState, 'profile'>) {
   selectedCreationProfileForWorld(world);
   return BASE_SIMULATION_TIME_RULES;
+}
+/** Trees and rocks to work on, for worlds that have what they leave behind. */
+export function selectedScenery(world: Pick<WorldState, 'itemDefinitions'>) {
+  return world.itemDefinitions['straight_pole'] ? BASE_NATURAL_RESOURCES : null;
 }
 export function selectedMovementRules(world: Pick<WorldState, 'profile'>) {
   selectedCreationProfileForWorld(world);

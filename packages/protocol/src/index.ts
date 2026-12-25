@@ -1244,6 +1244,8 @@ export interface AiJobPage {
 /** How one tree, stump or rock differs from the public map. Everyone gets the same list. */
 export interface SceneryChangeView {
   id: string;
+  /** What people call it, while there is work to do on it. */
+  name: string | null;
   /** Still drawn as the map made it. Otherwise `look` replaces it, and null leaves nothing. */
   original: boolean;
   look: { appearance: string; height: number; width: number } | null;
@@ -1370,6 +1372,8 @@ export interface GameView {
     spatial: SpatialLayout;
     tiles: string[][];
     terrain: import('@open-legend/spatial').SpatialMap['terrain'];
+    /** What people call the scenery they can work on: the first row above its height. */
+    workable?: Record<string, { below: number; name: string | null }[]>;
   };
   clock: {
     weather?: { label: string; intensity: number };
@@ -1513,6 +1517,8 @@ export interface GameView {
       spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
+      /** The tree this work will bring down. */
+      fells?: string;
     } | null;
     traits?: Array<{ id: string; name: string; description: string }>;
     /** Personal history is fetched only by its visible reader; this marks committed changes. */

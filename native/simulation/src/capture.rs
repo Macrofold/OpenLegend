@@ -1044,6 +1044,11 @@ pub(crate) fn with_actor_self<T>(
                 crate::contact::guard::current_profile(&state.physical, &state.installed, entity, action)
                     .map(|profile| profile.phase_label(guard.phase))
             }),
+            fells: action.scenery_work.as_deref().filter(|work| {
+                crate::scenery::object(&state.installed, &state.physical, &work.target)
+                    .and_then(|object| object.open_work())
+                    .is_some_and(|work| work.falls.is_some())
+            }).map(|work| work.target.as_str()),
             execution: action.attack_execution.as_deref().map(|execution| execution.player_view()),
             spread: action.ranged.as_ref().filter(|aim| aim.manual).and_then(|aim| {
                 let mut spread = crate::projectile::spread::for_weapon(state, entity, &aim.tool)?;

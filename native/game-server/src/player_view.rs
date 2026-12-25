@@ -871,6 +871,8 @@ struct MapView<'a> {
     spatial: &'a RawValue,
     tiles: &'a RawValue,
     terrain: &'a RawValue,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    workable: Option<&'a RawValue>,
     seed: u64,
 }
 impl MapPolicy {
@@ -881,6 +883,7 @@ impl MapPolicy {
             spatial: &self.spatial,
             tiles: &self.tiles,
             terrain: &self.terrain,
+            workable: self.workable.as_deref(),
             seed,
         }
     }

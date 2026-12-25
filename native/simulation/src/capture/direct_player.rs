@@ -58,6 +58,9 @@ pub struct PlayerActionFacts<'a> {
     pub ranged_ready: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guard_label: Option<&'a str>,
+    /// The tree this work will bring down, so its owner can see where that lands.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fells: Option<&'a str>,
     #[serde(skip)]
     pub execution: Option<crate::attack_execution::AttackExecutionView<'a>>,
     #[serde(skip)]

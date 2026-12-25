@@ -342,9 +342,33 @@ function treeKinds(species: Species): [string, SceneryKind][] {
 }
 
 const ROCKS = [
-  { id: 'field-stone', name: 'field stone', below: 0.3, hammer: 120, maul: 100, stone: 4, radius: 0.35 },
-  { id: 'heavy-stone', name: 'heavy stone', below: 0.5, hammer: 600, maul: 300, stone: 10, radius: 0.55 },
-  { id: 'boulder', name: 'boulder', below: 1.01, hammer: 3600, maul: 1200, stone: 30, radius: 0.95 },
+  {
+    id: 'field-stone',
+    name: 'field stone',
+    below: 0.3,
+    hammer: 120,
+    maul: 100,
+    stone: 4,
+    radius: 0.35,
+  },
+  {
+    id: 'heavy-stone',
+    name: 'heavy stone',
+    below: 0.5,
+    hammer: 600,
+    maul: 300,
+    stone: 10,
+    radius: 0.55,
+  },
+  {
+    id: 'boulder',
+    name: 'boulder',
+    below: 1.01,
+    hammer: 3600,
+    maul: 1200,
+    stone: 30,
+    radius: 0.95,
+  },
 ] as const;
 const CLEARED = 'cleared';
 const rockKinds = (): [string, SceneryKind][] => [
@@ -417,7 +441,10 @@ export const BASE_NATURAL_RESOURCES = {
   >,
   /** A picked supply of one of these gains one piece after each period, up to the
    * amount it had before anyone picked it. Everything else is finite. */
-  refills: { berries: 6 * HOUR, raw_fiber: 6 * HOUR, raw_river_fish: 6 * HOUR } as Record<string, number>,
+  refills: { berries: 6 * HOUR, raw_fiber: 6 * HOUR, raw_river_fish: 6 * HOUR } as Record<
+    string,
+    number
+  >,
   events: {
     worked: 'natural-work-finished',
     cracked: 'tree-cracked',

@@ -71,6 +71,8 @@ pub(crate) struct MapPolicy {
     pub spatial: Arc<RawValue>,
     pub tiles: Arc<RawValue>,
     pub terrain: Arc<RawValue>,
+    /// What people call each tree and stone they can work on, by appearance and height.
+    pub workable: Option<Arc<RawValue>>,
 }
 
 #[derive(Deserialize)]

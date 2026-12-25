@@ -465,6 +465,8 @@ impl<'w> SceneryObject<'w, '_> {
 #[serde(rename_all = "camelCase")]
 pub struct SceneryChangeView {
     pub id: String,
+    /// What people call it, while there is work to do on it.
+    pub name: Option<String>,
     /// Still drawn exactly as the map made it. Otherwise `look` replaces it, and no look
     /// leaves nothing there.
     pub original: bool,
@@ -481,7 +483,7 @@ pub struct SceneryFallView {
     pub starts_at: f64,
     pub lands_at: f64,
 }
-heap_record!(SceneryChangeView { id, look });
+heap_record!(SceneryChangeView { id, name, look });
 
 /// What every player sees changed. Reads only changed rows, and leaves out a tree with
 /// less than a quarter of its work done.
@@ -506,6 +508,7 @@ pub(crate) fn public_changes(
         };
         (!change.original || cut > 0 || fall.is_some()).then(|| SceneryChangeView {
             id: change.id.clone(),
+            name: work.filter(|_| fall.is_none()).map(|_| kind.name.clone()),
             original: change.original,
             look: kind.look.clone().filter(|_| !change.original),
             cut,

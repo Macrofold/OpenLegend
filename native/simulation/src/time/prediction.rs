@@ -490,7 +490,7 @@ impl MechanicalForecast {
                 // Several people may work on one object. Short steps let each of them
                 // notice what the others have done.
                 let left = match &action.scenery_work {
-                    Some(_) => crate::scenery::rules(installed)
+                    Some(_) => crate::scenery::rules(&installed)
                         .map_or(action.remaining_seconds, |rules| action.remaining_seconds.min(rules.slice_seconds)),
                     None => action.remaining_seconds,
                 };
