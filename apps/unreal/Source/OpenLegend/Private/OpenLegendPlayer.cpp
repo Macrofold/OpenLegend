@@ -1050,7 +1050,8 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(co
 {
     auto Hit = TraceSurface(Screen, Cover);
     FVector Start, Ray;
-    if (!Scene || (Hit && !Hit->Contact.IsEmpty()) || !DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Ray)) return Hit;
+    if (!Scene || (Hit && !(Hit->Contact.IsEmpty() && Hit->Scenery.IsEmpty()))
+        || !DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Ray)) return Hit;
     auto Standing = Scene->SceneryAt(Start, Ray, Hit ? FVector::Dist(Start, ToScene(Hit->Position)) : HitResultTraceDistance);
     if (!Standing) return Hit;
     if (!Hit) Hit = FSelectionHit{ToWorld(Standing->At)};
@@ -1076,14 +1077,15 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSurface(cons
     {
         FString Contact = Scene->ContactAt(Visible);
         if (!Contact.IsEmpty()) return FSelectionHit{ToWorld(Visible.ImpactPoint), MoveTemp(Contact), {}, {}};
-        // A nearer visible surface also occludes a farther simple hit. Decorative
-        // wood has no support or target ID, so hitting it cannot issue a command.
+        // A nearer visible surface also occludes a farther simple hit. Wood has no
+        // support, so clicking it never starts a walk. It can only select its own tree.
         if (!bHit || Visible.GetComponent() != Surface.GetComponent())
-            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible), Visible.ImpactNormal};
+            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible), Visible.ImpactNormal,
+                {}, 0, Scene->SceneryOf(Visible)};
     }
     if (!bHit) return {};
     return FSelectionHit{ToWorld(Surface.ImpactPoint), Scene->ContactAt(Surface),
-        Scene->SupportAt(Surface), Scene->BlockerAt(Surface), Surface.ImpactNormal};
+        Scene->SupportAt(Surface), Scene->BlockerAt(Surface), Surface.ImpactNormal, {}, 0, Scene->SceneryOf(Surface)};
 }
 
 TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceFittedSelection(const FVector2D& Screen,

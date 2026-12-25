@@ -233,6 +233,22 @@ TOptional<AOpenLegendScene::FSceneryHit> AOpenLegendScene::SceneryAt(const FVect
     return Nearest;
 }
 
+// Drawn trunks are thicker and more crooked than the cylinder above, and stop the pointer
+// before it gets there.
+FString AOpenLegendScene::SceneryOf(const FHitResult& Hit) const
+{
+    const auto* Batch = Cast<UHierarchicalInstancedStaticMeshComponent>(Hit.GetComponent());
+    if (!Batch) return {};
+    for (const auto& Pair : Workables)
+    {
+        const auto& Object = Pair.Value;
+        if (!Object.Name.IsEmpty() && (Object.Parts.Contains(Batch) || Object.Drawn.ContainsByPredicate(
+            [&](const FWorkable::FDrawn& Drawn) { return Drawn.Batch == Batch && Drawn.Index == Hit.Item; })))
+            return Pair.Key;
+    }
+    return {};
+}
+
 FString AOpenLegendScene::SceneryName(const FString& Id) const
 {
     const auto* Object = Workables.Find(Id);

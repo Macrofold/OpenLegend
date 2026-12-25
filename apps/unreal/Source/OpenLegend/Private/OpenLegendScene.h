@@ -115,6 +115,8 @@ public:
     // trunk stays easy to point at, and leaves never take the pointer from a trunk.
     struct FSceneryHit { FString Id; FVector At; };
     TOptional<FSceneryHit> SceneryAt(const FVector& Start, const FVector& Direction, double MaxDistance) const;
+    // The tree whose drawn wood was hit. Empty for anything else.
+    FString SceneryOf(const FHitResult& Hit) const;
     FString SceneryName(const FString& Id) const;
     void SetHoveredScenery(const FString& Id);
     // What to tell this player when a falling tree will land on them. Empty otherwise.
