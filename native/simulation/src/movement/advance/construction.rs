@@ -29,8 +29,11 @@ impl MoveAdvanceCursor {
             self.fail(&copy().changed.message)?;
             return self.drive(core, None);
         }
-        let Some(prepared) = prepare::prepare(core.state, &self.actor_id, &work.plan, Some((id, work)), &self.budget)?
-        else { self.fail(&copy().changed.message)?; return self.drive(core, None); };
+        let prepared = match prepare::prepare(core.state, &self.actor_id, &work.plan, Some((id, work)), &self.budget)? {
+            Ok(prepared) => prepared,
+            Err(_) => { self.fail(&copy().changed.message)?; return self.drive(core, None); }
+        };
+        let raised = prepared.fitted_pieces;
         if !prepared.work_points.iter().any(|candidate| candidate.stance == *stance && candidate.point == point) {
             return self.lost_stance(core, &copy().changed.message);
         }
@@ -43,10 +46,9 @@ impl MoveAdvanceCursor {
         geometry.movement_rays.push(ray);
         geometry.solid_spaces.push(prepared.solid);
         let mut storage = prepared._funding;
-        if !geometry.solid_spaces[0].pieces.is_empty()
-            && !crate::movement::clear_construction_space(
-                core, point, &geometry.solid_spaces[0].pieces, &self.budget,
-            )? {
+        if raised > 0 && !crate::movement::clear_construction_space(
+            core, point, &geometry.solid_spaces[0].pieces[..raised], &self.budget,
+        )? {
             self.fail(&copy().obstructed.message)?;
             return self.drive(core, None);
         }

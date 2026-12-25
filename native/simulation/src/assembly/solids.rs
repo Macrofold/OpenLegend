@@ -369,6 +369,23 @@ impl Assembly {
                     }
                 }
             }
+            (Self::Building { plan, parts, .. }, FamilyRules::Building(rules)) => {
+                let layout = super::building::layout(plan, rules).map_err(|_| bad())?;
+                for (id, attached) in parts {
+                    let slot = layout.slots.get(&attached.slot).ok_or_else(bad)?;
+                    let frame = slot.frame.moved(room.point(0., 0., 0.));
+                    let solid = super::building::solid(slot.role, &frame, id, rules);
+                    if let Some(panel) = &solid.panel {
+                        covers.push(
+                            crate::geometry::rain::Cover::prepare(
+                                id.clone(), &solid.bounds, panel, rules.sizes.roof.transmission,
+                            )
+                            .ok_or_else(bad)?,
+                        );
+                    }
+                    output.push(solid);
+                }
+            }
             _ => return Err(bad()),
         }
         Ok(())

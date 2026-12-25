@@ -318,6 +318,13 @@ AOpenLegendScene::AOpenLegendScene()
         if (GConfig->GetString(Section, TEXT("FireVolume"), MaterialPath, GGameIni))
             if (auto* Base = LoadObject<UMaterialInterface>(nullptr, *MaterialPath))
                 FirePaint = UMaterialInstanceDynamic::Create(Base, this);
+        const TCHAR* const BuildingKeys[] = {TEXT("BuildingFrame"), TEXT("BuildingFill"), TEXT("BuildingCover")};
+        for (int32 I = 0; I < UE_ARRAY_COUNT(BuildingKeys); ++I)
+            if (GConfig->GetString(Section, BuildingKeys[I], MaterialPath, GGameIni))
+                BuildingSurfaces[I] = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
+        if (GConfig->GetString(Section, TEXT("BuildingPlan"), MaterialPath, GGameIni))
+            if (auto* Base = LoadObject<UMaterialInterface>(nullptr, *MaterialPath))
+                PlanLight = UMaterialInstanceDynamic::Create(Base, this);
         GConfig->GetString(Section, TEXT("channelTerrain"), ChannelTerrain, GGameIni);
         GConfig->GetString(Section, TEXT("riverStone"), RiverStone, GGameIni);
         GConfig->GetString(Section, TEXT("riverGrass"), RiverGrass, GGameIni);

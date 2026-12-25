@@ -110,57 +110,86 @@ content:
       name: Southern resting hearth
       description: A cold public stone hearth beside the southern meadow. Its ring remains a possible resting place; no fuel, food or protection is promised.
       position: { x: 15, z: 58 }
-  repairStock:
-    id: watchpost-repair-stock
-    name: Watchpost repair stock
-    description: A patch of ground set aside for watchpost repairs.
-    position: { x: 103, z: 29 }
-    ownerRole: kest
-    lots:
-      - {
-          id: 'repair:cloak',
-          definitionId: travel_cloak,
-          quantity: 1,
-          positions: [{ x: 100, z: 33 }],
-        }
-      - {
-          id: 'repair:cloth',
-          definitionId: weather_cloth,
-          quantity: 1,
-          positions: [{ x: 102, z: 33 }],
-        }
-      - id: 'repair:posts'
-        definitionId: canopy_post
-        quantity: 6
-        positions:
-          [
-            { x: 100, z: 35 },
-            { x: 102, z: 35 },
-            { x: 104, z: 35 },
-            { x: 106, z: 35 },
-            { x: 108, z: 35 },
-            { x: 110, z: 35 },
-          ]
-      - {
-          id: 'repair:tall-posts',
-          definitionId: canopy_tall_post,
-          quantity: 2,
-          positions: [{ x: 108, z: 33 }, { x: 110, z: 33 }],
-        }
-      - { id: 'repair:cord', definitionId: cord, quantity: 11, positions: [{ x: 104, z: 33 }] }
-      - {
-          id: 'repair:stone-tool',
-          definitionId: stone_tool,
-          quantity: 1,
-          positions: [{ x: 100, z: 37 }],
-        }
-      - { id: 'repair:knife', definitionId: knife, quantity: 1, positions: [{ x: 102, z: 37 }] }
-      - {
-          id: 'repair:fiber',
-          definitionId: prepared_fiber,
-          quantity: 4,
-          positions: [{ x: 104, z: 37 }],
-        }
-      - { id: 'repair:wood', definitionId: wood, quantity: 2, positions: [{ x: 106, z: 37 }] }
-      - { id: 'repair:stone', definitionId: stone, quantity: 6, positions: [{ x: 108, z: 37 }] }
+  groundStocks:
+    - id: watchpost-repair-stock
+      name: Watchpost repair stock
+      description: A patch of ground set aside for watchpost repairs.
+      position: { x: 103, z: 29 }
+      ownerRole: kest
+      lots:
+        - {
+            id: 'repair:cloak',
+            definitionId: travel_cloak,
+            quantity: 1,
+            positions: [{ x: 100, z: 33 }],
+          }
+        - {
+            id: 'repair:cloth',
+            definitionId: weather_cloth,
+            quantity: 1,
+            positions: [{ x: 102, z: 33 }],
+          }
+        - id: 'repair:posts'
+          definitionId: canopy_post
+          quantity: 6
+          positions:
+            [
+              { x: 100, z: 35 },
+              { x: 102, z: 35 },
+              { x: 104, z: 35 },
+              { x: 106, z: 35 },
+              { x: 108, z: 35 },
+              { x: 110, z: 35 },
+            ]
+        - {
+            id: 'repair:tall-posts',
+            definitionId: canopy_tall_post,
+            quantity: 2,
+            positions: [{ x: 108, z: 33 }, { x: 110, z: 33 }],
+          }
+        - { id: 'repair:cord', definitionId: cord, quantity: 11, positions: [{ x: 104, z: 33 }] }
+        - {
+            id: 'repair:stone-tool',
+            definitionId: stone_tool,
+            quantity: 1,
+            positions: [{ x: 100, z: 37 }],
+          }
+        - { id: 'repair:knife', definitionId: knife, quantity: 1, positions: [{ x: 102, z: 37 }] }
+        - {
+            id: 'repair:fiber',
+            definitionId: prepared_fiber,
+            quantity: 4,
+            positions: [{ x: 104, z: 37 }],
+          }
+        - { id: 'repair:wood', definitionId: wood, quantity: 2, positions: [{ x: 106, z: 37 }] }
+        - { id: 'repair:stone', definitionId: stone, quantity: 6, positions: [{ x: 108, z: 37 }] }
+    - id: wayside-building-stock
+      name: Building supplies
+      description: Timber, wall panels and thatch left beside the wayside for anyone who wants to build.
+      position: { x: 15, z: 11 }
+      lots:
+        - {
+            id: 'building:timber',
+            definitionId: framing_timber,
+            quantity: 72,
+            positions: [{ x: 14, z: 9 }],
+          }
+        - {
+            id: 'building:panels',
+            definitionId: wattle_wall_panel,
+            quantity: 54,
+            positions: [{ x: 16, z: 9 }],
+          }
+        - {
+            id: 'building:roof-frames',
+            definitionId: timber_roof_frame,
+            quantity: 12,
+            positions: [{ x: 14, z: 11 }],
+          }
+        - {
+            id: 'building:thatch',
+            definitionId: thatch_section,
+            quantity: 24,
+            positions: [{ x: 16, z: 11 }],
+          }
   introduction: You arrive beside the wayside hearth carrying a knife, a bow and six arrows. Inspect nearby food and materials. Gathering, making and meals use finite supplies. You can stop unfinished work, speak to anyone who can hear, or act while another person is busy. Other residents choose their own lives. If you die, Continue places you at a reachable resting hearth. Your lost belongings stay where you left them.

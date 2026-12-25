@@ -99,9 +99,6 @@ pub(crate) fn resolve_plan(
     let Some(contact) = plan.root() else {
         return Ok(Some(plan));
     };
-    let BoundaryPlan::Grounded {
-        expected_revision, ..
-    } = &plan;
     let references = issuer
         .scoped(scope)
         .map_err(RuntimeError::application_refused)?;
@@ -122,16 +119,14 @@ pub(crate) fn resolve_plan(
             else {
                 return Ok(None);
             };
-            let Some(ObservedAssembly::GroundedBoundary {
-                revision,
-                parts,
-                family_id,
-                ..
-            }) = &observed.assembly
-            else {
-                return Ok(None);
+            let (revision, family_id, parts) = match &observed.assembly {
+                Some(ObservedAssembly::GroundedBoundary { revision, family_id, parts, .. }) =>
+                    (revision, family_id, parts.as_slice()),
+                Some(ObservedAssembly::Building { revision, family_id, .. }) =>
+                    (revision, family_id, &[][..]),
+                _ => return Ok(None),
             };
-            if Some(*revision) != *expected_revision || family_id != plan.family().0 {
+            if Some(*revision) != plan.expected_revision() || family_id != plan.family().0 {
                 return Ok(None);
             }
             let part = if let Some(selected) = plan.edit_item() {
@@ -194,6 +189,8 @@ struct Preview<'a> {
     #[serde(flatten)]
     result: &'a openlegend_simulation::commands::Outcome,
     shapes: &'a [RuntimeBoundaryShape],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    building: Option<&'a serde_json::value::RawValue>,
 }
 
 pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request) -> Response {
@@ -225,6 +222,8 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
         return access_failure(AccessError::Forbidden);
     }
     let shapes = Arc::new(std::sync::Mutex::new(None::<RuntimeBoundaryPreview>));
+    let building = Arc::new(std::sync::Mutex::new(None::<Box<serde_json::value::RawValue>>));
+    let drawing = building.clone();
     let preparing = shapes.clone();
     let authority = state.authority.clone();
     let issuer = state.references.clone();
@@ -243,17 +242,25 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
                 let Some(plan) = resolve_plan(session, scope, &issuer, plan)? else {
                     return Err(WorldError::ProjectionChanged);
                 };
-                session.with_boundary_preview_shapes(
-                    &scope.account_id,
-                    &scope.actor_id,
-                    &plan,
-                    |value| {
-                        *preparing
-                            .lock()
-                            .map_err(RuntimeError::application_refused)? = Some(value);
-                        Ok(())
-                    },
-                )?;
+                if matches!(plan, BoundaryPlan::Building { .. }) {
+                    let view = session.with_building_view(
+                        &scope.account_id, &scope.actor_id, &plan,
+                        |view| serde_json::value::to_raw_value(view).map_err(RuntimeError::application_refused),
+                    )?;
+                    *drawing.lock().map_err(RuntimeError::application_refused)? = view;
+                } else {
+                    session.with_boundary_preview_shapes(
+                        &scope.account_id,
+                        &scope.actor_id,
+                        &plan,
+                        |value| {
+                            *preparing
+                                .lock()
+                                .map_err(RuntimeError::application_refused)? = Some(value);
+                            Ok(())
+                        },
+                    )?;
+                }
                 Ok(ApplicationStart::Candidate(
                     session.begin_player_command_with_materials(
                         "boundary-construction-preview",
@@ -280,7 +287,8 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
                         let shapes = shapes
                             .as_ref()
                             .map_or(&[][..], |preview| preview.shapes.as_slice());
-                        wire::encode(&Preview { result, shapes }, b"", b"", budget)
+                        let building = building.lock().map_err(RuntimeError::application_refused)?;
+                        wire::encode(&Preview { result, shapes, building: building.as_deref() }, b"", b"", budget)
                             .map_err(RuntimeError::application_refused)
                     })
                     .map_err(RuntimeError::application_refused)?

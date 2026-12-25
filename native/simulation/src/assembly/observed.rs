@@ -26,9 +26,16 @@ pub(crate) fn prepare(
     let blockers = state.physical.structures.as_ref().ok_or_else(invalid)?.root(&root.id);
     let family_id = &assembly.family().id;
     let family = &state.installed.retained.structures.get(family_id).ok_or_else(invalid)?.rules;
+    let site = SurfacePoint {
+        x: position.x, y: position.y, z: position.z, surface_id: support.to_owned(),
+    };
     let display = match family {
         FamilyRules::Shelter(rules) => &rules.presentation,
         FamilyRules::Boundary(rules) => &rules.presentation,
+        FamilyRules::Building(rules) => {
+            let Assembly::Building { plan, parts, revision, .. } = assembly else { return Err(invalid()); };
+            return building(plan, parts, *revision, family_id, rules, site, budget).map(Some);
+        }
     };
     let mut custody = budget.reserve(
         size_of::<ObservedAssembly>() + family_id.len() + support.len()
@@ -47,9 +54,6 @@ pub(crate) fn prepare(
         post_color: display.post_color.clone(),
         cover_color: display.cover_color.clone(),
         cover_opacity: outward::assembly_opacity(shelter),
-    };
-    let site = SurfacePoint {
-        x: position.x, y: position.y, z: position.z, surface_id: support.to_owned(),
     };
     let heading = root.spatial.heading;
     let value = match assembly {
@@ -121,9 +125,34 @@ pub(crate) fn prepare(
                 shapes, material_revision: "[]".into(), parts: observed,
             }
         }
+        Assembly::Building { .. } => return Err(invalid()),
     };
     custody.resize(value.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
     Ok(Some((value, custody)))
+}
+
+/// Fitted parts only. What is still planned goes to people who may build here,
+/// through the plan preview.
+fn building(
+    plan: &super::building::DrawnPlan,
+    parts: &indexmap::IndexMap<String, super::building::BuildingPart>,
+    revision: u64,
+    family_id: &str,
+    rules: &super::building::BuildingRules,
+    site: SurfacePoint,
+    budget: &ByteBudget,
+) -> Result<(ObservedAssembly, ByteReservation), ExecutionError> {
+    let mut custody = budget.reserve(
+        size_of::<ObservedAssembly>() + rules.limits.parts * (size_of::<outward::BuildingPart>() + 128),
+    )?;
+    let layout = super::building::layout(plan, rules).map_err(|_| ExecutionError::Invariant)?;
+    let parts = parts.iter().map(|(id, part)| {
+        let slot = layout.slots.get(&part.slot).ok_or(ExecutionError::Invariant)?;
+        Ok(outward::BuildingPart { id: id.clone(), role: part.role, frame: slot.frame.moved(site.point()) })
+    }).collect::<Result<Vec<_>, ExecutionError>>()?;
+    let value = ObservedAssembly::Building { family_id: family_id.to_owned(), revision, site, parts };
+    custody.resize(value.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+    Ok((value, custody))
 }
 
 fn grow(custody: &mut ByteReservation, bytes: usize) -> Result<(), ExecutionError> {

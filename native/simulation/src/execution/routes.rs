@@ -621,13 +621,12 @@ impl CoreMutation<'_> {
                 }
             }
         } else if let Some(work) = action.assembly_phase.as_deref() {
-            let crate::assembly::construction::BoundaryPlan::Grounded { root_id, expected_revision, .. } = &work.plan;
-            if let (Some(root), Some(revision)) = (root_id, expected_revision)
-                && crate::assembly::observed_boundary(self.state, actor_id, root, *revision)?.is_none()
+            if let (Some(root), Some(revision)) = (work.plan.root(), work.plan.expected_revision())
+                && crate::assembly::observed_boundary(self.state, actor_id, root, revision)?.is_none()
             {
                 return Ok(false);
             }
-            let Some(prepared) = crate::assembly::construction::prepare::prepare(
+            let Ok(prepared) = crate::assembly::construction::prepare::prepare(
                 self.state, actor_id, &work.plan, Some((action_id, work)), &self.journal.budget,
             )? else { return Ok(false); };
             for candidate in prepared.work_points {

@@ -91,24 +91,33 @@ pub(crate) fn valid_saved(
     action: &crate::state::Action,
 ) -> bool {
     let Some(work) = action.assembly_phase.as_deref().filter(|work| work.plan.valid()) else { return false; };
-    let BoundaryPlan::Grounded { root_id, expected_revision, site, orientation, steps, .. } = &work.plan;
     let (family_id, family_version, family_digest) = work.plan.family();
     let Some(family) = installed.retained.structures.get(family_id)
         .filter(|family| family.pin.version == family_version && family.pin.digest == family_digest)
     else { return false; };
-    let family::FamilyRules::Boundary(rules) = &family.rules else { return false; };
-    let Some(step) = steps.first() else { return false; };
-    let root_valid = root_id.as_ref().is_none_or(|id| {
+    let site = work.plan.site();
+    let root_valid = work.plan.root().is_none_or(|id| {
         let Some(root) = state.entities.get(id) else { return false; };
         root.supported_position().as_ref() == Some(site)
-            && root.spatial.heading == heading(*orientation)
-            && matches!(root.assembly.as_deref(), Some(Assembly::Boundary { family: pin, revision, active_edit: Some(edit), retired: None, .. })
-                if pin == &family.pin && Some(*revision) == *expected_revision
+            && !matches!(&work.plan, BoundaryPlan::Grounded { orientation, .. } if root.spatial.heading != heading(*orientation))
+            && matches!(root.assembly.as_deref(), Some(Assembly::Boundary { family: pin, revision, active_edit: Some(edit), retired: None, .. }
+                | Assembly::Building { family: pin, revision, active_edit: Some(edit), retired: None, .. })
+                if pin == &family.pin && Some(*revision) == work.plan.expected_revision()
                     && edit.actor_id == actor.id && edit.invocation_id == action.id)
     });
+    // The step's authored duration, and the item it takes back if there is one.
+    let (seconds, step) = match (&work.plan, &family.rules) {
+        (BoundaryPlan::Grounded { steps, .. }, family::FamilyRules::Boundary(rules)) => {
+            let Some(step) = steps.first() else { return false; };
+            (rules.seconds.get(step.operation()), Some(step))
+        }
+        (BoundaryPlan::Building { step: Some(step), .. }, family::FamilyRules::Building(rules)) =>
+            (building::StepKind::of(step).and_then(|kind| rules.seconds.get(&kind)), None),
+        _ => return false,
+    };
     let destination_surface = match step {
-        BoundaryStep::ReclaimLowered { item_id, .. } => {
-            let Some(root) = root_id.as_ref().and_then(|id| state.entities.get(id)) else { return false; };
+        Some(BoundaryStep::ReclaimLowered { item_id, .. }) => {
+            let Some(root) = work.plan.root().and_then(|id| state.entities.get(id)) else { return false; };
             let Some(pile) = lowered_pile(state, installed, root, item_id) else { return false; };
             if work.lowered_source.as_deref() != Some(pile.id.as_str()) { return false; }
             let Some((_, surface)) = pile.world_support() else { return false; };
@@ -119,7 +128,7 @@ pub(crate) fn valid_saved(
     };
     root_valid && actor.physical_life() == Some(work.physical_life)
         && action.valid_work_point(work.point, destination_surface)
-        && rules.seconds.get(step.operation()) == Some(&action.total_seconds)
+        && seconds == Some(&action.total_seconds)
         && action.remaining_seconds >= 0. && action.remaining_seconds <= action.total_seconds
         && work.materials.iter().enumerate().all(|(index, use_)| {
             use_.quantity > 0 && work.materials[..index].iter().all(|other| other.item_id != use_.item_id)

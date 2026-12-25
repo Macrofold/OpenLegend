@@ -119,5 +119,65 @@
     "boulder_01.002": "apps/unreal/Content/Outdoor/boulder_01_diff_2k.jpg",
     "fern_02.002": "apps/unreal/Content/Outdoor/fern_02_diff_2k.jpg",
     "firTwig": "apps/unreal/Content/Outdoor/fir_tree_01_twig_2k.png"
+  },
+  "building": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k",
+    "license": "CC0 1.0",
+    "surfaces": {
+      "Frame": {
+        "tint": [0.86, 0.74, 0.6],
+        "Color": {
+          "file": "rough_wood/rough_wood_diff_2k.jpg",
+          "bytes": 2223327,
+          "sha256": "0bd2b3195db9b54d55aa0f842801220ec5e1d389f5fc1e670b378bdaca3f8e7b"
+        },
+        "Normal": {
+          "file": "rough_wood/rough_wood_nor_dx_2k.jpg",
+          "bytes": 2437539,
+          "sha256": "816f9d2514347c89e0849c1eaf416d39728c65fd393112018ea8a97e47b6288d"
+        },
+        "Finish": {
+          "file": "rough_wood/rough_wood_arm_2k.jpg",
+          "bytes": 575486,
+          "sha256": "bd7597ff0d2d6682e6990a0204b67260c001cdffe01acf95e8f8b43881edb4af"
+        }
+      },
+      "Fill": {
+        "tint": [1.0, 0.93, 0.8],
+        "Color": {
+          "file": "patterned_clay_plaster/patterned_clay_plaster_diff_2k.jpg",
+          "bytes": 2523745,
+          "sha256": "58f841b0340359202d0bc9cd0f6e258ac5a2a0893b6fff6601e2948108cfd400"
+        },
+        "Normal": {
+          "file": "patterned_clay_plaster/patterned_clay_plaster_nor_dx_2k.jpg",
+          "bytes": 3358817,
+          "sha256": "78c8be7fb0f2f1cbb4d49cfe5dbe248bdcc7126feead3499eeeb1ab0958b628a"
+        },
+        "Finish": {
+          "file": "patterned_clay_plaster/patterned_clay_plaster_arm_2k.jpg",
+          "bytes": 2144123,
+          "sha256": "aa5369556198232eb5524645ceec360976bc57d0e1f966b447ef7e83c91ed87a"
+        }
+      },
+      "Cover": {
+        "tint": [1.12, 1.0, 0.78],
+        "Color": {
+          "file": "reed_roof_03/reed_roof_03_diff_2k.jpg",
+          "bytes": 2542280,
+          "sha256": "37387ea8ca03608db77a646c605d2c8e43b88c13484df80c8024c0e8a2a53ad5"
+        },
+        "Normal": {
+          "file": "reed_roof_03/reed_roof_03_nor_dx_2k.jpg",
+          "bytes": 4762599,
+          "sha256": "13ae2adcc8ec05851895d4f66e285a057492c22a46bb2050cda902931064e9d0"
+        },
+        "Finish": {
+          "file": "reed_roof_03/reed_roof_03_arm_2k.jpg",
+          "bytes": 1097697,
+          "sha256": "3ba7842668b4d62479093527de078cb05540637662efcf9398f38e4912e9a9bc"
+        }
+      }
+    }
   }
 }

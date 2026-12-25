@@ -1042,6 +1042,68 @@
     "parentId": "repair:stone:ground:0",
     "declaredOwnerId": "kest"
   },
+  "wayside-building-stock": {
+    "id": "wayside-building-stock",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "position": { "x": 15, "y": 0, "z": 11, "surfaceId": "terrain" }
+  },
+  "building:timber:ground:0": {
+    "id": "building:timber:ground:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "position": { "x": 14, "y": 0, "z": 9, "surfaceId": "terrain" }
+  },
+  "building:timber:lot:0": {
+    "id": "building:timber:lot:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "definition": { "id": "framing_timber", "version": 1, "digest": "11l573z" },
+    "quantity": 72,
+    "parentId": "building:timber:ground:0"
+  },
+  "building:panels:ground:0": {
+    "id": "building:panels:ground:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "position": { "x": 16, "y": 0, "z": 9, "surfaceId": "terrain" }
+  },
+  "building:panels:lot:0": {
+    "id": "building:panels:lot:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "definition": { "id": "wattle_wall_panel", "version": 1, "digest": "9owflw" },
+    "quantity": 54,
+    "parentId": "building:panels:ground:0"
+  },
+  "building:roof-frames:ground:0": {
+    "id": "building:roof-frames:ground:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "position": { "x": 14, "y": 0, "z": 11, "surfaceId": "terrain" }
+  },
+  "building:roof-frames:lot:0": {
+    "id": "building:roof-frames:lot:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "definition": { "id": "timber_roof_frame", "version": 1, "digest": "14sqhu1" },
+    "quantity": 12,
+    "parentId": "building:roof-frames:ground:0"
+  },
+  "building:thatch:ground:0": {
+    "id": "building:thatch:ground:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "position": { "x": 16, "y": 0, "z": 11, "surfaceId": "terrain" }
+  },
+  "building:thatch:lot:0": {
+    "id": "building:thatch:lot:0",
+    "change": "new",
+    "installer": "wayside-building-stock",
+    "definition": { "id": "thatch_section", "version": 1, "digest": "1l7wlmr" },
+    "quantity": 24,
+    "parentId": "building:thatch:ground:0"
+  },
   "camp-site:east-clearing:marker": {
     "id": "camp-site:east-clearing:marker",
     "change": "new",

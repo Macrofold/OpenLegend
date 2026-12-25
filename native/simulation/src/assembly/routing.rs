@@ -57,7 +57,7 @@ fn read_scope<'a>(
     .map_err(Into::into)
 }
 
-/// The target's current receipt permits use of this exact boundary revision.
+/// The target's current receipt permits use of this exact revision.
 pub(crate) fn observed_boundary<'a>(
     state: &'a SimulationState,
     actor: &str,
@@ -72,7 +72,7 @@ pub(crate) fn observed_boundary<'a>(
         .map(|(value, _)| value)
         .filter(|value| {
             matches!(value, ObservedAssembly::GroundedBoundary { revision, .. }
-            if *revision == expected_revision)
+                | ObservedAssembly::Building { revision, .. } if *revision == expected_revision)
         }))
 }
 

@@ -685,8 +685,12 @@ pub(crate) fn install_retained(
         budget,
     )?;
     for structure in structures.values() {
-        if let crate::assembly::family::FamilyRules::Boundary(rules) = &structure.rules {
-            rules.validate_damage(&items, attributes, maximum_extent)?;
+        match &structure.rules {
+            crate::assembly::family::FamilyRules::Boundary(rules) =>
+                rules.validate_damage(&items, attributes, maximum_extent)?,
+            crate::assembly::family::FamilyRules::Building(rules) =>
+                rules.validate(&items, maximum_extent)?,
+            crate::assembly::family::FamilyRules::Shelter(_) => {}
         }
     }
     std::mem::drop(exposure);

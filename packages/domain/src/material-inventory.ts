@@ -15,7 +15,7 @@ export function materialInventoryRule(
   const material = definition.assemblyMaterial;
   if (!material) return;
   const family = world.assemblyFamilies && getOwn(world.assemblyFamilies, material.familyId);
-  const rule = family?.inventory && getOwn(family.inventory, material.role);
+  const rule = family && 'inventory' in family && getOwn(family.inventory, material.role);
   if (!rule) throw new Error('This material needs its installed inventory rule.');
   return rule;
 }

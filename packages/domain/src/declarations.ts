@@ -270,7 +270,9 @@ export function admitAttributeDeclaration(
   )
     return reject('Body-backed bindings cannot be edited.');
   const materialDefinitionUsesAttribute = Object.values(original.assemblyFamilies ?? {}).some(
-    (family) => Object.values(family.inventory).some((rule) => rule.stateAttributes.includes(id)),
+    (family) =>
+      'inventory' in family &&
+      Object.values(family.inventory).some((rule) => rule.stateAttributes.includes(id)),
   );
   const users = entityValues(original.entities).filter(
     (e) =>

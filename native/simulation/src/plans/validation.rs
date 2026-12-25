@@ -38,7 +38,9 @@ pub(crate) fn valid_command(
             let (id, version, digest) = plan.family();
             plan.valid() && world.retained.structures.get(id).is_some_and(|entry| {
                 entry.pin.version == version && entry.pin.digest == digest
-                    && matches!(entry.rules, crate::assembly::family::FamilyRules::Boundary(_))
+                    && matches!((plan.as_ref(), &entry.rules),
+                        (crate::assembly::construction::BoundaryPlan::Grounded { .. }, crate::assembly::family::FamilyRules::Boundary(_))
+                        | (crate::assembly::construction::BoundaryPlan::Building { .. }, crate::assembly::family::FamilyRules::Building(_)))
             })
         }
         NativeCommand::PlaceHearth { definition, site, review_digest, .. } => {

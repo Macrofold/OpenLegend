@@ -26,6 +26,8 @@ class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
 struct FCollisionQueryParams;
+namespace OpenLegend { struct FPlannedPart; }
+class UProceduralMeshComponent;
 enum class EOpenLegendOpeningFrame : uint8 { Preparing, Ready, Unavailable };
 UCLASS()
 class AOpenLegendScene final : public AActor
@@ -112,6 +114,8 @@ public:
     FString BlockerAt(const FHitResult& Hit) const;
     // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
     void ShowConstructionPreview(const OpenLegend::FObject& Preview);
+    // Draw the unbuilt parts of a building in light. They never enter collision or picking.
+    void ShowBuildingPlan(TConstArrayView<OpenLegend::FPlannedPart> Parts);
 #if !UE_BUILD_SHIPPING
     // Development-only visual inspection hooks for in-world Mutable wardrobe/build/lighting verification.
     void SetDevMutableOverride(const TOptional<OpenLegend::FMutableWardrobeState>& Override);
@@ -411,6 +415,13 @@ private:
     TObjectPtr<ULineBatchComponent> HearingOutline;
     UPROPERTY()
     TObjectPtr<ULineBatchComponent> ConstructionPreview;
+    // Timber, wall fill and roof cover, in the order of OpenLegend::EHouseSurface.
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> BuildingSurfaces[3];
+    UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> PlanLight;
+    UPROPERTY()
+    TObjectPtr<UProceduralMeshComponent> BuildingPlan;
     void CaptureHearing(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
     void SetSoundBarrier(UPrimitiveComponent* Shape, const FString& Id, const OpenLegend::FObject& Source);
     void DrawHearingGuide();
@@ -531,6 +542,7 @@ private:
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
     void UpdateAssembly(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
+    void AddBuildingParts(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
     void ClearAssembly(FContact& Contact);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,

@@ -22,6 +22,7 @@ import sys
 import tarfile
 import tempfile
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 PROJECT = Path(__file__).resolve().parents[1]
 REPO = PROJECT.parents[1]
@@ -63,7 +64,7 @@ STUDIO_EDITOR_PLUGINS = (
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 WORLD_SHADERS = ("tools/OutdoorSurface.ush", "tools/RiverSurface.ush",
-                 "tools/HearthSurface.ush", "tools/FireVolume.ush")
+                 "tools/HearthSurface.ush", "tools/FireVolume.ush", "tools/BuildingPlan.ush")
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
@@ -293,6 +294,22 @@ def selected_static_contacts(read_source, files):
         contacts[appearance] = contacts["study:" + asset["id"]] = sources
         notices.add(catalog)
     return contacts, notices
+
+
+def fetch_building_scans(building, output):
+    """Download the pinned surfaces of buildings and admit only the recorded bytes."""
+    output.mkdir()
+    surfaces = {}
+    for name, scan in building["surfaces"].items():
+        surfaces[name] = {"tint": scan["tint"]}
+        for kind in ("Color", "Normal", "Finish"):
+            staged = output / PurePosixPath(scan[kind]["file"]).name
+            with urlopen(f"{building['source']}/{scan[kind]['file']}", timeout=90) as response, staged.open("xb") as file:
+                shutil.copyfileobj(response, file)
+            if staged.stat().st_size != scan[kind]["bytes"] or digest(staged) != scan[kind]["sha256"]:
+                raise ValueError(f"The building scan does not match the selected revision: {scan[kind]['file']}")
+            surfaces[name][kind] = str(staged)
+    return surfaces
 
 
 def prepare_current_art(work, project, editor, revision, env, log, combat_fit_plan=None,
@@ -608,6 +625,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "substrate": str(work / "substrate.png"),
         "barkScans": {name: str(scans / source) for name, source in outdoors["bark"].items()},
         "surfaceScans": {**surface_scans, "GroundBlend": str(work / "ground-blend.png")},
+        "building": fetch_building_scans(outdoors["building"], work / "building-source"),
         "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
         "models": models,
         "extraClips": extras,
@@ -641,6 +659,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         for key, paths in bindings.items()
     ):
         raise ValueError("The Unreal importer did not return one binding per released model.")
+    if imported["building"].keys() != {*outdoors["building"]["surfaces"], "Plan"} or not all(
+        re.fullmatch(r"/Game/CurrentArt/Building/[\w.-]+", path) for path in imported["building"].values()
+    ):
+        raise ValueError("The Unreal importer did not return each building material.")
     pictures = imported["illustrations"]
     if pictures.keys() != illustrations.keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/Illustration[0-9]+/[\w.-]+", path)
@@ -748,6 +770,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "TerrainMaterial": imported["terrainMaterial"],
         "RiverMaterial": imported["riverMaterial"],
         "FireVolume": imported["fireVolume"],
+        **{"Building" + name: path for name, path in imported["building"].items()},
         **outdoors["margin"],
         "PictureMask": imported["pictureMask"], "SceneReveal": imported["sceneReveal"],
         "MenuSeal": seal_texture,
@@ -854,6 +877,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         + "".join(f"https://polyhaven.com/a/{asset}\n" for asset in (
             "forrest_ground_01", "mossy_rock", "jolcham_oak_bark_01", "leafy_grass",
             "tree_small_02", "grass_medium_01", "fern_02", "boulder_01", "shrub_04", "fir_tree_01",
+            *(PurePosixPath(scan["Color"]["file"]).parts[0] for scan in outdoors["building"]["surfaces"].values()),
         )),
         encoding="utf-8",
     )
@@ -872,6 +896,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "surfaceScans": surfaces,
         "surfaceSource": "local" if outdoor_source else "development",
         "relief": relief,
+        "building": outdoors["building"],
         "woodland": woodland,
         "outdoors": {key: {"path": source, **inputs[source]} for key, source in outdoors["scenery"].items()},
         "release": release, "models": {source: inputs[source] for source in

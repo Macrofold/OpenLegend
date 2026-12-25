@@ -388,13 +388,8 @@ impl Action {
             None
         };
         if let Some(work) = self.assembly_phase.as_deref() {
-            let crate::assembly::construction::BoundaryPlan::Grounded {
-                root_id,
-                expected_revision,
-                ..
-            } = &work.plan;
-            if let (Some(root), Some(revision)) = (root_id, expected_revision)
-                && crate::assembly::observed_boundary(state, &actor.id, root, *revision)?.is_none()
+            if let (Some(root), Some(revision)) = (work.plan.root(), work.plan.expected_revision())
+                && crate::assembly::observed_boundary(state, &actor.id, root, revision)?.is_none()
             {
                 return Ok(vec![None; page.len()]);
             }

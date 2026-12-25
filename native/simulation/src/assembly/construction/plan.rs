@@ -17,6 +17,25 @@ pub enum BoundaryPlan {
         orientation: u8,
         steps: Vec<BoundaryStep>,
     },
+    /// Fit the next part of a drawn building. A new site brings its plan. An
+    /// existing one is named by contact and keeps the plan it saved.
+    #[serde(rename = "framed-building", rename_all = "camelCase")]
+    Building {
+        family_id: String,
+        #[serde(deserialize_with = "deserialize_safe_integer")]
+        family_version: u64,
+        family_digest: String,
+        #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+        root_id: Option<String>,
+        #[serde(default, deserialize_with = "crate::values::deserialize_present_safe_integer", skip_serializing_if = "Option::is_none")]
+        expected_revision: Option<u64>,
+        site: SurfacePoint,
+        #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+        plan: Option<building::DrawnPlan>,
+        /// Which step to do. Without one, the owner picks the next ready step.
+        #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+        step: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -37,9 +56,14 @@ pub enum BoundaryStep {
 
 impl HeapBytes for BoundaryPlan {
     fn heap_bytes(&self) -> Option<usize> {
-        let Self::Grounded { family_id, family_digest, root_id, site, steps, .. } = self;
+        let ([family_id, family_digest], root_id, site, work) = match self {
+            Self::Grounded { family_id, family_digest, root_id, site, steps, .. } =>
+                ([family_id, family_digest], root_id, site, steps.heap_bytes()?),
+            Self::Building { family_id, family_digest, root_id, site, plan, step, .. } =>
+                ([family_id, family_digest], root_id, site, heap_sum([plan.heap_bytes()?, step.heap_bytes()?])?),
+        };
         heap_sum([family_id.heap_bytes()?, family_digest.heap_bytes()?, root_id.heap_bytes()?,
-            site.heap_bytes()?, steps.heap_bytes()?])
+            site.heap_bytes()?, work])
     }
 }
 impl HeapBytes for BoundaryStep {
@@ -63,38 +87,54 @@ impl HeapBytes for BoundaryStep {
 
 impl BoundaryPlan {
     pub fn valid(&self) -> bool {
-        let Self::Grounded { family_id, family_version, family_digest, root_id, expected_revision, site, orientation, steps } = self;
-        let [step] = steps.as_slice() else { return false; };
+        let (Self::Grounded { family_id, family_version, family_digest, root_id, expected_revision, site, .. }
+            | Self::Building { family_id, family_version, family_digest, root_id, expected_revision, site, .. }) = self;
         if !is_safe_record_id(family_id) || !is_safe_record_id(family_digest)
             || *family_version == 0 || *family_version > crate::identity::MAX_SAFE_INTEGER
-            || *orientation > 3 || !is_safe_record_id(&site.surface_id)
+            || !is_safe_record_id(&site.surface_id)
             || ![site.x, site.y, site.z].into_iter().all(f64::is_finite)
             || root_id.is_some() != expected_revision.is_some()
             || root_id.as_deref().is_some_and(|root| !is_safe_record_id(root))
         {
             return false;
         }
-        root_id.is_some() && step.valid()
-            || matches!(step, BoundaryStep::Post { slot, .. } if slot == "[0,0]") && step.valid()
+        match self {
+            Self::Grounded { orientation, steps, .. } => {
+                let [step] = steps.as_slice() else { return false; };
+                *orientation <= 3 && step.valid()
+                    && (root_id.is_some() || matches!(step, BoundaryStep::Post { slot, .. } if slot == "[0,0]"))
+            }
+            Self::Building { plan, step, .. } => root_id.is_some() != plan.is_some()
+                && step.as_ref().is_none_or(|step| is_safe_record_id(step)),
+        }
     }
 
     pub fn root(&self) -> Option<&str> {
-        let Self::Grounded { root_id, .. } = self;
+        let (Self::Grounded { root_id, .. } | Self::Building { root_id, .. }) = self;
         root_id.as_deref()
     }
 
+    pub fn expected_revision(&self) -> Option<u64> {
+        let (Self::Grounded { expected_revision, .. } | Self::Building { expected_revision, .. }) = self;
+        *expected_revision
+    }
+
+    pub fn site(&self) -> &SurfacePoint {
+        let (Self::Grounded { site, .. } | Self::Building { site, .. }) = self;
+        site
+    }
+
     pub fn set_root(&mut self, actual: String) {
-        let Self::Grounded { root_id, .. } = self;
+        let (Self::Grounded { root_id, .. } | Self::Building { root_id, .. }) = self;
         *root_id = Some(actual);
     }
 
     pub fn is_reclaim_lowered(&self) -> bool {
-        let Self::Grounded { steps, .. } = self;
-        matches!(steps.as_slice(), [BoundaryStep::ReclaimLowered { .. }])
+        matches!(self, Self::Grounded { steps, .. } if matches!(steps.as_slice(), [BoundaryStep::ReclaimLowered { .. }]))
     }
 
     pub fn edit_item(&self) -> Option<&str> {
-        let Self::Grounded { steps, .. } = self;
+        let Self::Grounded { steps, .. } = self else { return None; };
         match steps.first()? {
             BoundaryStep::RemoveBoundaryPanel { item_id, .. }
             | BoundaryStep::RemoveBoundaryGate { item_id, .. }
@@ -106,7 +146,7 @@ impl BoundaryPlan {
     }
 
     pub fn set_edit_item(&mut self, id: String) {
-        let Self::Grounded { steps, .. } = self;
+        let Self::Grounded { steps, .. } = self else { return; };
         match steps.first_mut() {
             Some(BoundaryStep::RemoveBoundaryPanel { item_id, .. }
                 | BoundaryStep::RemoveBoundaryGate { item_id, .. }
@@ -118,7 +158,8 @@ impl BoundaryPlan {
     }
 
     pub fn family(&self) -> (&str, u64, &str) {
-        let Self::Grounded { family_id, family_version, family_digest, .. } = self;
+        let (Self::Grounded { family_id, family_version, family_digest, .. }
+            | Self::Building { family_id, family_version, family_digest, .. }) = self;
         (family_id, *family_version, family_digest)
     }
 }

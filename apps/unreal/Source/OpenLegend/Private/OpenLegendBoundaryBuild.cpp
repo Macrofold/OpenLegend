@@ -1,6 +1,7 @@
 #include "OpenLegendPlayer.h"
 #include "OpenLegendChoice.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendHouse.h"
 #include "OpenLegendScene.h"
 #include "Components/LineBatchComponent.h"
 #include "Framework/Application/SlateApplication.h"
@@ -264,6 +265,7 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
     Rows.ClearChildren();
     auto& Draft = BoundaryBuild;
     const auto Catalogue = Draft.Catalogue;
+    if (House) House->AddChoices(Rows, Catalogue);
     const auto Boundary = Object(Catalogue, TEXT("boundary"));
     const auto Weak = TWeakObjectPtr<AOpenLegendPlayer>(this);
     if (!Boundary)

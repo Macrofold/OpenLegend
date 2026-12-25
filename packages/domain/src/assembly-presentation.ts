@@ -1,3 +1,4 @@
+import { campFamily } from './assembly-types.js';
 import type { Bounds3, FinitePanel, SurfacePoint } from '@open-legend/spatial';
 import type { WorldState } from './types.js';
 import { entityGet } from './entity-collection.js';
@@ -87,7 +88,7 @@ export function assemblyPresentation(
   if (!component || component.retired || !site) return;
   const geometry = assemblyShapes(world, root);
   const physicalParts = new Set(geometry.posts.map((part) => part.id));
-  const family = world.assemblyFamilies![component.family.id]!;
+  const family = campFamily(world.assemblyFamilies, component.family.id);
   const common = {
     presentation: selectedAssemblyPresentation(world, family),
     familyId: component.family.id,

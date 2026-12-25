@@ -74,6 +74,9 @@ export function validateAssemblies(world: WorldState): void {
       validateBoundaryFamily(world, id, family);
       continue;
     }
+    // The native installer owns a drawn building's rules. See building-types.ts.
+    if (family.implementation === 'framed-building' && family.id === id && isSafeRecordId(id))
+      continue;
     if (
       family.id !== id ||
       !isSafeRecordId(id) ||

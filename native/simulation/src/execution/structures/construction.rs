@@ -1,7 +1,7 @@
 //! The physical root, installed parts and spatial cut advance in the same turn.
 use super::*;
 use crate::assembly::{BoundaryJoint, BoundaryPart, Gate, GateSection, JointKind, Panel, Section};
-use crate::assembly::construction::{BoundaryPlan, prepare::Topology};
+use crate::assembly::construction::{BoundaryPlan, prepare::{CampEdit, PreparedEdit, Topology}};
 use crate::construction_gather::ConstructionSite;
 use crate::state::{Entity, EntitySpatial, SurfacePoint};
 
@@ -18,22 +18,30 @@ impl CoreMutation<'_> {
         let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
         let preparation = crate::assembly::construction::prepare::prepare(
             state, actor_id, &work.plan, Some((action_id, work)), budget,
-        )?.ok_or(ExecutionError::Invariant)?;
-        let BoundaryPlan::Grounded { site, orientation, .. } = &work.plan;
+        )?.map_err(|_| ExecutionError::Invariant)?;
+        let site = work.plan.site();
         let _execution = budget.reserve(
             preparation._funding.bytes().checked_mul(2).ok_or(ExecutionError::Capacity)?
                 + action_id.len() * 4 + actor_id.len() * 4,
         )?;
         let family = preparation.family.clone();
         let site = site.clone();
-        let heading = crate::assembly::construction::heading(*orientation);
-        let name = preparation.rules.name.clone();
-        let description = preparation.rules.description.clone();
         let root = work.plan.root().map(str::to_owned);
-        let host_shape = preparation.parts.iter().map(|part| {
+        let CampEdit { rules, parts, topology, .. } = match preparation.edit {
+            PreparedEdit::Camp(edit) => edit,
+            PreparedEdit::Building(fitting) => {
+                let phase = building::BuildingPhase::take(fitting, family, site, root, work.materials.len());
+                return self.finish_building_step(actor_id, action_id, phase);
+            }
+        };
+        let BoundaryPlan::Grounded { orientation, .. } = &work.plan else { return Err(ExecutionError::Invariant); };
+        let heading = crate::assembly::construction::heading(*orientation);
+        let name = rules.name.clone();
+        let description = rules.description.clone();
+        let host_shape = parts.iter().map(|part| {
             (part.prior_item.to_owned(), part.role, part.slot.clone(), part.local)
         }).collect::<Vec<_>>();
-        let topology = match preparation.topology {
+        let topology = match topology {
             Topology::Post => InstalledPhase::Post,
             Topology::Panel { section, from, to, role } => InstalledPhase::Panel {
                 section, from: from.to_owned(), to: to.to_owned(), role,
@@ -73,7 +81,13 @@ impl CoreMutation<'_> {
         self.physical().release_action_holds(actor_handle, hold_count, crate::item_holds::ActionHoldKey::BoundaryInput)?;
         let root = match root {
             Some(id) => id,
-            None => self.create_boundary_root(&site, heading, &family, action_id, name, description)?,
+            None => {
+                let empty = Assembly::Boundary { family: family.clone(), request_id: action_id.into(),
+                    revision: 0, next_section: 0, parts: IndexMap::new(), joints: IndexMap::new(),
+                    sections: IndexMap::new(), gates: IndexMap::new(), lowered_ids: indexmap::IndexSet::new(),
+                    active_edit: None, retired: None };
+                self.create_assembly_root(&site, heading, name, description, empty)?
+            }
         };
         let mut installed_parts = Vec::with_capacity(host_shape.len());
         for (source, role, slot, local) in host_shape {
@@ -287,16 +301,15 @@ impl CoreMutation<'_> {
         state.entities.settle_authored_memory(handle, &mut self.journal.physical.reservation, false)
     }
 
-    fn create_boundary_root(
-        &mut self, site: &SurfacePoint, heading: f64, family: &crate::values::DefinitionPin,
-        request_id: &str, name: String, description: String,
+    pub(super) fn create_assembly_root(
+        &mut self, site: &SurfacePoint, heading: f64, name: String, description: String, assembly: Assembly,
     ) -> Result<String, ExecutionError> {
         let state = &mut self.state.physical;
         let id = state.identity.allocate_entity("assembly", |id| state.entities.get(id).is_some())?.id;
         let body = &self.state.installed.retained.item_handling_read.object_body;
         let _allocation = self.journal.budget.reserve(1024 + body.id.len() + id.len() * 3
-            + name.len() + description.len() + site.surface_id.len() + request_id.len()
-            + family.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+            + name.len() + description.len() + site.surface_id.len()
+            + assembly.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         let entity = Entity {
             id: id.clone(), name: name.into(), description: Some(description.into()), kind: "assembly".into(),
             name_form: None, indefinite_article: None,
@@ -305,9 +318,7 @@ impl CoreMutation<'_> {
                 flight: None, fall_velocity: None },
             placement: Some(Placement::World { position: site.point(), support_surface_id: Some(site.surface_id.clone()),
                 revision: 0, motion_continuity_revision: None }),
-            assembly: Some(Box::new(Assembly::Boundary { family: family.clone(), request_id: request_id.into(),
-                revision: 0, next_section: 0, parts: IndexMap::new(), joints: IndexMap::new(),
-                sections: IndexMap::new(), gates: IndexMap::new(), lowered_ids: indexmap::IndexSet::new(), active_edit: None, retired: None })),
+            assembly: Some(Box::new(assembly)),
             heat: None, hearth: None, item: None, actor: None, animal: None, remains: None, resource: None,
             replenisher: None, attributes: None, container: None, inventory_revision: None, declared_owner: None,
             retirement: None, sensory_progress: None, icon: None, status_effects: None, mechanism_fields: None,

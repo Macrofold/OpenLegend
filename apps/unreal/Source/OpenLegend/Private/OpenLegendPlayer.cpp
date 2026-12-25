@@ -8,6 +8,7 @@
 #include "OpenLegendActions.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendGlass.h"
+#include "OpenLegendHouse.h"
 #include "OpenLegendWorldHud.h"
 #include "OpenLegendMenuStyle.h"
 
@@ -301,6 +302,9 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
 {
     if (bPickingBuildSite && (Params.Event == IE_Pressed || Params.Event == IE_Repeat)
         && BuildPlacementKey(Params.Key, Params.Event == IE_Repeat)) return true;
+    if (House && House->IsDrawing() && (Params.Event == IE_Pressed || Params.Event == IE_Repeat) && CanPick()
+        && !HasWalkingModifier(FSlateApplication::Get().GetModifierKeys())
+        && House->Key(Params.Key, Params.Event == IE_Repeat)) return true;
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck && Params.Key == EKeys::F8 && Params.Event == IE_Pressed)
     {
@@ -594,10 +598,16 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
         FVector2D Cursor;
         UpdatePick(Cursor);
     }
-    CurrentMouseCursor = (bPickingBuildSite || (Attack && Attack->IsAttackMode())) && MenuPage == EOpenLegendMenuPage::Closed
-        ? EMouseCursor::Crosshairs : EMouseCursor::Default;
+    const auto OnPlan = HousePointer();
+    if (House)
+    {
+        if (!Direction.IsNearlyZero()) House->PlayerMoved();
+        House->Tick(OnPlan);
+    }
+    CurrentMouseCursor = (bPickingBuildSite || (House && House->IsDrawing()) || (Attack && Attack->IsAttackMode())) && MenuPage == EOpenLegendMenuPage::Closed
+        ? EMouseCursor::Crosshairs : OnPlan && House->HasPointer() ? EMouseCursor::Hand : EMouseCursor::Default;
     UpdateOrbit();
-    if (bPickingBuildSite) ResetWorldHover();
+    if (bPickingBuildSite || (OnPlan && House->HasPointer())) ResetWorldHover();
     else UpdateWorldHover();
     if (bAttackPointerHeld && bWorldPointer && LastWorldAimCursor) CheckHeldAimCursor(*LastWorldAimCursor);
     UpdateAttackGuide();
@@ -692,6 +702,7 @@ void AOpenLegendPlayer::ApplyView()
         Scene->Apply(View);
         if (Before != Scene->CameraGeometryRevision()) Steering.RecheckBlockingGeometry();
     }
+    if (House) House->AcceptView(View);
     UpdateStorage(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
     const auto Access = Object(View, TEXT("access"));
@@ -945,7 +956,7 @@ void AOpenLegendPlayer::Escape()
         else Attack->Cancel();
     }
     else if (OrbitCursor) EndOrbit();
-    else ShowMenu(EOpenLegendMenuPage::Game);
+    else if (!House || !House->Escape()) ShowMenu(EOpenLegendMenuPage::Game);
 }
 
 bool AOpenLegendPlayer::CanPick() const
@@ -964,6 +975,8 @@ void AOpenLegendPlayer::BeginPick()
         Attack->Begin(SampleAttackAim(EOpenLegendAimInput::Begin, false));
         return;
     }
+    if (!bPickingBuildSite && Modifier == EPrimaryClickModifier::None)
+        if (const auto Pointer = HousePointer(); Pointer && House->Press(*Pointer)) return;
     FVector2D Cursor, ScreenPosition;
     if (ReadPickCursor(Cursor, ScreenPosition))
     {
@@ -1016,6 +1029,7 @@ void AOpenLegendPlayer::CancelPick()
 void AOpenLegendPlayer::CancelPointerGesture()
 {
     CancelPick();
+    if (House) House->Release({});
     if (bAttackPointerHeld && Attack) Attack->CancelPointer();
     bAttackPointerHeld = false;
     LastHeldAimCursor.Reset();
@@ -1060,6 +1074,25 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceFittedSelect
         return FSelectionHit{Fitted->Position, MoveTemp(Fitted->Contact), {}, {}, FVector::UpVector,
             MoveTemp(Fitted->PoseReference), Fitted->At};
     return Hit;
+}
+
+TOptional<FOpenLegendGroundPointer> AOpenLegendPlayer::HousePointer() const
+{
+    FOpenLegendGroundPointer Pointer;
+    FVector2D Screen;
+    FVector Start, Ray;
+    if (!House || !House->IsOpen() || !CanPick() || (!IsPointerOverWorld() && !House->HoldsPress())
+        || !ReadPickCursor(Pointer.Cursor, Screen)
+        || !DeprojectScreenPositionToWorld(Pointer.Cursor.X, Pointer.Cursor.Y, Start, Ray)) return {};
+    Pointer.Start = ToWorld(Start);
+    Pointer.Ray = (ToWorld(Start + Ray * 100.) - Pointer.Start).GetSafeNormal();
+    if (auto Hit = TraceSelection(Pointer.Cursor))
+    {
+        Pointer.Reach = FVector::Distance(Pointer.Start, Hit->Position);
+        if (!Hit->Surface.IsEmpty()) Pointer.Ground = Hit->Position;
+        Pointer.Surface = MoveTemp(Hit->Surface);
+    }
+    return Pointer;
 }
 
 void AOpenLegendPlayer::ClearWalkMarker()
@@ -1304,6 +1337,11 @@ void AOpenLegendPlayer::EndPick()
             LastHeldAimCursor.Reset();
             Attack->Release(SampleAttackAim(EOpenLegendAimInput::PointerRelease, false));
         }
+        return;
+    }
+    if (House && House->HoldsPress())
+    {
+        House->Release(HousePointer());
         return;
     }
     FVector2D Cursor;
@@ -1771,6 +1809,7 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
             }
             else Self->ShowOutcome(Reason.IsEmpty() ? TEXT("Could not walk there.") : Reason, Order);
         })) return false;
+    if (House) House->PlayerMoved();
     if (!bOpening) EndStorage({}, false);
     // The new intent fences older steering. A physical key-up must not send
     // a cancellation after the click or start a new gesture.
@@ -1786,6 +1825,7 @@ bool AOpenLegendPlayer::StopLocomotion()
 {
     auto* SessionOwner = Session();
     if (!SessionOwner || !CanStopLocomotion()) return false;
+    if (House) House->PlayerMoved();
     const auto TargetWalk = StorageWalking() ? Storage->Walk : FOpenLegendWalkRef{};
     EndStorage({}, false);
     const uint64 Order = ++NextOutcomeOrder;
@@ -2068,6 +2108,7 @@ void AOpenLegendPlayer::FinishCommandReceipt(const TSharedPtr<FCommandReceipt>& 
     if (bResolved && Attack) Attack->AcceptCommandResult(Body, Resolved);
     else if (Attack) Attack->AbandonCommandResult(Body);
     FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(), Message);
+    if (House) House->FinishCommand(Command, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(), Message);
     if ((Type == TEXT("journal") || Type == TEXT("goal")) && ReadingPanel
         && ReadingPanel.Get() != &SNullWidget::NullWidget.Get())
         ReportOpenLegendJournalWrite(*ReadingPanel, Command, bResolved && bAccepted);

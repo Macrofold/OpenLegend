@@ -564,6 +564,12 @@ fn project_contact(
         let mut outward = assembly.clone();
         let part_ref = |id: &str| references.personal_source(&("assembly-part", &body_reference, id));
         let shapes = match &mut outward {
+            ObservedAssembly::Building { parts, .. } => {
+                for part in parts {
+                    part.id = part_ref(&part.id)?;
+                }
+                return Ok::<_, serde_json::Error>(outward);
+            }
             ObservedAssembly::GroundedBoundary { parts, shapes, .. } => {
                 for part in parts {
                     part.id = part_ref(&part.id)?;

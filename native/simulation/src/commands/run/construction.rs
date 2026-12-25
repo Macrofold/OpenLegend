@@ -23,22 +23,37 @@ impl CommandCursor {
             self.refuse(&copy().allocation);
             return Ok(false);
         }
-        let BoundaryPlan::Grounded { root_id, expected_revision, .. } = plan.as_ref();
-        if let (Some(root), Some(revision)) = (root_id, expected_revision)
-            && crate::assembly::observed_boundary(core.state, &envelope.actor_id, root, *revision)?.is_none()
+        if let (Some(root), Some(revision)) = (plan.root(), plan.expected_revision())
+            && crate::assembly::observed_boundary(core.state, &envelope.actor_id, root, revision)?.is_none()
         {
             self.refuse(&copy().unavailable);
             return Ok(false);
         }
-        let Some(boundary) = prepare::prepare(core.state, &envelope.actor_id, plan, None, &self.budget)?
-        else { self.refuse(&copy().unavailable); return Ok(false); };
+        let boundary = match prepare::prepare(core.state, &envelope.actor_id, plan, None, &self.budget)? {
+            Ok(boundary) => boundary,
+            Err(message) => {
+                let outcome = message.outcome(false);
+                self.refuse_outcome(outcome);
+                return Ok(false);
+            }
+        };
+        let mut chosen = plan.clone();
+        // Work keeps the step it started with, even if another becomes nearer.
+        if let (BoundaryPlan::Building { step, .. }, prepare::PreparedEdit::Building(fitting)) = (chosen.as_mut(), &boundary.edit) {
+            *step = Some(fitting.step.clone());
+        }
         let actor = core.state.physical.entities.get(&envelope.actor_id).ok_or(ExecutionError::MissingActor)?;
         let from = actor.supported_position().ok_or(ExecutionError::InvalidPosition)?;
         let body = actor.travel_body_profile().into_owned();
-        let BoundaryPlan::Grounded { site, .. } = plan.as_ref();
         let centre = boundary.work_points.first().ok_or(ExecutionError::Invariant)?.point;
+        // A builder may start from inside the wall they are about to raise. The
+        // work itself checks for people again, once they have stepped away.
+        let raised = match boundary.edit {
+            prepare::PreparedEdit::Camp(_) => boundary.fitted_pieces,
+            prepare::PreparedEdit::Building(_) => 0,
+        };
         let mut question = GeometryQueries::new(self.binding);
-        if plan.root().is_none() {
+        if let BoundaryPlan::Grounded { root_id: None, site, .. } = plan.as_ref() {
             let mut lookup = site.clone();
             lookup.x = centre.x;
             lookup.z = centre.z;
@@ -63,15 +78,14 @@ impl CommandCursor {
         }
         let pending = PendingBoundary {
             points,
-            work: BoundaryWork { plan: *plan.clone(), physical_life: actor.physical_life().unwrap_or_default(),
+            work: BoundaryWork { plan: *chosen, physical_life: actor.physical_life().unwrap_or_default(),
                 point: None, lowered_source: boundary.lowered_source.map(str::to_owned), materials: boundary.materials },
             seconds: boundary.seconds,
             _storage: boundary._funding,
         };
-        if !question.solid_spaces[0].pieces.is_empty()
-            && !crate::movement::clear_construction_space(
-                core, centre, &question.solid_spaces[0].pieces, &self.budget,
-            )? {
+        if raised > 0 && !crate::movement::clear_construction_space(
+            core, centre, &question.solid_spaces[0].pieces[..raised], &self.budget,
+        )? {
             self.refuse(&copy().obstructed);
             return Ok(false);
         }
@@ -141,15 +155,14 @@ impl CommandCursor {
 
     pub(super) fn prepare_boundary_view(&mut self, core: &CoreMutation<'_>) -> Result<(), ExecutionError> {
         let NativeCommand::Construction { plan, .. } = &self.command else { return Err(ExecutionError::Invariant); };
-        let BoundaryPlan::Grounded { steps, .. } = plan.as_ref();
         let (family, _, _) = plan.family();
-        let rules = core.state.installed.retained.structures.get(family)
-            .and_then(|family| match &family.rules {
-                crate::assembly::family::FamilyRules::Boundary(rules) => Some(rules),
-                _ => None,
-            }).ok_or(ExecutionError::Invariant)?;
-        let label = rules.labels.get(steps.first().ok_or(ExecutionError::Invariant)?.operation())
-            .ok_or(ExecutionError::Invariant)?;
+        let family = core.state.installed.retained.structures.get(family).ok_or(ExecutionError::Invariant)?;
+        let label = match (plan.as_ref(), &family.rules) {
+            (BoundaryPlan::Grounded { steps, .. }, crate::assembly::family::FamilyRules::Boundary(rules)) =>
+                steps.first().and_then(|step| rules.labels.get(step.operation())),
+            (BoundaryPlan::Building { .. }, crate::assembly::family::FamilyRules::Building(rules)) => Some(&rules.name),
+            _ => None,
+        }.ok_or(ExecutionError::Invariant)?;
         self.view_reservation = Some(self.budget.reserve(label.len())?);
         self.view = Some(ActivityView {
             name: JsText::from(label.as_str()), actor: None, tool: None, target: None,

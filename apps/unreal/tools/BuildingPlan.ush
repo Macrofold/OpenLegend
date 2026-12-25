@@ -1,0 +1,46 @@
+// A planned part drawn as light. Each face knows its size in centimeters, so
+// lines keep one width and stay at least a pixel wide from any distance.
+// look.x is when the part appeared, in seconds from drawnAt. look.y is 0 waiting,
+// 1 ready, 2 next, 3 refused and 4 pointed at. RGB is premultiplied.
+float2 cm = uv * size;
+float2 gap = min(cm, size - cm);
+float2 pixel = max(fwidth(cm), .02);
+float2 width = max(float2(.9, .9), pixel * .8);
+float2 border = 1 - smoothstep(width, width + pixel, gap);
+float edge = max(border.x, border.y);
+float nearest = min(gap.x, gap.y);
+float halo = exp(-nearest / 5.5);
+// A quarter-meter drafting grid, gone before it could shimmer.
+float2 cell = abs(frac(cm / 25 - .5) - .5) * 25;
+float2 ruled = 1 - smoothstep(pixel * .35, pixel * 1.2, cell);
+float grid = max(ruled.x, ruled.y) * saturate(1.2 - max(pixel.x, pixel.y) / 3) * step(30, min(size.x, size.y));
+
+float height = worldCm.z - ground;
+float age = time - drawnAt - look.x;
+// New parts are drawn upward from the ground.
+float front = age * 900 - height;
+float shown = saturate(front / 14);
+if (shown <= 0) { Coverage = 0; return 0; }
+float drawing = exp(-max(front, 0) / 26) * saturate(3 - age * 1.6);
+float sweep = height - (frac(time * .16) * 900 - 150);
+float scan = still > .5 ? 0 : exp(-abs(sweep) / 7) + .3 * exp(-abs(sweep) / 45);
+float rim = pow(1 - saturate(abs(dot(normalize(normal), normalize(towardEye)))), 3);
+// Where the plan touches the ground or another solid, light pools.
+float touch = exp(-max(sceneZ - exitZ, 0) / 9);
+
+float3 body = float3(.012, .115, .52), light = float3(.16, .62, 1.7);
+float fill = .17, power = 1;
+if (look.y > 3.5) { body = float3(.10, .36, .85); light = float3(1.1, 1.75, 2.3); fill = .40; power = 1.5; }
+else if (look.y > 2.5) { body = float3(.62, .13, .02); light = float3(2.0, .62, .10); fill = .26; }
+else if (look.y > 1.5)
+{
+    float beat = still > .5 ? .5 : .5 + .5 * sin(time * 3.2);
+    body = float3(.10, .30, .72); light = float3(1.15, 1.55, 1.95); fill = .24 + .08 * beat; power = 1.25 + .35 * beat;
+}
+else if (look.y > .5) { body = float3(.018, .17, .66); light = float3(.30, .92, 1.95); fill = .20; power = 1.1; }
+
+float veil = saturate(fill + .24 * rim + .20 * halo + .10 * grid + .18 * scan + .30 * touch) * shown;
+float stroke = saturate(edge + .85 * drawing) * shown;
+Coverage = saturate(veil + .55 * stroke);
+float3 lit = light * (stroke + .16 * halo + .13 * grid + .20 * scan + .20 * rim + .28 * touch);
+return body * veil + lit * power * shown;

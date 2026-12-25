@@ -500,6 +500,34 @@ def make_river_material(destination, grain):
     return save_compiled_material(material)
 
 
+def connect_shader(material, name, inputs, outputs):
+    """Run one .ush file as the whole material. The first output is the shader's return value."""
+    graph = unreal.MaterialEditingLibrary
+    expr = graph.create_material_expression(material, unreal.MaterialExpressionCustom)
+    types = unreal.CustomMaterialOutputType
+    expr.set_editor_property("output_type", types.CMOT_FLOAT3)
+    pins = []
+    for key in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", key)
+        pins.append(pin)
+    expr.set_editor_property("inputs", pins)
+    pins = []
+    for key in list(outputs)[1:]:
+        pin = unreal.CustomOutput()
+        pin.set_editor_property("output_name", key)
+        pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Coverage") else types.CMOT_FLOAT3)
+        pins.append(pin)
+    expr.set_editor_property("additional_outputs", pins)
+    expr.set_editor_property("code", Path(__file__).with_name(name + ".ush").read_text(encoding="utf-8"))
+    for key, value in inputs.items():
+        if not graph.connect_material_expressions(value, "", expr, key):
+            raise RuntimeError(f"Could not connect {name}.{key}")
+    for key, prop in outputs.items():
+        if not graph.connect_material_property(expr, key, getattr(unreal.MaterialProperty, "MP_" + prop)):
+            raise RuntimeError(f"Could not wire {name}.{prop}")
+
+
 def make_fire_materials(source):
     """Bake the solid fuel bed and the translucent volume separately so logs occlude flame."""
     folder = "/Game/CurrentArt/Hearth"
@@ -539,31 +567,66 @@ def make_fire_materials(source):
                           exitZ=node(unreal.MaterialExpressionPixelDepth),
                           sceneZ=node(unreal.MaterialExpressionSceneDepth))
             outputs = {"": "EMISSIVE_COLOR", "Coverage": "OPACITY"}
-        expr = node(unreal.MaterialExpressionCustom)
-        types = unreal.CustomMaterialOutputType
-        expr.set_editor_property("output_type", types.CMOT_FLOAT3)
-        pins = []
-        for key in inputs:
-            pin = unreal.CustomInput()
-            pin.set_editor_property("input_name", key)
-            pins.append(pin)
-        expr.set_editor_property("inputs", pins)
-        pins = []
-        for key in list(outputs)[1:]:
-            pin = unreal.CustomOutput()
-            pin.set_editor_property("output_name", key)
-            pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Coverage") else types.CMOT_FLOAT3)
-            pins.append(pin)
-        expr.set_editor_property("additional_outputs", pins)
-        expr.set_editor_property("code", Path(__file__).with_name(name + ".ush").read_text(encoding="utf-8"))
-        for key, value in inputs.items():
-            if not graph.connect_material_expressions(value, "", expr, key):
-                raise RuntimeError(f"Could not connect {name}.{key}")
-        for key, prop in outputs.items():
-            if not graph.connect_material_property(expr, key, getattr(unreal.MaterialProperty, "MP_" + prop)):
-                raise RuntimeError(f"Could not wire {name}.{prop}")
+        connect_shader(material, name, inputs, outputs)
         save_compiled_material(material)
     return surface, material.get_path_name()
+
+
+def make_building_materials(surfaces):
+    """Lit scans for the three surfaces a building part can have, and the light its plan is drawn with."""
+    folder = "/Game/CurrentArt/Building"
+    graph = unreal.MaterialEditingLibrary
+    made = {}
+    def new(name):
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, folder, unreal.Material, unreal.MaterialFactoryNew())
+        return material, lambda kind: graph.create_material_expression(material, kind)
+    for name, scan in surfaces.items():
+        material, node = new("Building" + name)
+        outputs = {"Color": [("RGB", None)], "Normal": [("RGB", "NORMAL")],
+                   "Finish": [("R", "AMBIENT_OCCLUSION"), ("G", "ROUGHNESS")]}
+        for kind, pins in outputs.items():
+            texture = unreal.load_asset(import_texture(scan[kind], folder))
+            sampler = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+            if kind != "Color":
+                texture.set_editor_property("srgb", False)
+                normal = kind == "Normal"
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP
+                                            if normal else unreal.TextureCompressionSettings.TC_MASKS)
+                sampler = (unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL if normal
+                           else unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+                if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(texture, False):
+                    raise RuntimeError(f"Could not save the {name} {kind} map.")
+            sample = node(unreal.MaterialExpressionTextureSample)
+            sample.set_editor_property("texture", texture)
+            sample.set_editor_property("sampler_type", sampler)
+            if kind == "Color":
+                tint = node(unreal.MaterialExpressionConstant3Vector)
+                tint.set_editor_property("constant", unreal.LinearColor(*scan["tint"], 1))
+                paint = node(unreal.MaterialExpressionMultiply)
+                if not (graph.connect_material_expressions(sample, "RGB", paint, "A")
+                        and graph.connect_material_expressions(tint, "", paint, "B")):
+                    raise RuntimeError(f"Could not tint {name}.")
+                sample, pins = paint, [("", "BASE_COLOR")]
+            for pin, prop in pins:
+                if not graph.connect_material_property(sample, pin, getattr(unreal.MaterialProperty, "MP_" + prop)):
+                    raise RuntimeError(f"Could not wire {name}.{prop}")
+        made[name] = save_compiled_material(material)
+    material, node = new("BuildingPlan")
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    inputs = {"worldCm": node(unreal.MaterialExpressionWorldPosition), "normal": node(unreal.MaterialExpressionVertexNormalWS),
+              "towardEye": node(unreal.MaterialExpressionCameraVectorWS), "time": node(unreal.MaterialExpressionTime),
+              "exitZ": node(unreal.MaterialExpressionPixelDepth), "sceneZ": node(unreal.MaterialExpressionSceneDepth)}
+    for index, name in enumerate(("uv", "size", "look"), 1):
+        inputs[name] = node(unreal.MaterialExpressionTextureCoordinate)
+        inputs[name].set_editor_property("coordinate_index", index)
+    for name, parameter in (("ground", "GroundHeight"), ("drawnAt", "DrawnAt"), ("still", "ReducedMotion")):
+        inputs[name] = node(unreal.MaterialExpressionScalarParameter)
+        inputs[name].set_editor_property("parameter_name", parameter)
+    connect_shader(material, "BuildingPlan", inputs, {"": "EMISSIVE_COLOR", "Coverage": "OPACITY"})
+    made["Plan"] = save_compiled_material(material)
+    return made
 
 
 def make_reveal_materials():
@@ -1076,7 +1139,7 @@ def run(request):
         json.dumps({**make_reveal_materials(), "readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
                     "contacts": import_static_contacts(plan["contacts"], plan["hearths"], hearth),
-                    "fireVolume": fire, "clips": clips,
+                    "fireVolume": fire, "building": make_building_materials(plan["building"]), "clips": clips,
                     **make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"]), "scenery": scenery, "models": bindings,
                     "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",

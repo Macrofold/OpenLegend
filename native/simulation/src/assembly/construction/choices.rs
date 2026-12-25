@@ -193,6 +193,8 @@ pub(crate) fn visit_build_locations(
 pub(crate) fn preview_boxes(
     state: &SimulationState, actor: &str, plan: &BoundaryPlan, budget: &ByteBudget,
 ) -> Result<Vec<(String, BoundaryRole, Bounds)>, ExecutionError> {
-    Ok(prepare::prepare(state, actor, plan, None, budget)?
-        .map_or_else(Vec::new, |prepared| prepared.visuals))
+    Ok(match prepare::prepare(state, actor, plan, None, budget)? {
+        Ok(prepare::PreparedBoundary { edit: prepare::PreparedEdit::Camp(camp), .. }) => camp.visuals,
+        _ => Vec::new(),
+    })
 }

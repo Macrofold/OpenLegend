@@ -8,6 +8,7 @@ import type {
 } from './boundary-types.js';
 import type { SpatialBlocker, SurfacePoint, WorldPoint } from '@open-legend/spatial';
 import type { DefinitionPin } from './world-modules.js';
+import type { FramedBuildingFamily } from './building-types.js';
 
 /** Authored selection for the current opening, distinct from construction grants. */
 export interface ConstructionProfile {
@@ -69,7 +70,19 @@ export const CONSTRUCTION_CAMP_MESSAGES = [
 ] as const;
 
 /** Trusted finite computation family; the installed world supplies materials and policy. */
-export type AssemblyFamily = FlexibleBayFamily | GroundedPanelFamily;
+export type AssemblyFamily = CampFamily | FramedBuildingFamily;
+/** Structures assembled in this package while preparing an opening. */
+export type CampFamily = FlexibleBayFamily | GroundedPanelFamily;
+/** The installed family of a structure assembled here. */
+export function campFamily(
+  families: Record<string, AssemblyFamily> | undefined,
+  id: string,
+): CampFamily {
+  const family = families?.[id];
+  if (!family || family.implementation === 'framed-building')
+    throw new Error('This structure needs its installed camp family.');
+  return family;
+}
 export interface FlexibleBayFamily {
   id: string;
   version: number;

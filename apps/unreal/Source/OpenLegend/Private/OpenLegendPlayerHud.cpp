@@ -1,5 +1,6 @@
 #include "OpenLegendPlayer.h"
 #include "OpenLegendGlass.h"
+#include "OpenLegendHouse.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendCharacterFrame.h"
 #include "OpenLegendCrafting.h"
@@ -483,6 +484,25 @@ void AOpenLegendPlayer::BuildHud()
     {
         if (const auto Owner = WeakAttack.Pin()) Owner->AcceptRenewal(Sent, Result);
     };
+    House = MakeShared<FOpenLegendHouse>(FOpenLegendHouseHost{
+        [Weak]() -> UOpenLegendSession* { return Weak.IsValid() ? Weak->Session() : nullptr; },
+        [Weak]() -> AOpenLegendScene* { return Weak.IsValid() ? Weak->Scene.Get() : nullptr; },
+        CanSubmit,
+        [Weak](TSharedPtr<FJsonObject> Command) { return Weak.IsValid() && Weak->SubmitCommand(MoveTemp(Command)); },
+        [Weak]
+        {
+            auto* Player = Weak.Get();
+            if (!Player) return;
+            if (const auto Command = Object(Player->StopChoice(), TEXT("command")))
+                Player->SubmitCommand(MakeShared<FJsonObject>(*Command));
+            else Player->StopLocomotion();
+        },
+        [Weak]
+        {
+            if (auto* Player = Weak.Get()) Player->ShowMenu(EMenu::Closed);
+            FSlateApplication::Get().SetAllUserFocusToGameViewport();
+        }});
+    const auto HousePanel = House->Panel();
     const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak](EOpenLegendAimInput Input)
     {
         auto* Player = Weak.Get();
@@ -904,6 +924,11 @@ void AOpenLegendPlayer::BuildHud()
     };
     const auto IsSettings = [this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings; };
     const auto AtEntry = [this] { return !bHasPresentedWorld || !Session() || !Session()->GetView(); };
+    const auto HouseShown = [this, AtEntry]
+    {
+        return !AtEntry() && MenuPage == EMenu::Closed && !bComposerOpen && !bPickingBuildSite && DeathMessage.IsEmpty()
+            && House && House->IsOpen() && (!Attack || !Attack->ShowsControls());
+    };
     const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
     const auto NoticesVisible = [this, AtEntry] {
         return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty() && MenuPage == EMenu::Closed;
@@ -1009,7 +1034,7 @@ void AOpenLegendPlayer::BuildHud()
                 })]
             + SHorizontalBox::Slot().AutoWidth()[SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Dismiss")))
                 .OnClicked_Lambda([this] { Voices.Dismiss(); return FReply::Handled(); })]];
-    const auto Occupied = [this, CharacterHud, MapCorner, QuickView, ComposerPanel, SpeechControls, AttackPanel, HotbarClearance, WorldNotices, NoticesVisible](
+    const auto Occupied = [this, CharacterHud, MapCorner, QuickView, ComposerPanel, SpeechControls, AttackPanel, HousePanel, HouseShown, HotbarClearance, WorldNotices, NoticesVisible](
         const FGeometry& Area, TArray<FSlateRect>& Blocks)
     {
         const auto Size = Area.GetLocalSize();
@@ -1033,6 +1058,7 @@ void AOpenLegendPlayer::BuildHud()
         if (ContextPopup.IsValid()) Block(ContextContent.Pin());
         if (Attack && Attack->BlocksSteering()) Block(AttackReviewPanel);
         else if (Attack && Attack->ShowsControls() && MenuPage == EMenu::Closed) Block(AttackPanel);
+        else if (HouseShown()) Block(HousePanel);
         Block(ActionNotices);
     };
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -1220,6 +1246,14 @@ void AOpenLegendPlayer::BuildHud()
                 && !bPickingBuildSite && DeathMessage.IsEmpty() && Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(12)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
                     + SScrollBox::Slot()[AttackPanel]]]]
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
+            [NarrowHotbar, HotbarClearance] { return FMargin(16, 12, NarrowHotbar() ? 16 : 64, HotbarClearance()); }))[
+            SNew(SBox).WidthOverride_Lambda([WorkspaceSize, NarrowHotbar] {
+                return FOptionalSize(FMath::Clamp(WorkspaceSize().X - (NarrowHotbar() ? 32. : 80.), 1., 340.)); })
+            .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y * .55); })
+            .Visibility_Lambda([HouseShown] { return HouseShown() ? EVisibility::Visible : EVisibility::Collapsed; })[
+                SNew(SJadePane).Padding(14)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                    + SScrollBox::Slot()[HousePanel]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(12, 24, 92, FMath::Max(108., HotbarClearance())); }))[
             SNew(SBox).WidthOverride_Lambda([WorkspaceSize] {

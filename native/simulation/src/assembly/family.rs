@@ -20,12 +20,14 @@ heap_record!(InstalledFamily { pin, rules });
 
 pub(crate) enum FamilyRules {
     Boundary(Box<BoundaryRules>),
+    Building(Box<super::building::BuildingRules>),
     Shelter(Box<ShelterRules>),
 }
 impl HeapBytes for FamilyRules {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
             Self::Boundary(rules) => rules.heap_bytes(),
+            Self::Building(rules) => rules.heap_bytes(),
             Self::Shelter(rules) => rules.heap_bytes(),
         }
     }
@@ -470,6 +472,9 @@ pub(crate) fn prepare(
                 }
                 FamilyRules::Boundary(rules)
             }
+            "framed-building" => FamilyRules::Building(
+                serde_json::from_str(source).map_err(|_| InstallError::DefinitionBody)?,
+            ),
             "four-corner-flexible-bays" => FamilyRules::Shelter(
                 serde_json::from_str(source).map_err(|_| InstallError::DefinitionBody)?,
             ),

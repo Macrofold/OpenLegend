@@ -83,6 +83,7 @@ import type {
   ConstructionPermission,
   ConstructionOperation,
 } from './assembly-types.js';
+import { campFamily } from './assembly-types.js';
 import type { ProspectiveWork } from './action-capabilities.js';
 import type { ResourceAvailability } from './resource-claims.js';
 import type { ActivityNode, ActivityArgument } from './action-experience.js';
@@ -981,7 +982,7 @@ export function reserveAssemblyPhase(
 export function assemblyGroundDestination(
   world: WorldState,
   site: SurfacePoint,
-  family: import('./assembly-types.js').AssemblyFamily,
+  family: import('./assembly-types.js').CampFamily,
 ): string {
   const id = nextEntityId(world, 'pile');
   entitySet(world.entities, id, {
@@ -1558,7 +1559,7 @@ export function lowerUnsupportedAssemblyParts(
       delete current.activeEdit;
     }
     const site = assemblySite(root!)!,
-      family = world.assemblyFamilies![component.family.id]!;
+      family = campFamily(world.assemblyFamilies, component.family.id);
     recordSemanticChange(world, { kind: 'spatial', entityId: root!.id, before: site, after: site });
     emit(
       world,

@@ -8,6 +8,7 @@
 #include "OpenLegendTrade.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
+#include "OpenLegendHouse.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendSettings.h"
 #include "Algo/AllOf.h"
@@ -535,6 +536,11 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     if (bPickingBuildSite)
     {
         CancelBuildPlacement();
+        return;
+    }
+    if (House && House->IsDrawing())
+    {
+        House->Escape();
         return;
     }
     if (!Session() || !Steering.CanControl() || !Hud || !Scene) return;

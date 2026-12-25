@@ -283,85 +283,119 @@
           "position": { "x": 15, "z": 58 }
         }
       ],
-      "repairStock": {
-        "id": "watchpost-repair-stock",
-        "name": "Watchpost repair stock",
-        "description": "A patch of ground set aside for watchpost repairs.",
-        "position": { "x": 103, "z": 29 },
-        "ownerRole": "kest",
-        "lots": [
-          {
-            "id": "repair:cloak",
-            "definitionId": "travel_cloak",
-            "quantity": 1,
-            "positions": [{ "x": 100, "z": 33 }]
-          },
-          {
-            "id": "repair:cloth",
-            "definitionId": "weather_cloth",
-            "quantity": 1,
-            "positions": [{ "x": 102, "z": 33 }]
-          },
-          {
-            "id": "repair:posts",
-            "definitionId": "canopy_post",
-            "quantity": 6,
-            "positions": [
-              { "x": 100, "z": 35 },
-              { "x": 102, "z": 35 },
-              { "x": 104, "z": 35 },
-              { "x": 106, "z": 35 },
-              { "x": 108, "z": 35 },
-              { "x": 110, "z": 35 }
-            ]
-          },
-          {
-            "id": "repair:tall-posts",
-            "definitionId": "canopy_tall_post",
-            "quantity": 2,
-            "positions": [
-              { "x": 108, "z": 33 },
-              { "x": 110, "z": 33 }
-            ]
-          },
-          {
-            "id": "repair:cord",
-            "definitionId": "cord",
-            "quantity": 11,
-            "positions": [{ "x": 104, "z": 33 }]
-          },
-          {
-            "id": "repair:stone-tool",
-            "definitionId": "stone_tool",
-            "quantity": 1,
-            "positions": [{ "x": 100, "z": 37 }]
-          },
-          {
-            "id": "repair:knife",
-            "definitionId": "knife",
-            "quantity": 1,
-            "positions": [{ "x": 102, "z": 37 }]
-          },
-          {
-            "id": "repair:fiber",
-            "definitionId": "prepared_fiber",
-            "quantity": 4,
-            "positions": [{ "x": 104, "z": 37 }]
-          },
-          {
-            "id": "repair:wood",
-            "definitionId": "wood",
-            "quantity": 2,
-            "positions": [{ "x": 106, "z": 37 }]
-          },
-          {
-            "id": "repair:stone",
-            "definitionId": "stone",
-            "quantity": 6,
-            "positions": [{ "x": 108, "z": 37 }]
-          }
-        ]
-      },
+      "groundStocks": [
+        {
+          "id": "watchpost-repair-stock",
+          "name": "Watchpost repair stock",
+          "description": "A patch of ground set aside for watchpost repairs.",
+          "position": { "x": 103, "z": 29 },
+          "ownerRole": "kest",
+          "lots": [
+            {
+              "id": "repair:cloak",
+              "definitionId": "travel_cloak",
+              "quantity": 1,
+              "positions": [{ "x": 100, "z": 33 }]
+            },
+            {
+              "id": "repair:cloth",
+              "definitionId": "weather_cloth",
+              "quantity": 1,
+              "positions": [{ "x": 102, "z": 33 }]
+            },
+            {
+              "id": "repair:posts",
+              "definitionId": "canopy_post",
+              "quantity": 6,
+              "positions": [
+                { "x": 100, "z": 35 },
+                { "x": 102, "z": 35 },
+                { "x": 104, "z": 35 },
+                { "x": 106, "z": 35 },
+                { "x": 108, "z": 35 },
+                { "x": 110, "z": 35 }
+              ]
+            },
+            {
+              "id": "repair:tall-posts",
+              "definitionId": "canopy_tall_post",
+              "quantity": 2,
+              "positions": [
+                { "x": 108, "z": 33 },
+                { "x": 110, "z": 33 }
+              ]
+            },
+            {
+              "id": "repair:cord",
+              "definitionId": "cord",
+              "quantity": 11,
+              "positions": [{ "x": 104, "z": 33 }]
+            },
+            {
+              "id": "repair:stone-tool",
+              "definitionId": "stone_tool",
+              "quantity": 1,
+              "positions": [{ "x": 100, "z": 37 }]
+            },
+            {
+              "id": "repair:knife",
+              "definitionId": "knife",
+              "quantity": 1,
+              "positions": [{ "x": 102, "z": 37 }]
+            },
+            {
+              "id": "repair:fiber",
+              "definitionId": "prepared_fiber",
+              "quantity": 4,
+              "positions": [{ "x": 104, "z": 37 }]
+            },
+            {
+              "id": "repair:wood",
+              "definitionId": "wood",
+              "quantity": 2,
+              "positions": [{ "x": 106, "z": 37 }]
+            },
+            {
+              "id": "repair:stone",
+              "definitionId": "stone",
+              "quantity": 6,
+              "positions": [{ "x": 108, "z": 37 }]
+            }
+          ]
+        },
+        {
+          "id": "wayside-building-stock",
+          "name": "Building supplies",
+          "description": "Timber, wall panels and thatch left beside the wayside for anyone who wants to build.",
+          "position": { "x": 15, "z": 11 },
+          "lots": [
+            {
+              "id": "building:timber",
+              "definitionId": "framing_timber",
+              "quantity": 72,
+              "positions": [{ "x": 14, "z": 9 }]
+            },
+            {
+              "id": "building:panels",
+              "definitionId": "wattle_wall_panel",
+              "quantity": 54,
+              "positions": [{ "x": 16, "z": 9 }]
+            },
+            {
+              "id": "building:roof-frames",
+              "definitionId": "timber_roof_frame",
+              "quantity": 12,
+              "positions": [{ "x": 14, "z": 11 }]
+            },
+            {
+              "id": "building:thatch",
+              "definitionId": "thatch_section",
+              "quantity": 24,
+              "positions": [{ "x": 16, "z": 11 }]
+            }
+          ]
+        }
+      ],
       "introduction": "You arrive beside the wayside hearth carrying a knife, a bow and six arrows. Inspect nearby food and materials. Gathering, making and meals use finite supplies. You can stop unfinished work, speak to anyone who can hear, or act while another person is busy. Other residents choose their own lives. If you die, Continue places you at a reachable resting hearth. Your lost belongings stay where you left them."
     },
     "gathering": { "bareHandQuantity": 1 },
@@ -945,6 +979,54 @@
         "packingLoad": 2,
         "properties": ["rigid", "shaft"],
         "assemblyMaterial": { "familyId": "base:light-camp-boundary", "role": "rail" }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "framing_timber",
+        "version": 1,
+        "name": "Framing timber",
+        "description": "A squared oak timber for the posts and beams of a building.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "shaft"]
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "wattle_wall_panel",
+        "version": 1,
+        "name": "Wattle wall panel",
+        "description": "Woven hazel daubed with clay. It fills one section of a wall, and can be cut for a door or window.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "fiber"]
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "timber_roof_frame",
+        "version": 1,
+        "name": "Timber roof frame",
+        "description": "A pegged pair of rafters with a tie beam. It stands across the walls and carries the roof.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "shaft"]
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "thatch_section",
+        "version": 1,
+        "name": "Thatch section",
+        "description": "Bundled straw tied to battens. It covers one section of a roof and keeps the rain out.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["fiber"]
       }
     }
   ],
@@ -1612,6 +1694,114 @@
         "schema": { "kind": "number", "min": 0, "max": 6, "initial": 6, "unit": "points" }
       }
     ]
+  },
+  "building": {
+    "family": {
+      "id": "base:timber-house",
+      "version": 1,
+      "implementation": "framed-building",
+      "name": "Timber house",
+      "description": "Timber posts and beams, wattle-and-daub walls and a thatched roof.",
+      "sizes": {
+        "bay": { "target": 1.5, "minimum": 0.6, "maximum": 2 },
+        "height": { "usual": 2.4, "minimum": 1, "maximum": 3.5 },
+        "span": 5,
+        "longestWall": 12,
+        "post": 0.18,
+        "beam": 0.2,
+        "panel": 0.12,
+        "door": { "width": 1, "minimum": 0.9, "height": 2.1 },
+        "window": { "width": 0.7, "bottom": 0.95, "top": 1.75 },
+        "roof": { "slope": 1, "overhang": 0.3, "thickness": 0.2, "transmission": 0 }
+      },
+      "roles": {
+        "post": "framing_timber",
+        "beam": "framing_timber",
+        "wall": "wattle_wall_panel",
+        "door-wall": "wattle_wall_panel",
+        "window-wall": "wattle_wall_panel",
+        "gable": "wattle_wall_panel",
+        "roof-frame": "timber_roof_frame",
+        "roof-section": "thatch_section"
+      },
+      "surfaces": { "timber": "timber", "wall": "timber", "roof": "panel" },
+      "seconds": { "bay": 300, "frame": 300, "roof": 240 },
+      "labels": {
+        "bay": "Raise a wall section",
+        "frame": "Raise a roof frame",
+        "roof": "Lay a thatch section"
+      },
+      "work": { "clearance": 0.12, "height": 1.1, "view": 30 },
+      "limits": { "parts": 240, "walls": 24, "roofs": 4 },
+      "missing": {
+        "post": { "code": "building-materials", "message": "You need more framing timber." },
+        "beam": { "code": "building-materials", "message": "You need more framing timber." },
+        "wall": { "code": "building-materials", "message": "You need more wattle wall panels." },
+        "door-wall": {
+          "code": "building-materials",
+          "message": "You need more wattle wall panels."
+        },
+        "window-wall": {
+          "code": "building-materials",
+          "message": "You need more wattle wall panels."
+        },
+        "gable": { "code": "building-materials", "message": "You need more wattle wall panels." },
+        "roof-frame": {
+          "code": "building-materials",
+          "message": "You need more timber roof frames."
+        },
+        "roof-section": {
+          "code": "building-materials",
+          "message": "You need more thatch sections."
+        }
+      },
+      "messages": {
+        "nothing-drawn": { "code": "building-plan", "message": "Draw at least one wall." },
+        "too-large": {
+          "code": "building-plan",
+          "message": "This building is too large. Make it smaller."
+        },
+        "wall-height": { "code": "building-plan", "message": "Walls can be 1 to 3.5 meters high." },
+        "wall-slanted": {
+          "code": "building-plan",
+          "message": "Walls must run straight along the grid."
+        },
+        "wall-too-short": { "code": "building-plan", "message": "This wall is too short." },
+        "wall-too-long": {
+          "code": "building-plan",
+          "message": "A wall can be up to 12 meters long."
+        },
+        "walls-cross": {
+          "code": "building-plan",
+          "message": "These walls cross. Join them at a corner."
+        },
+        "opening-does-not-fit": {
+          "code": "building-plan",
+          "message": "This wall section is too small for that opening."
+        },
+        "room-too-wide": {
+          "code": "building-plan",
+          "message": "Timber can cross up to 5 meters. Make one side shorter."
+        },
+        "roof-needs-walls": {
+          "code": "building-plan",
+          "message": "A roof needs walls under its edges."
+        },
+        "roofs-overlap": { "code": "building-plan", "message": "These roofs overlap." },
+        "no-way-out": {
+          "code": "building-plan",
+          "message": "This would leave no way out of here."
+        },
+        "changed": {
+          "code": "building-changed",
+          "message": "The building or your materials changed. Try again."
+        },
+        "busy": { "code": "building-busy", "message": "Someone else is working on this." },
+        "finished": { "code": "building-finished", "message": "This building is finished." },
+        "needs-support": { "code": "building-order", "message": "Build what holds this up first." },
+        "too-far": { "code": "building-distance", "message": "That's too far away. Move closer." }
+      }
+    }
   },
   "opportunities": {
     "actors": [

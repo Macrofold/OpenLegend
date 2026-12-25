@@ -50,20 +50,34 @@ pub(crate) enum Topology<'a> {
     Lowered { item: &'a str, pile: &'a str, destination: Option<&'a str> },
 }
 
+/// One prepared step of work on any structure. The timed-work owner reads
+/// everything here except `edit`, which only the final commit understands.
 pub(crate) struct PreparedBoundary<'a> {
     pub family: &'a DefinitionPin,
-    pub rules: &'a BoundaryRules,
-    pub parts: Vec<PartInstall<'a>>,
-    pub topology: Topology<'a>,
+    pub edit: PreparedEdit<'a>,
     pub work_points: Vec<PlacementStance>,
     pub supports: Vec<StandingQuery>,
     pub solid: SolidSpace,
-    pub visuals: Vec<(String, BoundaryRole, Bounds)>,
+    /// The first pieces of `solid` go up in this step, so nobody may be inside
+    /// them. Any others only need to be free of solid things.
+    pub fitted_pieces: usize,
     pub materials: Vec<MaterialUse>,
     pub lowered_source: Option<&'a str>,
     pub seconds: f64,
     pub label: &'a str,
     pub _funding: ByteReservation,
+}
+
+pub(crate) enum PreparedEdit<'a> {
+    Camp(CampEdit<'a>),
+    Building(building::prepare::Fitting<'a>),
+}
+
+pub(crate) struct CampEdit<'a> {
+    pub rules: &'a BoundaryRules,
+    pub parts: Vec<PartInstall<'a>>,
+    pub topology: Topology<'a>,
+    pub visuals: Vec<(String, BoundaryRole, Bounds)>,
 }
 
 /// Read exact installed integrity without evaluating a role or damage label
@@ -76,7 +90,7 @@ pub(crate) fn intact(entity: &Entity, role: BoundaryRole, family: &BoundaryRules
         .is_some_and(|entry| matches!(entry.value, AttributeValue::Number(value) if value > 0.))
 }
 
-fn stock<'a>(state: &'a SimulationState, actor: &str, id: &str) -> Option<&'a Entity> {
+pub(in crate::assembly) fn stock<'a>(state: &'a SimulationState, actor: &str, id: &str) -> Option<&'a Entity> {
     state.physical.entities.get(id).filter(|entity| {
         entity.retirement.is_none() && entity.container.is_none()
             && entity.item.as_ref().is_some_and(|lot| lot.assembly_claim.is_none())
@@ -149,9 +163,22 @@ pub(crate) fn prepare<'a>(
     plan: &'a BoundaryPlan,
     admitted: Option<(&str, &BoundaryWork)>,
     budget: &ByteBudget,
+) -> Result<Result<PreparedBoundary<'a>, &'a crate::worlds::InstalledActionMessage>, ExecutionError> {
+    match plan {
+        BoundaryPlan::Grounded { .. } => Ok(prepare_camp(state, actor, plan, admitted, budget)?.ok_or(&copy().unavailable)),
+        BoundaryPlan::Building { .. } => building::prepare::prepare(state, actor, plan, admitted, budget),
+    }
+}
+
+fn prepare_camp<'a>(
+    state: &'a SimulationState,
+    actor: &str,
+    plan: &'a BoundaryPlan,
+    admitted: Option<(&str, &BoundaryWork)>,
+    budget: &ByteBudget,
 ) -> Result<Option<PreparedBoundary<'a>>, ExecutionError> {
     let BoundaryPlan::Grounded { family_id, family_version, family_digest, root_id, expected_revision,
-        site, orientation, steps } = plan;
+        site, orientation, steps } = plan else { return Err(ExecutionError::Invariant); };
     let Some(person) = state.physical.entities.get(actor) else { return Ok(None); };
     let Some(installed) = state.installed.retained.structures.get(family_id)
         .filter(|value| value.pin.version == *family_version && value.pin.digest == *family_digest)
@@ -490,8 +517,9 @@ pub(crate) fn prepare<'a>(
         .ok_or(ExecutionError::Invariant)?;
     let label = rules.labels.get(step.operation()).ok_or(ExecutionError::Invariant)?;
     let solid = SolidSpace { pieces: shapes, moving: ignore, support: work_site.surface_id };
-    Ok(Some(PreparedBoundary { family: &installed.pin, rules, parts: actual_parts, topology,
-        work_points, supports, solid, visuals, materials, lowered_source, seconds, label, _funding: funding }))
+    let edit = PreparedEdit::Camp(CampEdit { rules, parts: actual_parts, topology, visuals });
+    Ok(Some(PreparedBoundary { family: &installed.pin, edit, work_points, supports,
+        fitted_pieces: solid.pieces.len(), solid, materials, lowered_source, seconds, label, _funding: funding }))
 }
 
 pub(super) fn integrity_key(role: BoundaryRole) -> Option<&'static str> {

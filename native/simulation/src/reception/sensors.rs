@@ -352,6 +352,14 @@ impl SightBatch {
                 matches!(root, crate::assembly::Assembly::Boundary { .. }).then(|| scene.root(id))
             })
         };
+        // A building is one large body, seen by the box around it. Sampling each
+        // of its parts would cost hundreds of rays for the same yes or no.
+        let building_extent = |id: &str| {
+            let root = physical.entities.get(id)?.assembly.as_deref()?;
+            matches!(root, crate::assembly::Assembly::Building { .. })
+                .then(|| physical.structures.as_ref()?.extent(id))
+                .flatten()
+        };
         // A boundary's pivot may be outside the cone while its near end is in sight.
         // Admit at most the nearest point and six face centres per actual solid piece.
         let point_count = usize::from(point.is_some());
@@ -364,7 +372,8 @@ impl SightBatch {
             targets
                 .iter()
                 .try_fold(point_count, |n, id| match boundary_shapes(id) {
-                    None => n.checked_add(3),
+                    // Three points on a body, or seven on a building's box.
+                    None => n.checked_add(7),
                     Some(solids) => solids.iter().try_fold(n, |n, solid| {
                         n.checked_add(7usize.checked_mul(solid.boxes.as_ref().map_or(1, Vec::len))?)
                     }),
@@ -435,6 +444,19 @@ impl SightBatch {
                                 first,
                                 count: queries.sight.len() - first,
                             },
+                        });
+                        continue;
+                    }
+                    if let Some(extent) = building_extent(target_id) {
+                        let first = queries.sight.len();
+                        for sample in extent_samples(&extent, eye) {
+                            if in_view(from, observer.spatial.heading, vision, sample) {
+                                queries.sight.push(SightRay { from: eye, to: sample });
+                            }
+                        }
+                        checks.push(SightCheck {
+                            target_id: (*target_id).to_owned(),
+                            decision: SightDecision::Rays { first, count: queries.sight.len() - first },
                         });
                         continue;
                     }

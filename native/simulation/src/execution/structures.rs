@@ -1,6 +1,7 @@
 //! Change the actual gate, attached material and question geometry together.
 //! A rejected candidate restores all three before it becomes visible again.
 use super::*;
+mod building;
 mod construction;
 mod impact;
 pub(crate) use impact::ImpactCompletion;
@@ -55,6 +56,10 @@ impl PhysicalMutation<'_> {
         let Some(Assembly::Boundary {
             active_edit: before,
             ..
+        }
+        | Assembly::Building {
+            active_edit: before,
+            ..
         }) = self
             .state
             .entities
@@ -97,7 +102,7 @@ fn active_edit(
         .resolve_mut(handle)
         .and_then(|entity| entity.assembly.as_deref_mut())
     {
-        Some(Assembly::Boundary { active_edit, .. }) => Ok(active_edit),
+        Some(Assembly::Boundary { active_edit, .. } | Assembly::Building { active_edit, .. }) => Ok(active_edit),
         _ => Err(ExecutionError::Invariant),
     }
 }

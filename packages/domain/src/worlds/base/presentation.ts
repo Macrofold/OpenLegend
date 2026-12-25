@@ -4,7 +4,7 @@ import { BASE_GUARD_TEXT } from './shield-defense.js';
 import { BASE_RANGED_TEXT } from './ranged-counterplay.js';
 import type { ItemInstance, WorldState } from '../../types.js';
 import { prepareManufactureChoices } from '../../manufacture.js';
-import type { AssemblyFamily } from '../../assembly-types.js';
+import type { CampFamily } from '../../assembly-types.js';
 import type { ItemArt } from '../../presentation-art.js';
 import type { MapArtDefinition } from '../../cartography.js';
 
@@ -158,7 +158,7 @@ export function bindBaseItemArt(world: WorldState, definitionId: string, art: It
 
 /** Bundled appearance only; the construction mechanism does not require a
  * transparent covering, and render opacity changes no physical perception. */
-export function baseAssemblyPresentation(family: AssemblyFamily) {
+export function baseAssemblyPresentation(family: CampFamily) {
   return {
     postColor: family.presentation.postColor,
     coverColor: family.presentation.coverColor,

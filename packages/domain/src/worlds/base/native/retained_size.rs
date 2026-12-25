@@ -184,9 +184,21 @@ impl HeapBytes for BoundaryRole {
         }
     }
 }
+heap_record!(BuildingPart { id, role, frame });
 impl HeapBytes for ObservedAssembly {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
+            Self::Building {
+                family_id,
+                revision,
+                site,
+                parts,
+            } => heap_sum([
+                family_id.heap_bytes()?,
+                revision.heap_bytes()?,
+                site.heap_bytes()?,
+                parts.heap_bytes()?,
+            ]),
             Self::FlexibleBays {
                 presentation,
                 family_id,

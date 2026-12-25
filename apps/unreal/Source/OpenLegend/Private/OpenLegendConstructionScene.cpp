@@ -1,5 +1,6 @@
 #include "OpenLegendScene.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendHouseMesh.h"
 
 #include "Components/LineBatchComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -45,6 +46,7 @@ void AOpenLegendScene::UpdateAssembly(FContact& Contact, const FString& Id, cons
 {
     ClearAssembly(Contact);
     if (!Assembly) return;
+    if (String(Assembly, TEXT("implementation")) == TEXT("framed-building")) return AddBuildingParts(Contact, Id, Assembly);
     const auto Presentation = Object(Assembly, TEXT("presentation"));
     const FString PostColor = String(Presentation, TEXT("postColor"));
     const FString CoverColor = String(Presentation, TEXT("coverColor"));
@@ -82,6 +84,98 @@ void AOpenLegendScene::UpdateAssembly(FContact& Contact, const FString& Id, cons
         Contact.AssemblyPieces.Add(Mesh);
     }
     if (!Contact.AssemblyPieces.IsEmpty()) ++GeometryRevision;
+}
+
+void AOpenLegendScene::AddBuildingParts(FContact& Contact, const FString& Id, const FObject& Assembly)
+{
+    // Two merged pictures, one below the eaves and one above, keep a finished
+    // house to six draws. Movement still needs one convex shape per component.
+    FHouseMesh Shown[2][HouseSurfaces];
+    TArray<FHouseBlock> Blocks;
+    for (const auto& Value : Array(Assembly, TEXT("parts")))
+    {
+        const auto Row = Record(Value);
+        const auto Part = ReadHousePart(Object(Row, TEXT("frame")), String(Row, TEXT("id")), String(Row, TEXT("role")));
+        if (!Part) continue;
+        const bool bRoof = Part->Role == EHouseRole::RoofSection;
+        Blocks.Reset();
+        HouseBlocks(*Part, false, Blocks);
+        for (const auto& Block : Blocks) AddFittedBlock(Block, Shown[bRoof][int32(Block.Surface)]);
+        Blocks.Reset();
+        HouseHulls(*Part, Blocks);
+        for (const auto& Block : Blocks)
+        {
+            const TConstArrayView<FVector> Bottom(Block.Corner, 4), Top(Block.Corner + 4, 4);
+            // Thatch stops a body but not the sight of an overhead view.
+            UPrimitiveComponent* Solid = bRoof ? Prism(Top, Bottom, true, false, nullptr, false)
+                : Box(ToScene((Bottom[0] + Top[2]) / 2.), ToScene(Top[2] - Bottom[0]).GetAbs(), true, true, nullptr, false);
+            if (!Solid) continue;
+            Solid->SetVisibility(false);
+            PickableContacts.Add(Solid, Id);
+            Contact.AssemblyPieces.Add(Solid);
+        }
+    }
+    static const FColor Plain[HouseSurfaces] = {FColor(111, 81, 49), FColor(176, 150, 112), FColor(135, 121, 72)};
+    for (const auto& Layer : Shown)
+    {
+        UProceduralMeshComponent* Mesh = nullptr;
+        for (int32 Surface = 0; Surface < HouseSurfaces; ++Surface)
+        {
+            if (Layer[Surface].Indices.IsEmpty()) continue;
+            if (!Mesh)
+            {
+                Mesh = NewObject<UProceduralMeshComponent>(this);
+                Mesh->SetupAttachment(GetRootComponent());
+                Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            }
+            Layer[Surface].Upload(*Mesh, Surface);
+            UMaterialInterface* Material = BuildingSurfaces[Surface];
+            if (!Material && TerrainMaterial) Material = SolidMaterial(Plain[Surface]);
+            if (Material) Mesh->SetMaterial(Surface, Material);
+        }
+        if (!Mesh) continue;
+        Mesh->RegisterComponent();
+        Contact.AssemblyPieces.Add(Mesh);
+    }
+    if (!Contact.AssemblyPieces.IsEmpty()) ++GeometryRevision;
+}
+
+void AOpenLegendScene::ShowBuildingPlan(TConstArrayView<FPlannedPart> Parts)
+{
+    if (Parts.IsEmpty())
+    {
+        if (BuildingPlan) BuildingPlan->ClearAllMeshSections();
+        return;
+    }
+    if (!BuildingPlan)
+    {
+        BuildingPlan = NewObject<UProceduralMeshComponent>(this);
+        BuildingPlan->SetupAttachment(GetRootComponent());
+        BuildingPlan->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        BuildingPlan->SetCastShadow(false);
+        BuildingPlan->RegisterComponent();
+    }
+    const double Now = GetWorld()->GetTimeSeconds();
+    double Ground = TNumericLimits<double>::Max();
+    FHouseMesh Light;
+    TArray<FHouseBlock> Blocks;
+    for (const auto& Planned : Parts)
+    {
+        Ground = FMath::Min(Ground, Planned.Part.At.Y);
+        Blocks.Reset();
+        HouseBlocks(Planned.Part, true, Blocks);
+        const double Age = FMath::Clamp(Planned.Born - Now, -8., 8.);
+        for (const auto& Block : Blocks) AddPlanBlock(Block, Age, Planned.Look, Light);
+    }
+    Light.Upload(*BuildingPlan, 0);
+    if (PlanLight)
+    {
+        PlanLight->SetScalarParameterValue(TEXT("DrawnAt"), Now);
+        PlanLight->SetScalarParameterValue(TEXT("GroundHeight"), Ground * 100.);
+        PlanLight->SetScalarParameterValue(TEXT("ReducedMotion"), bSceneryStill ? 1.f : 0.f);
+        BuildingPlan->SetMaterial(0, PlanLight);
+    }
+    else if (TerrainMaterial) BuildingPlan->SetMaterial(0, SolidMaterial(FColor(90, 160, 235)));
 }
 
 void AOpenLegendScene::ShowConstructionPreview(const FObject& Preview)

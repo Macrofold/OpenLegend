@@ -9,12 +9,16 @@ use crate::values::is_safe_record_id;
 impl Assembly {
     pub(crate) fn family(&self) -> &DefinitionPin {
         match self {
-            Self::Shelter { family, .. } | Self::Boundary { family, .. } => family,
+            Self::Shelter { family, .. }
+            | Self::Boundary { family, .. }
+            | Self::Building { family, .. } => family,
         }
     }
     pub(crate) fn retirement(&self) -> Option<&Retirement> {
         match self {
-            Self::Shelter { retired, .. } | Self::Boundary { retired, .. } => retired.as_ref(),
+            Self::Shelter { retired, .. }
+            | Self::Boundary { retired, .. }
+            | Self::Building { retired, .. } => retired.as_ref(),
         }
     }
     pub(crate) fn slot(&self, item: &str) -> Option<&str> {
@@ -24,6 +28,10 @@ impl Assembly {
                 .filter(|part| part.item_id == item)
                 .map(|part| part.slot.as_str()),
             Self::Boundary { parts, .. } => parts
+                .get(item)
+                .filter(|part| part.item_id == item)
+                .map(|part| part.slot.as_str()),
+            Self::Building { parts, .. } => parts
                 .get(item)
                 .filter(|part| part.item_id == item)
                 .map(|part| part.slot.as_str()),
@@ -81,7 +89,8 @@ impl Assembly {
         if self.slot(&entity.id).is_none()
             && (!matches!(&entity.placement,Some(Placement::Contained{parent_entity_id,..})
             if entities.get(parent_entity_id).is_some_and(|parent|parent.kind == pile))
-                || matches!(self, Self::Boundary { lowered_ids, .. } if !lowered_ids.contains(&entity.id)))
+                || matches!(self, Self::Boundary { lowered_ids, .. } if !lowered_ids.contains(&entity.id))
+                || matches!(self, Self::Building { .. }))
         {
             return Err(bad());
         }
@@ -116,6 +125,7 @@ impl Assembly {
                         .flatten()
                         .any(|out| out.definition == lot.definition_pin)
             }
+            family::FamilyRules::Building(rules) => rules.uses(&lot.definition_pin),
             family::FamilyRules::Shelter(_) => definition
                 .assembly_material
                 .as_ref()
@@ -161,6 +171,12 @@ impl Assembly {
                 active_edit,
                 parts.is_empty() && joints.is_empty() && sections.is_empty() && gates.is_empty() && lowered_ids.is_empty(),
             ),
+            Self::Building {
+                request_id,
+                active_edit,
+                parts,
+                ..
+            } => (request_id, active_edit, parts.is_empty()),
         };
         if family.pin != *self.family()
             || !is_safe_record_id(request_id)
@@ -323,6 +339,13 @@ impl Assembly {
                     return Err(invalid);
                 }
                 self.validate_boundary(entities, &entity.id, rules)?
+            }
+            (Self::Building { plan, parts, .. }, family::FamilyRules::Building(rules)) => {
+                if !building::valid_parts(plan, parts, rules, |id| {
+                    self.installed_part(entities, &entity.id, id).map(|(_, local)| local)
+                }) {
+                    return Err(invalid);
+                }
             }
             _ => return Err(InstallError::DefinitionPin),
         }

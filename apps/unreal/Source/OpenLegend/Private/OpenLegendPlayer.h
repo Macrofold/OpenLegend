@@ -13,6 +13,8 @@
 class IMenu;
 class ACameraActor;
 class AOpenLegendScene;
+class FOpenLegendHouse;
+struct FOpenLegendGroundPointer;
 class SBox;
 class SButton;
 class SScrollBox;
@@ -212,6 +214,7 @@ private:
     FOpenLegendSteering::FReleaseRenewed AttackRenewed;
     bool bAttackPointerHeld = false, bAttackReviewFocused = false;
     TWeakPtr<SWidget> AttackReviewPreviousFocus;
+    TSharedPtr<FOpenLegendHouse> House;
     FDelegateHandle ViewListener, SpeechListener, StatusListener, ActivationListener;
 
     ECamera ViewAngle = ECamera::Follow;
@@ -452,6 +455,7 @@ private:
     void ResetPreparedPointCursor();
     void CheckHeldAimCursor(const FVector2D& Cursor);
     void UpdateAttackGuide();
+    TOptional<FOpenLegendGroundPointer> HousePointer() const;
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
     void OpenContextForHit(const FSelectionHit& Hit, bool bSelf, const FVector2D& Cursor,

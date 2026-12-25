@@ -8,6 +8,7 @@ import {
   installBaseCampSuggestions,
   validateBaseOpeningPlacements,
   resolveOpeningPeople,
+  groundStockIds,
 } from './opening-content.js';
 import { installBaseSupplyOpportunities } from './supply-config.js';
 import { installBaseEcology, baseEcologyReservations } from './ecology.js';
@@ -24,6 +25,7 @@ import { baseSpatial } from './spatial-definitions.js';
 import { BASE_TERRAIN } from './spatial-definitions.js';
 import { BASE_CANOPY, CANOPY_ATTRIBUTES, BASE_CANOPY_SCENE } from './canopies.js';
 import { BASE_BOUNDARY_CONFIGURATION, installBaseBoundary } from './camp-boundaries.js';
+import { installBaseBuilding } from './buildings.js';
 import { BASE_SOCIAL_POLICY } from './social.js';
 import { baseConstructionProfile } from './canopy-scene.js';
 import { assignGivenName, BASE_KNOWLEDGE_POLICY } from './knowledge.js';
@@ -419,6 +421,7 @@ export function createFreshBaseWorld(
       presentation: structuredClone(prepared.workRequests),
     };
   const installedBoundary = installBaseBoundary(world, boundary);
+  if (prepared) installBaseBuilding(world, prepared.building);
   world.constructionProfile = baseConstructionProfile(
     prepared
       ? starterGroundAt(
@@ -613,13 +616,7 @@ function buildBaseWorld(
     ...(prepared?.opening.content.hearths.map((row) => row.id) ?? []),
     ...(prepared
       ? [
-          prepared.opening.content.repairStock.id,
-          ...prepared.opening.content.repairStock.lots.flatMap((row) =>
-            row.positions.flatMap((_, index) => [
-              `${row.id}:ground:${index}`,
-              `${row.id}:lot:${index}`,
-            ]),
-          ),
+          ...groundStockIds(prepared.opening.content),
         ]
       : []),
   ])

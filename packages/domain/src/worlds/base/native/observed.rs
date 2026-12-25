@@ -103,6 +103,16 @@ pub struct BoundaryPart {
     pub role: BoundaryRole,
 }
 
+/// One fitted part of a drawn building, with its place in the world. The frame
+/// is its whole shape, so no separate boxes are sent.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuildingPart {
+    pub id: String,
+    pub role: crate::assembly::building::BuildingRole,
+    pub frame: crate::assembly::building::PartFrame,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BoundaryRole {
@@ -162,11 +172,27 @@ pub enum ObservedAssembly {
         material_revision: String,
         parts: Vec<BoundaryPart>,
     },
+    #[serde(rename = "framed-building")]
+    Building {
+        family_id: String,
+        #[serde(deserialize_with = "deserialize_safe_integer")]
+        revision: u64,
+        site: SurfacePoint,
+        parts: Vec<BuildingPart>,
+    },
 }
 
 impl ObservedAssembly {
     pub fn validate(&self) -> bool {
         let (family, heading, site, presentation, shapes) = match self {
+            Self::Building { family_id, site, parts, .. } => {
+                let mut ids = BTreeSet::new();
+                return !family_id.is_empty()
+                    && finite_point(&site.point())
+                    && parts.iter().all(|part| {
+                        !part.id.is_empty() && ids.insert(part.id.as_str()) && part.frame.valid()
+                    });
+            }
             Self::FlexibleBays {
                 family_id,
                 heading,
@@ -208,6 +234,7 @@ impl ObservedAssembly {
                     }
                 }
             }
+            Self::Building { .. } => return false,
         }
         for shape in shapes {
             let role_allowed = match self {
@@ -218,6 +245,7 @@ impl ObservedAssembly {
                 Self::GroundedBoundary { .. } => {
                     !matches!(shape.role, AssemblyRole::Cover | AssemblyRole::Hearth)
                 }
+                Self::Building { .. } => false,
             };
             if !ids.contains(shape.id.as_str())
                 || !role_allowed

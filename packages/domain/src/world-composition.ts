@@ -35,7 +35,7 @@ import {
   BASE_PLAYER_VIEW_RULES,
   type BasePlayerWorkContext,
 } from './worlds/base/presentation.js';
-import type { AssemblyFamily } from './assembly-types.js';
+import type { CampFamily } from './assembly-types.js';
 import { baseContextActions } from './worlds/base/context-actions.js';
 import {
   craftStartedText as baseCraftStartedText,
@@ -796,7 +796,7 @@ export function selectedAnimalActivity(world: WorldState, entity: Entity) {
   return baseAnimalActivity(entity);
 }
 
-export function selectedAssemblyPresentation(world: WorldState, family: AssemblyFamily) {
+export function selectedAssemblyPresentation(world: WorldState, family: CampFamily) {
   selectedCreationProfileForWorld(world);
   return baseAssemblyPresentation(family);
 }

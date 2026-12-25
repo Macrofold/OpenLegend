@@ -15,6 +15,7 @@ import type {
 import { isConstructionCampDraft } from '../../construction-scene.js';
 import { CONSTRUCTION_OPERATIONS } from '../../construction-permissions.js';
 import type { BaseBoundaryConfiguration } from './camp-boundaries.js';
+import type { BaseBuildingConfiguration } from './buildings.js';
 import { validateCraftCatalogue, type CraftCataloguePolicy } from '../../craft-catalogue.js';
 import { validateMealPolicy } from '../../body-policy.js';
 import { hasRecordFields, isSafeRecordId } from '../../records.js';
@@ -101,6 +102,7 @@ export interface PreparedBaseMaterialWorld {
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
   boundary: BaseBoundaryConfiguration;
+  building: BaseBuildingConfiguration;
   campDraft?: ConstructionCampDraft<string>;
   workBatches: WorkBatchPolicy;
   workRequests: import('../../work-batches.js').WorkRequestPresentation;
@@ -136,18 +138,22 @@ export function compileBaseConstructionConfiguration(value: unknown): {
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
   boundary: BaseBoundaryConfiguration;
+  building: BaseBuildingConfiguration;
   campDraft?: ConstructionCampDraft<string>;
   structuralItems: PreparedBaseMaterialWorld['items'];
 } {
   if (
     !hasRecordFields(
       value,
-      ['hearths', 'coverProfiles', 'defaultCover', 'boundary'],
+      ['hearths', 'coverProfiles', 'defaultCover', 'boundary', 'building'],
       ['dailyRain', 'contentsExposureProfiles', 'materialContributions', 'campDraft'],
     ) ||
     !Array.isArray(value.hearths) ||
     !hasRecordFields(value.boundary, ['family', 'attributes', 'materials']) ||
-    !Array.isArray(value.boundary.attributes)
+    !Array.isArray(value.boundary.attributes) ||
+    !hasRecordFields(value.building, ['family', 'materials']) ||
+    !Array.isArray(value.boundary.materials) ||
+    !Array.isArray(value.building.materials)
   )
     throw new Error('Invalid authored construction configuration.');
   const campDraft = value.campDraft;
@@ -227,8 +233,9 @@ export function compileBaseConstructionConfiguration(value: unknown): {
       family: value.boundary.family,
       attributes: value.boundary.attributes,
     }) as BaseBoundaryConfiguration,
+    building: structuredClone({ family: value.building.family }) as BaseBuildingConfiguration,
     structuralItems: compileBaseMaterialConfiguration(
-      { items: value.boundary.materials, sources: [] },
+      { items: [...value.boundary.materials, ...value.building.materials], sources: [] },
       value.coverProfiles,
     ).items,
   };

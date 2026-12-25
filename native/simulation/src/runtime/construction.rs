@@ -70,6 +70,9 @@ pub(super) fn boundary_label<'a>(
 pub struct RuntimeBoundaryCatalogue<'a> {
     ok: bool,
     revision: u64,
+    /// Absent in a world whose people do not draw buildings.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    building: Option<BuildingChoices<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     suggested: Option<SurfacePoint>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -193,6 +196,31 @@ pub struct RuntimeBoundaryShape {
 pub struct RuntimeBoundaryPreview {
     pub shapes: Vec<RuntimeBoundaryShape>,
     _custody: ByteReservation,
+}
+
+/// What a client needs to draw a plan at real sizes. The server still decides
+/// whether the plan can be built.
+#[derive(Serialize)]
+struct BuildingChoices<'a> {
+    definition: &'a DefinitionPin,
+    name: &'a str,
+    description: &'a str,
+    sizes: &'a crate::assembly::building::Sizes,
+    view: f64,
+}
+
+/// A world that draws buildings installs one family of them.
+fn building_choices(installed: &RetainedDefinitions) -> Option<BuildingChoices<'_>> {
+    installed.structures.values().find_map(|family| match &family.rules {
+        FamilyRules::Building(rules) => Some(BuildingChoices {
+            definition: &family.pin,
+            name: &rules.name,
+            description: &rules.description,
+            sizes: &rules.sizes,
+            view: rules.work.view,
+        }),
+        _ => None,
+    })
 }
 
 fn material_rows<'a>(
@@ -329,6 +357,7 @@ impl NativeWorldSession {
             return publish(RuntimeBoundaryCatalogue {
                 ok: true,
                 revision,
+                building: building_choices(installed),
                 suggested: None,
                 boundary: None,
             });
@@ -434,6 +463,7 @@ impl NativeWorldSession {
         .collect::<Result<Vec<_>, _>>()?;
         publish(RuntimeBoundaryCatalogue {
             ok: true,
+            building: building_choices(installed),
             revision,
             suggested,
             boundary: Some(BoundaryChoices {
@@ -463,6 +493,25 @@ impl NativeWorldSession {
                 materials,
             }),
         })
+    }
+
+    /// The parts, materials and problems of a drawn plan, for its author. The
+    /// result is encoded while the accepted world it describes is still held.
+    pub fn with_building_view<T>(
+        &self,
+        account: &str,
+        actor: &str,
+        plan: &BoundaryPlan,
+        publish: impl FnOnce(&crate::assembly::building::prepare::BuildingView<'_>) -> Result<T, RuntimeError>,
+    ) -> Result<Option<T>, RuntimeError> {
+        let simulation = self.session.accepted().map_err(failure)?;
+        simulation
+            .require_player_owner(account, actor)
+            .map_err(failure)?;
+        crate::assembly::building::prepare::view(&simulation.state, actor, plan, &self.budget)
+            .map_err(failure)?
+            .map(|view| publish(&view))
+            .transpose()
     }
 
     pub fn with_boundary_preview_shapes<T>(

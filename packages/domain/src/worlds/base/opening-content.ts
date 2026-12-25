@@ -34,14 +34,15 @@ export interface BaseOpeningContent {
     position: Point;
     placeId: string;
   }>;
-  repairStock: {
+  /** Supplies lying in the open. Without an owner, anyone may take them. */
+  groundStocks: Array<{
     id: string;
     name: string;
     description: string;
     position: Point;
-    ownerRole: PersonRole;
+    ownerRole?: PersonRole;
     lots: Array<{ id: string; definitionId: string; quantity: number; positions: Point[] }>;
-  };
+  }>;
   introduction: string;
 }
 /** Closed authored composition data. These rows select existing initializers,
@@ -72,7 +73,7 @@ export function compileBaseOpeningContent(
       'watchpostOffset',
       'wildlife',
       'hearths',
-      'repairStock',
+      'groundStocks',
       'introduction',
     ]) ||
     typeof value.clockOffsetHours !== 'number' ||
@@ -87,7 +88,8 @@ export function compileBaseOpeningContent(
       (n) => typeof n === 'number' && Number.isFinite(n),
     ) ||
     !Array.isArray(value.wildlife) ||
-    !Array.isArray(value.hearths)
+    !Array.isArray(value.hearths) ||
+    !Array.isArray(value.groundStocks)
   )
     fail();
   const content = value as unknown as BaseOpeningContent;
@@ -135,30 +137,31 @@ export function compileBaseOpeningContent(
       fail();
     id(hearth.id);
   }
-  const stock = content.repairStock;
-  if (
-    !hasRecordFields(stock, ['id', 'name', 'description', 'position', 'ownerRole', 'lots']) ||
-    !text(stock.name) ||
-    !text(stock.description) ||
-    !point(stock.position) ||
-    !OPENING_PERSON_ROLES.includes(stock.ownerRole) ||
-    !Array.isArray(stock.lots)
-  )
-    fail();
-  id(stock.id);
-  for (const lot of stock.lots) {
+  for (const stock of content.groundStocks) {
     if (
-      !hasRecordFields(lot, ['id', 'definitionId', 'quantity', 'positions']) ||
-      !isSafeRecordId(lot.definitionId) ||
-      !Number.isSafeInteger(lot.quantity) ||
-      lot.quantity < 1 ||
-      !Array.isArray(lot.positions) ||
-      !lot.positions.length ||
-      !lot.positions.every(point) ||
-      (lot.positions.length !== 1 && lot.positions.length !== lot.quantity)
+      !hasRecordFields(stock, ['id', 'name', 'description', 'position', 'lots'], ['ownerRole']) ||
+      !text(stock.name) ||
+      !text(stock.description) ||
+      !point(stock.position) ||
+      (stock.ownerRole !== undefined && !OPENING_PERSON_ROLES.includes(stock.ownerRole)) ||
+      !Array.isArray(stock.lots)
     )
       fail();
-    id(lot.id);
+    id(stock.id);
+    for (const lot of stock.lots) {
+      if (
+        !hasRecordFields(lot, ['id', 'definitionId', 'quantity', 'positions']) ||
+        !isSafeRecordId(lot.definitionId) ||
+        !Number.isSafeInteger(lot.quantity) ||
+        lot.quantity < 1 ||
+        !Array.isArray(lot.positions) ||
+        !lot.positions.length ||
+        !lot.positions.every(point) ||
+        (lot.positions.length !== 1 && lot.positions.length !== lot.quantity)
+      )
+        fail();
+      id(lot.id);
+    }
   }
   return structuredClone(content);
 }
@@ -190,9 +193,20 @@ export function openingContentReservations(
   return [
     ...content.wildlife.map((row) => row.position),
     ...content.hearths.map((row) => row.position),
-    content.repairStock.position,
-    ...content.repairStock.lots.flatMap((row) => row.positions),
+    ...content.groundStocks.flatMap((stock) => [
+      stock.position,
+      ...stock.lots.flatMap((row) => row.positions),
+    ]),
   ].map((p) => ({ minX: p.x - 1.5, maxX: p.x + 1.5, minZ: p.z - 1.5, maxZ: p.z + 1.5 }));
+}
+/** Every record a stock creates, apart from the stock's own marker. */
+function stockRecordIds(stock: BaseOpeningContent['groundStocks'][number]): string[] {
+  return stock.lots.flatMap((row) =>
+    row.positions.flatMap((_, index) => [`${row.id}:ground:${index}`, `${row.id}:lot:${index}`]),
+  );
+}
+export function groundStockIds(content: BaseOpeningContent): string[] {
+  return content.groundStocks.flatMap((stock) => [stock.id, ...stockRecordIds(stock)]);
 }
 /** Creation-only conditions and possessions. Restoration never calls this. */
 export function installBaseOpeningContent(
@@ -236,10 +250,16 @@ export function installBaseOpeningContent(
       exposure: { kind: 'arrive-and-see', radius: 4, importance: 8 },
     };
   }
-  const stock = content.repairStock,
-    ground = (p: Point) => starterGroundAt(world.map.spatial!, p.x, p.z),
+  for (const stock of content.groundStocks) installGroundStock(world, stock, people);
+}
+function installGroundStock(
+  world: WorldState,
+  stock: BaseOpeningContent['groundStocks'][number],
+  people: Record<PersonRole, string>,
+): void {
+  const ground = (p: Point) => starterGroundAt(world.map.spatial!, p.x, p.z),
     centre = ground(stock.position);
-  if (entityGet(world.entities, stock.id)) throw new Error('Repair stock identity collision.');
+  if (entityGet(world.entities, stock.id)) throw new Error('Ground stock identity collision.');
   entitySet(world.entities, stock.id, {
     id: stock.id,
     name: stock.name,
@@ -250,13 +270,13 @@ export function installBaseOpeningContent(
   });
   for (const row of stock.lots) {
     const definition = world.itemDefinitions[row.definitionId];
-    if (!definition) throw new Error('Repair stock requires its installed material.');
+    if (!definition) throw new Error('Ground stock requires its installed material.');
     for (const [index, position] of row.positions.entries()) {
       const pileId = `${row.id}:ground:${index}`,
         lotId = `${row.id}:lot:${index}`,
         point = ground(position);
       if (entityGet(world.entities, pileId) || entityGet(world.entities, lotId))
-        throw new Error('Repair material identity collision.');
+        throw new Error('Ground stock material identity collision.');
       entitySet(world.entities, pileId, {
         id: pileId,
         name: stock.name,
@@ -272,7 +292,8 @@ export function installBaseOpeningContent(
         row.positions.length === 1 ? row.quantity : 1,
         lotId,
       );
-      declareObjectOwner(world, lotId, 0, people[stock.ownerRole], 'public', stock.id);
+      if (stock.ownerRole)
+        declareObjectOwner(world, lotId, 0, people[stock.ownerRole], 'public', stock.id);
     }
   }
 }
@@ -299,16 +320,12 @@ export function baseOpeningContentManifest(
       'watchpost-cache',
     ]),
     newIds = new Set([
-      content.repairStock.id,
       ...content.hearths.filter((row) => row.id !== 'campfire').map((row) => row.id),
     ]),
     sourceRows = new Map(sources.map((source) => [source.id, source])),
-    repairIds = new Set(
-      content.repairStock.lots.flatMap((row) =>
-        row.positions.flatMap((_, index) => [
-          `${row.id}:ground:${index}`,
-          `${row.id}:lot:${index}`,
-        ]),
+    stocked = new Map(
+      content.groundStocks.flatMap((stock) =>
+        [stock.id, ...stockRecordIds(stock)].map((id) => [id, stock.id] as const),
       ),
     );
   return Object.fromEntries(
@@ -319,7 +336,7 @@ export function baseOpeningContentManifest(
           : entity.resource
             ? world.itemDefinitions[entity.resource.definitionId]
             : undefined;
-      const repair = repairIds.has(entity.id) || entity.id === content.repairStock.id,
+      const stock = stocked.get(entity.id),
         newPlace = world.constructionProfile?.suggestionPlaceIds?.some(
           (id) => world.places[id]?.landmarkId === entity.id,
         ),
@@ -327,7 +344,7 @@ export function baseOpeningContentManifest(
       const row: BaseOpeningManifestEntry = {
         id: entity.id,
         change:
-          repair ||
+          stock ||
           newIds.has(entity.id) ||
           newPlace ||
           pasture ||
@@ -338,8 +355,8 @@ export function baseOpeningContentManifest(
               : sourceRows.has(entity.id)
                 ? 'replaced-quantity'
                 : 'retained',
-        installer: repair
-          ? 'watchpost-repair-stock'
+        installer: stock
+          ? stock
           : sourceRows.has(entity.id)
             ? 'first-playable-resources'
             : pasture

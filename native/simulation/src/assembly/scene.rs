@@ -74,6 +74,18 @@ impl StructureScene {
     pub(crate) fn root(&self, id: &str) -> &[SpatialBlocker] {
         self.roots.get(id).map_or(&[], |r| r.blockers.as_slice())
     }
+    /// One box around every piece of an assembly.
+    pub(crate) fn extent(&self, id: &str) -> Option<Bounds> {
+        self.root(id).iter().map(|shape| shape.bounds.clone()).reduce(|mut all, next| {
+            all.min.x = all.min.x.min(next.min.x);
+            all.min.y = all.min.y.min(next.min.y);
+            all.min.z = all.min.z.min(next.min.z);
+            all.max.x = all.max.x.max(next.max.x);
+            all.max.y = all.max.y.max(next.max.y);
+            all.max.z = all.max.z.max(next.max.z);
+            all
+        })
+    }
     pub(crate) fn covers(&self) -> impl Iterator<Item = &Cover> {
         self.roots.values().flat_map(|root| root.covers.iter())
     }
@@ -291,6 +303,13 @@ impl RootShapes {
                     .max()
                     .unwrap_or(0)
             }
+            FamilyRules::Building(b) => {
+                [&b.surfaces.timber, &b.surfaces.wall, &b.surfaces.roof]
+                    .into_iter()
+                    .map(String::len)
+                    .max()
+                    .unwrap_or(0)
+            }
             FamilyRules::Shelter(s) => s.materials.post.len().max(s.materials.cover.len()),
         };
         // At most one shape per physical part and four boxes per shape (the aperture).
@@ -307,6 +326,12 @@ impl RootShapes {
                     .keys()
                     .try_fold(0usize, |n, id| n.checked_add(id.len())),
             ),
+            Assembly::Building { parts, .. } => (
+                parts.len(),
+                parts
+                    .keys()
+                    .try_fold(0usize, |n, id| n.checked_add(id.len())),
+            ),
         };
         if count == 0 {
             return Ok(None);
@@ -315,6 +340,10 @@ impl RootShapes {
             Assembly::Shelter { parts, .. } => parts
                 .values()
                 .filter(|part| part.role == super::ShelterRole::Cover)
+                .count(),
+            Assembly::Building { parts, .. } => parts
+                .values()
+                .filter(|part| part.role == super::building::BuildingRole::RoofSection)
                 .count(),
             Assembly::Boundary { .. } => 0,
         };

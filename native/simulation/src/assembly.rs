@@ -1,6 +1,7 @@
 //! Installed structures and the claims tying individual materials to them.
 //! Placement owns each attachment's position. The structure records its use.
 mod boundary;
+pub mod building;
 pub mod construction;
 pub(crate) mod build;
 pub(crate) mod family;
@@ -103,6 +104,27 @@ pub enum Assembly {
         )]
         retired: Option<Retirement>,
     },
+    #[serde(rename = "framed-building")]
+    Building {
+        family: DefinitionPin,
+        request_id: String,
+        #[serde(deserialize_with = "deserialize_safe_integer")]
+        revision: u64,
+        plan: building::DrawnPlan,
+        parts: IndexMap<String, building::BuildingPart>,
+        #[serde(
+            default,
+            deserialize_with = "deserialize_present_option",
+            skip_serializing_if = "Option::is_none"
+        )]
+        active_edit: Option<Edit>,
+        #[serde(
+            default,
+            deserialize_with = "deserialize_present_option",
+            skip_serializing_if = "Option::is_none"
+        )]
+        retired: Option<Retirement>,
+    },
 }
 
 impl HeapBytes for Assembly {
@@ -145,6 +167,22 @@ impl HeapBytes for Assembly {
                 sections.heap_bytes()?,
                 gates.heap_bytes()?,
                 lowered_ids.heap_bytes()?,
+                active_edit.heap_bytes()?,
+                retired.heap_bytes()?,
+            ]),
+            Self::Building {
+                family,
+                request_id,
+                plan,
+                parts,
+                active_edit,
+                retired,
+                ..
+            } => heap_sum([
+                family.heap_bytes()?,
+                request_id.heap_bytes()?,
+                plan.heap_bytes()?,
+                parts.heap_bytes()?,
                 active_edit.heap_bytes()?,
                 retired.heap_bytes()?,
             ]),
