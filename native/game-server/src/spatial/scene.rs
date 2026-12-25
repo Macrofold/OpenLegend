@@ -14,7 +14,7 @@ pub(super) use openlegend_simulation::geometry::PanelPlane as Plane;
 // Rounding at a shared vertex in the supported world coordinate range.
 pub(super) const SEAM_ROUNDING: f64 = 1e-12;
 
-fn axis_plane(x: f64, y: f64, z: f64, bound: f64) -> Plane {
+pub(super) fn axis_plane(x: f64, y: f64, z: f64, bound: f64) -> Plane {
     Plane {
         normal: Point { x, y, z },
         bound,

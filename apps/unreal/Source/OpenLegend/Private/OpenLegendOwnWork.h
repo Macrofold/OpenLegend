@@ -18,11 +18,16 @@ public:
     enum class EState { Working, Finished, Blocked, Ended };
 
     FOwnWork(const FObject& View, FString InEvent)
-        : Event(MoveTemp(InEvent)), Earlier(Action(View)), LastFinished(Newest(View, *Event)),
-          LastBlocked(Newest(View, StoppedEvent)), SeenAt(FPlatformTime::Seconds()) {}
+        : Event(MoveTemp(InEvent)), Earlier(Action(View)), SeenAt(FPlatformTime::Seconds())
+    {
+        Remember(View);
+    }
 
     // The request was accepted.
     void Begin() { SeenAt = FPlatformTime::Seconds(); }
+
+    // Nothing else has begun, so the next one can be asked for.
+    static bool IsFree(const FObject& View) { return Action(View).IsEmpty(); }
 
     EState Read(const FObject& View)
     {
@@ -31,15 +36,22 @@ public:
         if (!Bool(Object(View, TEXT("player")), TEXT("alive"))
             || !Bool(Object(View, TEXT("access")), TEXT("controlling"))) return EState::Ended;
         const FString Now = Action(View);
-        if (!Now.IsEmpty() && !SameWireText(Now, Earlier))
+        const bool bOther = !Now.IsEmpty() && !SameWireText(Now, Earlier);
+        if (bOther && Own.IsEmpty())
         {
-            if (Own.IsEmpty()) Own = Now;
-            if (!SameWireText(Now, Own)) return EState::Ended;
+            Own = Now;
+            // Whatever ended before this one began was the earlier work.
+            Remember(View);
+        }
+        if (bOther && SameWireText(Now, Own))
+        {
             SeenAt = FPlatformTime::Seconds();
             return EState::Working;
         }
-        if (!SameWireText(Newest(View, *Event), LastFinished)) return EState::Finished;
-        if ((!Own.IsEmpty() || Earlier.IsEmpty()) && !SameWireText(Newest(View, StoppedEvent), LastBlocked)) return EState::Blocked;
+        // It can be finished even if something else has begun since.
+        if (Newest(View, *Event).IsAfter(LastFinished)) return EState::Finished;
+        if (bOther) return EState::Ended;
+        if ((!Own.IsEmpty() || Earlier.IsEmpty()) && Newest(View, StoppedEvent).IsAfter(LastBlocked)) return EState::Blocked;
         // The event can trail the end of the work by a moment, and a slow answer can hold up
         // its start for longer.
         const double Patience = Own.IsEmpty() ? 10 : 2;
@@ -49,29 +61,43 @@ public:
 private:
     static constexpr const TCHAR* StoppedEvent = TEXT("action-stopped");
 
+    struct FSeen
+    {
+        FString Id;
+        double Time = -1;
+
+        // The view keeps only the latest events, so the one remembered here can be gone.
+        bool IsAfter(const FSeen& Last) const { return !Id.IsEmpty() && Time >= Last.Time && !SameWireText(Id, Last.Id); }
+    };
+
+    void Remember(const FObject& View)
+    {
+        LastFinished = Newest(View, *Event);
+        LastBlocked = Newest(View, StoppedEvent);
+    }
+
     static FString Action(const FObject& View)
     {
         return String(Object(Object(View, TEXT("player")), TEXT("action")), TEXT("id"));
     }
 
-    static FString Newest(const FObject& View, const TCHAR* Type)
+    static FSeen Newest(const FObject& View, const TCHAR* Type)
     {
         const FString Self = String(Object(View, TEXT("player")), TEXT("id"));
-        FString Id;
-        double Latest = -1;
+        FSeen Latest;
         for (const auto& Entry : Array(View, TEXT("events")))
         {
             const auto Row = Record(Entry);
             const double At = NumberOr(Row, TEXT("time"), -1);
-            if (At <= Latest || !SameWireText(String(Row, TEXT("type")), Type)
+            if (At <= Latest.Time || !SameWireText(String(Row, TEXT("type")), Type)
                 || !SameWireText(String(Row, TEXT("actorId")), Self)) continue;
-            Latest = At;
-            Id = String(Row, TEXT("id"));
+            Latest = {String(Row, TEXT("id")), At};
         }
-        return Id;
+        return Latest;
     }
 
-    FString Event, Earlier, Own, LastFinished, LastBlocked;
+    FString Event, Earlier, Own;
+    FSeen LastFinished, LastBlocked;
     double SeenAt;
 };
 }

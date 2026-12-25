@@ -193,24 +193,18 @@ bool AOpenLegendPlayer::CheckWallSection(FObject& Result)
     return !bMore;
 }
 
-// The player pressed the button for the first section.
-void AOpenLegendPlayer::ExpectWallWork()
-{
-    if (BuildDraft && BuildDraft->Wall) BuildDraft->Wall->Work.Emplace(Session()->GetView(), WallFinishedEvent);
-}
-
-// The first section was accepted.
-void AOpenLegendPlayer::BeginWallWork()
+// The player pressed the button, which asks for the first section. From here on the line
+// no longer needs the review: closing it leaves the character to their work.
+void AOpenLegendPlayer::BeginWallWork(const FObject& Command)
 {
     const auto& Draft = *BuildDraft;
-    if (!Draft.Wall->Work) return;
     FWallWork Next;
     Next.Definition = Draft.Definition;
+    Next.Asked = Command;
     Next.Left = Draft.Wall->Sections;
     Next.Total = Next.Left.Num();
     Next.Left.RemoveAt(0);
-    Next.Current = Draft.Wall->Work;
-    Next.Current->Begin();
+    Next.Current.Emplace(Session()->GetView(), WallFinishedEvent);
     WallWork = MoveTemp(Next);
 }
 
@@ -230,12 +224,12 @@ void AOpenLegendPlayer::AskForWallSection()
     Command->SetObjectField(TEXT("hearthPlan"), Plan);
     Work.Current.Emplace(Session()->GetView(), WallFinishedEvent);
     Work.Asked = Command;
-    if (!SubmitCommand(Command) && WallWork) EndWallWork(TEXT("You stopped."));
+    if (!SubmitCommand(Command) && WallWork) EndWallWork(TEXT("Could not ask for the next section. Mark the rest again."));
 }
 
-bool AOpenLegendPlayer::AnswerWallSection(const FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message)
+void AOpenLegendPlayer::AnswerWallSection(const FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message)
 {
-    if (!WallWork || !WallWork->Asked || WallWork->Asked != Command) return false;
+    if (!WallWork || !WallWork->Asked || WallWork->Asked != Command) return;
     auto& Work = *WallWork;
     Work.Asked.Reset();
     if (Accepted.Get(false))
@@ -249,7 +243,6 @@ bool AOpenLegendPlayer::AnswerWallSection(const FObject& Command, TOptional<bool
         AskForWallSection();
     }
     else EndWallWork(Accepted ? Message : TEXT("The game could not confirm the next section."));
-    return true;
 }
 
 void AOpenLegendPlayer::UpdateWallWork(const FObject& View)
@@ -262,6 +255,7 @@ void AOpenLegendPlayer::UpdateWallWork(const FObject& View)
     case FOwnWork::EState::Finished:
         if (!CanSubmitCommand()) return;
         ++WallWork->Done;
+        if (!FOwnWork::IsFree(View) || Steering.HasLocalMovementInput()) return EndWallWork(TEXT("You stopped."));
         return AskForWallSection();
     // Someone or something got in the way after the character set off. If it was anything
     // else, the server refuses the next section too and says why.
@@ -277,9 +271,9 @@ void AOpenLegendPlayer::EndWallWork(const FString& Why)
     const auto Work = MoveTemp(*WallWork);
     WallWork.Reset();
     if (Work.Done == Work.Total) return SayOfWall(TEXT("The wall is finished."));
-    if (Work.Done == 0) return SayOfWall(Why.IsEmpty() ? FString(TEXT("Something is in the way there.")) : Why);
+    if (Work.Done == 0) return SayOfWall(Why.IsEmpty() ? FString(TEXT("The wall can't stand there.")) : Why);
     SayOfWall(FString::Printf(TEXT("You laid %d of %s. %s"), Work.Done, *Sections(Work.Total),
-        Why.IsEmpty() ? TEXT("Something is in the way of the rest.") : *Why));
+        Why.IsEmpty() ? TEXT("The rest can't stand where you marked it.") : *Why));
 }
 
 // Someone marking the next line still needs to read where to click.

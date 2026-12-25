@@ -38,6 +38,7 @@
 #include "Misc/Guid.h"
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendCrafting.h"
 #include "OpenLegendScene.h"
 #include "OpenLegendNotes.h"
 #include "OpenLegendPlaces.h"
@@ -1981,6 +1982,16 @@ bool AOpenLegendPlayer::SendCommandReceipt(TSharedPtr<FJsonObject> Command, cons
         ShowOutcome(TEXT("Could not send the request. Try again."));
         return false;
     }
+    // Sorting a bag, trading and planning leave the current work alone. Any other order ends
+    // a row of jobs, or its next job would replace what the player just asked for.
+    if (!bInventory && Kind != TEXT("goal") && Kind != TEXT("journal") && Kind != TEXT("handover")
+        && Kind != TEXT("inspect-inventory"))
+    {
+        const auto Sent = Object(Pending->Body, TEXT("command"));
+        if (WallWork && WallWork->Asked != Sent) EndWallWork(TEXT("You stopped."));
+        if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
+            ReportOpenLegendCraftingOrder(*CraftingPanel, Sent);
+    }
     Pending->OutcomeOrder = ++NextOutcomeOrder;
     if (bInventory) InventoryWrite = Pending;
     CommandReceipts.Add(MoveTemp(Pending));
@@ -2135,6 +2146,8 @@ void AOpenLegendPlayer::FinishCommandReceipt(const TSharedPtr<FCommandReceipt>& 
     }
     if (bResolved && Attack) Attack->AcceptCommandResult(Body, Resolved);
     else if (Attack) Attack->AbandonCommandResult(Body);
+    if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
+        ReportOpenLegendCraftingAnswer(*CraftingPanel, Command, bResolved && bAccepted);
     FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(),
         String(Resolved, TEXT("code")), Message);
     if ((Type == TEXT("journal") || Type == TEXT("goal")) && ReadingPanel

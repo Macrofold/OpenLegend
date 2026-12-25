@@ -95,7 +95,7 @@ This changes every craft, not only metal. It is the rule in [making things](../f
 
 ### Making several
 
-The crafting screen sends one craft at a time. It asks for the next when that craft's own `crafted` event arrives, so stopping, walking off and running out end the row and keep what is finished. [`OpenLegendOwnWork.h`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendOwnWork.h) follows each one, for walls too. Nothing new is needed on the server.
+The crafting screen sends one craft at a time. It asks for the next when that craft's own `crafted` event arrives, so stopping, walking off, running out and any other order end the row and keep what is finished. [`OpenLegendOwnWork.h`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendOwnWork.h) follows each one, for walls too. Nothing new is needed on the server.
 
 ### Who knows them
 

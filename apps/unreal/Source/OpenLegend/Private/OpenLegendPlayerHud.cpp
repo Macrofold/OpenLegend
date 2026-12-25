@@ -437,7 +437,7 @@ void AOpenLegendPlayer::BuildHud()
     ReadingPanel = SessionOwner ? MakeOpenLegendReading(*SessionOwner, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef(),
         FSimpleDelegate::CreateWeakLambda(this, [this] { Escape(); }))
         : SNullWidget::NullWidget;
-    CraftingPanel = SessionOwner ? MakeOpenLegendCrafting(*SessionOwner, CanSubmit, Submit,
+    CraftingPanel = SessionOwner ? MakeOpenLegendCrafting(*SessionOwner, CanSubmit, TradeSubmit,
         [Weak](const FString& Kind, const FObject& At) { if (auto* Player = Weak.Get()) Player->WalkToPiece(Kind, At); },
         FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Closed); })) : SNullWidget::NullWidget;
     if (SessionOwner)

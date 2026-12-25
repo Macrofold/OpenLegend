@@ -12,7 +12,10 @@ class UOpenLegendSession;
 // offer while open and sends the exact command through the player receipt owner.
 // WalkToPiece takes the kind of workshop piece and where one stands.
 TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
-    TFunction<void(TSharedPtr<FJsonObject>)> Submit, TFunction<void(const FString&, const OpenLegend::FObject&)> WalkToPiece,
+    TFunction<bool(TSharedPtr<FJsonObject>)> Submit, TFunction<void(const FString&, const OpenLegend::FObject&)> WalkToPiece,
     FSimpleDelegate Close);
+// The player gave an order that starts or stops work, from any screen.
+void ReportOpenLegendCraftingOrder(SWidget& Widget, const OpenLegend::FObject& Command);
+void ReportOpenLegendCraftingAnswer(SWidget& Widget, const OpenLegend::FObject& Command, bool bAccepted);
 void SetOpenLegendCraftingOpen(SWidget& Widget, bool bOpen);
 void FocusOpenLegendCraftingSearch(SWidget& Widget);

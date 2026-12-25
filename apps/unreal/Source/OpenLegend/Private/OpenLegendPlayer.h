@@ -128,7 +128,6 @@ private:
         // The server checks the sections in turn before the work can start.
         OpenLegend::FObject First;
         int32 Next = 0, Blocked = 0;
-        TOptional<OpenLegend::FOwnWork> Work;
         FString Material, MaterialName;
         double MaterialEach = 0, WorkSeconds = 0, Height = 0;
     };
@@ -162,11 +161,10 @@ private:
     void RestartWallCheck();
     bool CheckWallSection(OpenLegend::FObject& Result);
     static bool IsPlaceRefused(const FString& Code);
-    void ExpectWallWork();
     FString WallCost(const FWallLine& Line) const;
-    void BeginWallWork();
+    void BeginWallWork(const OpenLegend::FObject& Command);
     void AskForWallSection();
-    bool AnswerWallSection(const OpenLegend::FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message);
+    void AnswerWallSection(const OpenLegend::FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message);
     void UpdateWallWork(const OpenLegend::FObject& View);
     void EndWallWork(const FString& Why);
     void SayOfWall(const FString& Text);

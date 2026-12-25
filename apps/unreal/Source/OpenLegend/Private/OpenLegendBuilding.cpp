@@ -258,7 +258,8 @@ void AOpenLegendPlayer::QueueBuildPreview(double Delay)
     Draft.Preview.Reset();
     Draft.CheckAt = FPlatformTime::Seconds() + Delay;
     Draft.Status = Draft.Site ? TEXT("Checking this site…") : TEXT("There is no supported ground at that point.");
-    if (Scene) Scene->ShowConstructionPreview(nullptr);
+    if (Draft.Wall) ShowWallLine();
+    else if (Scene) Scene->ShowConstructionPreview(nullptr);
     if (bPickingBuildSite) Outcome = PlacementStatus(Draft.bAssembly, Draft.Status);
     else if (BuildOwnsCurrentView()) ShowBuildReview();
 }
@@ -318,8 +319,8 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
             : String(Result, TEXT("message"));
         if (Current.Status.IsEmpty()) Current.Status = TEXT("This site is unavailable for review.");
         if (const int32 Blocked = Current.Wall ? Current.Wall->Blocked : 0; Blocked && Bool(Current.Preview, TEXT("ok")))
-            Current.Status = Blocked == 1 ? FString(TEXT("Something is in the way at 1 section. The rest can be built."))
-                : FString::Printf(TEXT("Something is in the way at %d sections. The rest can be built."), Blocked);
+            Current.Status = Blocked == 1 ? FString(TEXT("The wall can't stand at 1 section, marked with a cross. The rest can be built."))
+                : FString::Printf(TEXT("The wall can't stand at %d sections, marked with crosses. The rest can be built."), Blocked);
         if (Player->Scene && !Current.Wall) Player->Scene->ShowConstructionPreview(Current.Preview);
         if (Player->bPickingBuildSite) Player->Outcome = PlacementStatus(Current.bAssembly, Current.Status);
         else if (Player->BuildOwnsCurrentView()) Player->ShowBuildReview();
@@ -343,13 +344,16 @@ bool AOpenLegendPlayer::CanStartBuild() const
 void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bool> Accepted, const FString& Code, const FString& Message)
 {
     // The result and its recovery lookup retain the same local command object.
-    if (AnswerWallSection(Object(Original, TEXT("command")), Accepted, Code, Message)) return;
-    if (!BuildDraft || !BuildDraft->SubmittedCommand || BuildDraft->SubmittedCommand != Object(Original, TEXT("command"))) return;
+    const auto Command = Object(Original, TEXT("command"));
+    const bool bReviewed = BuildDraft && BuildDraft->SubmittedCommand && BuildDraft->SubmittedCommand == Command;
+    // The review below tells the player why a wall can't start.
+    if (bReviewed && !Accepted.Get(false) && WallWork && WallWork->Asked == Command) WallWork.Reset();
+    AnswerWallSection(Command, Accepted, Code, Message);
+    if (!bReviewed) return;
     auto& Draft = *BuildDraft;
     Draft.SubmittedCommand.Reset();
     if (Accepted.Get(false))
     {
-        if (Draft.Wall) BeginWallWork();
         ShowMenu(EOpenLegendMenuPage::Closed);
         return;
     }
@@ -392,7 +396,7 @@ void AOpenLegendPlayer::ShowBuildReview()
             return FText::FromString(Bool(Object(View, TEXT("clock")), TEXT("paused"))
                 ? FString(TEXT("Resume the world to start building.")) : Weak->BuildDraft->Status);
         })];
-    if (BuildDraft->Wall) BuildLabel(*BuildChoices, WallCost(*BuildDraft->Wall));
+    if (BuildDraft->Wall && !BuildDraft->Wall->Sections.IsEmpty()) BuildLabel(*BuildChoices, WallCost(*BuildDraft->Wall));
     const auto ReviewedPreview = BuildDraft->Preview;
     const auto Materials = Object(ReviewedPreview, TEXT("materialReview"));
     for (const auto& Entry : Array(Materials, TEXT("materials")))
@@ -424,9 +428,13 @@ void AOpenLegendPlayer::ShowBuildReview()
                 if (!Digest.IsEmpty()) Plan->SetStringField(TEXT("reviewDigest"), Digest);
                 Command->SetObjectField(bAssembly ? TEXT("assemblyPlan") : TEXT("hearthPlan"), Plan);
                 Player->BuildDraft->SubmittedCommand = Command;
-                Player->ExpectWallWork();
-                if (!Player->SubmitCommand(Command) && Player->BuildDraft)
-                    Player->BuildDraft->SubmittedCommand.Reset();
+                const bool bWall = Player->BuildDraft->Wall.IsSet();
+                if (bWall) Player->BeginWallWork(Command);
+                if (!Player->SubmitCommand(Command))
+                {
+                    if (bWall) Player->WallWork.Reset();
+                    if (Player->BuildDraft) Player->BuildDraft->SubmittedCommand.Reset();
+                }
             }
             return FReply::Handled();
         }));

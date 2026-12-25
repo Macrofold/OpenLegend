@@ -189,7 +189,7 @@ public:
     SLATE_BEGIN_ARGS(SCrafting) {}
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_ARGUMENT(TFunction<bool()>, CanSubmit)
-        SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, Submit)
+        SLATE_ARGUMENT(TFunction<bool(TSharedPtr<FJsonObject>)>, Submit)
         SLATE_ARGUMENT(TFunction<void(const FString&, const FObject&)>, WalkToPiece)
         SLATE_EVENT(FSimpleDelegate, Close)
     SLATE_END_ARGS()
@@ -264,6 +264,19 @@ public:
             ResetOffer();
             DisplayOptions();
         }
+    }
+
+    void Ordered(const FObject& Command)
+    {
+        if (Batch && Batch->Asked != Command) Batch.Reset();
+    }
+
+    void Answered(const FObject& Command, bool bAccepted)
+    {
+        if (!Batch || !Batch->Asked || Batch->Asked != Command) return;
+        if (!bAccepted) return Batch.Reset();
+        Batch->Asked.Reset();
+        Batch->Work.Begin();
     }
 
     void FocusSearch() { FSlateApplication::Get().SetKeyboardFocus(Search); }
@@ -790,7 +803,9 @@ private:
     // Making several asks for one at a time, and for the next once the last is finished.
     struct FBatch
     {
-        TSharedPtr<FJsonObject> Command;
+        FObject Command;
+        // Set until the game answers.
+        FObject Asked;
         FOwnWork Work;
         int32 Left = 1, Total = 1;
         FString Name;
@@ -800,16 +815,23 @@ private:
     {
         const int32 Count = FMath::Clamp(Quantity, 1, FMath::Max(1, Supplies.Batches(ShownMethod)));
         const auto& Outputs = Array(ShownMethod, TEXT("outputs"));
-        Batch.Emplace(FBatch{MakeShared<FJsonObject>(*Command), FOwnWork(Session->GetView(), CraftedEvent), Count, Count,
+        Batch.Emplace(FBatch{MakeShared<FJsonObject>(*Command), {}, FOwnWork(Session->GetView(), CraftedEvent), Count, Count,
             String(Outputs.IsEmpty() ? ShownMethod : Record(Outputs[0]), TEXT("name"))});
-        Submit(MakeShared<FJsonObject>(*Command));
+        AskForNext();
         Quantity = 1;
         UpdateDuration();
     }
 
+    void AskForNext()
+    {
+        const auto Command = MakeShared<FJsonObject>(*Batch->Command);
+        Batch->Asked = Command;
+        if (!Submit(Command)) Batch.Reset();
+    }
+
     void ContinueBatch()
     {
-        if (!Batch) return;
+        if (!Batch || Batch->Asked) return;
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         switch (Batch->Work.Read(View))
         {
@@ -818,9 +840,9 @@ private:
         case FOwnWork::EState::Ended: return Batch.Reset();
         case FOwnWork::EState::Finished:
             if (!CanSubmit()) return;
-            if (--Batch->Left <= 0) return Batch.Reset();
+            if (--Batch->Left <= 0 || !FOwnWork::IsFree(View)) return Batch.Reset();
             Batch->Work = FOwnWork(View, CraftedEvent);
-            Submit(MakeShared<FJsonObject>(*Batch->Command));
+            AskForNext();
         }
     }
 
@@ -925,7 +947,7 @@ private:
 
     TWeakObjectPtr<UOpenLegendSession> Session;
     TFunction<bool()> CanSubmit;
-    TFunction<void(TSharedPtr<FJsonObject>)> Submit;
+    TFunction<bool(TSharedPtr<FJsonObject>)> Submit;
     TFunction<void(const FString&, const FObject&)> WalkToPiece;
     TSharedPtr<SRecipeSearch> Search;
     TSharedPtr<SCheckBox> Owned;
@@ -948,7 +970,7 @@ private:
 }
 
 TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
-    TFunction<void(TSharedPtr<FJsonObject>)> Submit, TFunction<void(const FString&, const OpenLegend::FObject&)> WalkToPiece,
+    TFunction<bool(TSharedPtr<FJsonObject>)> Submit, TFunction<void(const FString&, const OpenLegend::FObject&)> WalkToPiece,
     FSimpleDelegate Close)
 {
     return SNew(SCrafting).Session(&Session).CanSubmit(MoveTemp(CanSubmit)).Submit(MoveTemp(Submit))
@@ -958,6 +980,16 @@ TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunctio
 void SetOpenLegendCraftingOpen(SWidget& Widget, bool bOpen)
 {
     static_cast<SCrafting&>(Widget).Open(bOpen);
+}
+
+void ReportOpenLegendCraftingOrder(SWidget& Widget, const FObject& Command)
+{
+    static_cast<SCrafting&>(Widget).Ordered(Command);
+}
+
+void ReportOpenLegendCraftingAnswer(SWidget& Widget, const FObject& Command, bool bAccepted)
+{
+    static_cast<SCrafting&>(Widget).Answered(Command, bAccepted);
 }
 
 void FocusOpenLegendCraftingSearch(SWidget& Widget)
