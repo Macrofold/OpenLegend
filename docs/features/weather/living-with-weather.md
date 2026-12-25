@@ -95,6 +95,8 @@ NPCs live under the same rules with the same limits on what they know.
 | A roof is taken down during rain                               | What was beneath it starts getting wet from that moment.                                                                            |
 | Someone walks in and out of cover                              | They are wetted in proportion to the time and extent of real exposure.                                                              |
 | A strike's warning is running and the target's neighbors leave | The strike still happens at the announced place.                                                                                    |
+| Lightning hurts someone who is asleep                          | They had no warning. The injury wakes them, as an attack would, and they learn what hurt them.                                      |
+| Someone under a roof is near a strike's target                 | The roof protects them, so nothing tells them to move.                                                                              |
 | Someone dies or leaves the world during a storm                | Weather stops affecting them. A returning person starts from the wetness and warmth they left with. A new life starts dry and warm. |
 | A fire goes out because of rain while someone cooks            | Cooking follows its existing rule for a fire that goes out.                                                                         |
 | Freezing and starving at once                                  | Each keeps its own rule. Cold still cannot take the last of someone's energy or any health.                                         |

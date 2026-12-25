@@ -13,17 +13,22 @@
 //! measurement for each body in reach. A slice without one costs a single deadline read.
 use super::*;
 use crate::body::{BodyAnswer, BodyStep, HealthChangeCursor};
-use crate::climate::{Climate, FlashPlace};
+use crate::climate::{Climate, FlashPlace, StrikeRules};
 use crate::conditions::can_notice_internal_change;
 use crate::events::{
     AudienceSelection, CompletedOccurrence, EmissionText, EventEmissionIntent, EventScope,
 };
+use crate::execution::{PendingStatusEnd, StatusEnd};
 use crate::reception::{SenseDefinition, point_sight_ray, sight_share};
+use crate::simulation::SimulationState;
 use crate::state::{Entity, Point};
+use crate::work::WorkMeters;
 
 const STRUCK: &str = "lightning-struck";
 const WARNING: &str = "lightning-warning";
 const HURT: &str = "lightning-hurt";
+/// The reason worlds name for a status that any injury ends.
+const INJURY: &str = "injury";
 
 /// One moment of a flash that reaches the world.
 struct Moment {
@@ -46,6 +51,13 @@ enum Stage {
     Warn,
     /// Find the next body to be hurt.
     Harm,
+    /// End what an injury ends, sleep above all, so a sleeper learns what happened to them.
+    Rouse {
+        id: String,
+        loss: f64,
+        statuses: std::vec::IntoIter<String>,
+        pending: Option<PendingStatusEnd>,
+    },
     /// This body has been seen to be thrown back; now take the health.
     Hurt {
         id: String,
@@ -247,6 +259,45 @@ impl Lightning {
                     let Some((id, loss)) = self.loss(core, climate, handle, budget)? else {
                         continue;
                     };
+                    self.stage = Stage::Rouse {
+                        statuses: core.interrupt_status_ids(&id, INJURY)?.into_iter(),
+                        id,
+                        loss,
+                        pending: None,
+                    };
+                }
+                Stage::Rouse {
+                    id,
+                    loss,
+                    mut statuses,
+                    pending,
+                } => {
+                    let ended = if let Some(pending) = pending {
+                        let prepared = prepare_activity_result(core, pending.personal(), budget)?;
+                        let acquired = acquire_activity_result(core, prepared, &installed.schema)?;
+                        Some(pending.resume(core, &acquired)?)
+                    } else if let Some(status) = statuses.next() {
+                        Some(core.deactivate_status(&id, &status, INJURY)?)
+                    } else {
+                        None
+                    };
+                    if let Some(ended) = ended {
+                        let (pending, event) = match ended {
+                            StatusEnd::Unchanged | StatusEnd::Complete => (None, None),
+                            StatusEnd::Personal(pending) => (Some(pending), None),
+                            StatusEnd::Occurrence(event) => (None, Some(event)),
+                        };
+                        self.stage = Stage::Rouse {
+                            id,
+                            loss,
+                            statuses,
+                            pending,
+                        };
+                        if let Some(event) = event {
+                            return Ok(LightningStep::Event(event));
+                        }
+                        continue;
+                    }
                     let body = core.state.physical.entities.get(&id).ok_or_else(invalid)?;
                     let _text = budget.reserve(
                         crate::body::narration_bound(&strike.hurt, body)
@@ -398,11 +449,23 @@ impl Lightning {
         let Some(person) = core.state.physical.entities.resolve(handle) else {
             return Ok(None);
         };
+        let Some(place) = person.world_position() else {
+            return Ok(None);
+        };
         // Someone asleep or unconscious cannot act on it, and an animal cannot be told.
+        // Someone the roof protects is safest where they are.
         if !person.actively_participates()
             || !person.has_memory()
             || self.metres_to(person, strike.reach_metres).is_none()
             || !can_notice_internal_change(&core.state.installed, person)?
+            || safe_under_roof(
+                core.state,
+                strike,
+                person,
+                place,
+                budget,
+                &mut core.journal.meters,
+            )?
         {
             return Ok(None);
         }
@@ -463,12 +526,26 @@ impl Lightning {
         if loss < 1.0 {
             return Ok(None);
         }
-        let roofed = core.state.roof_over(
+        let safe = safe_under_roof(
+            core.state,
+            strike,
+            entity,
             place,
-            entity.ordinary_body_profile().radius,
             budget,
-            Some(&mut core.journal.meters),
+            &mut core.journal.meters,
         )?;
-        Ok((roofed < strike.safe_under_roof).then(|| (entity.id.clone(), loss)))
+        Ok((!safe).then(|| (entity.id.clone(), loss)))
     }
+}
+
+fn safe_under_roof(
+    state: &SimulationState,
+    strike: &StrikeRules,
+    body: &Entity,
+    place: Point,
+    budget: &ByteBudget,
+    meters: &mut WorkMeters,
+) -> Result<bool, ExecutionError> {
+    let radius = body.ordinary_body_profile().radius;
+    Ok(state.roof_over(place, radius, budget, Some(meters))? >= strike.safe_under_roof)
 }
