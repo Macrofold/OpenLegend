@@ -120,3 +120,7 @@ Each flash brightens once and fades once, and the limiter starts at most two, so
 **Blocked by [ordinary construction](editable-shelters.md#sh08--natural-construction-rights-exact-contributions-and-exposure).** In the ordinary starting world people can craft canopy posts and roof mats, but only restricted setups can raise the roof. Until ordinary building can finish one, a fire and time are the answers to rain and cold, and no NPC is offered shelter.
 
 Weather needs no change for a new kind of roof. The server reads the same `Cover` list that keeps materials dry, and the client draws every piece in a contact's `AssemblyPieces` into the shelter picture. A new building family has to register in both. Then repeat the roof cases of WX04, WX05, WX08, WX09 and WX11 in ordinary play.
+
+### WX25 — Strikes where trees can fall
+
+**Blocked by felling and regrowth, in progress on `claude/sleepy-haslett-e4988e`.** Strikes are worked out ahead of time from the seed and the map's own trees, which never change today. Once a tree can be felled, a warning could glow around a stump at the height of the old tree. Keep the place and moment of the strike, and take its height, sight point and bolt from what stands there now. Decide then whether a strike may pass over a stump for a standing tree, without the warning ever moving. A scorch keeps a place, not a tree, and lasts 72 hours, so check that no new tree grows sooner.
