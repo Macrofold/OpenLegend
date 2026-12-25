@@ -234,7 +234,7 @@ A section is one of the [pieces that people place](resources-and-crafting-tech-d
 - **One section for each whole square metre.** Its place is two whole numbers, so nothing stores which way it faces. The shape reaches toward the sections beside it. The server and the client work it out by the same rule: with one neighbor it runs straight through, with several it has an arm to each, and alone it runs east and west.
 - **It never blocks a step.** Nobody can be walled in, no walkable ground disappears, and a wall can be laid beside someone who is asleep.
 - **Its top is 5 cm lower for sight than it looks**, so that people see the wall itself from above and along its line.
-- **Order at a landing:** sections break first, then the tree leaves its supplies, then the harm to people is settled.
+- **Order at a landing:** the harm to everyone in the strip is settled first, then sections break, then the tree leaves its supplies. A low wall shelters nobody from a trunk, so the order changes no result.
 - **A line isn't saved.** The client asks for the next section when the last one is finished. If the player leaves, the work ends with the current section.
 - **A blocked square is left out.** The client goes on with the next one, so a line can run up to a trunk and continue behind it. Any other refusal, such as too little stone, ends the line and says how much of it stands.
 
@@ -251,7 +251,7 @@ Each is separate from the rest, so it can be measured and dropped on its own.
 
 NRD-X1's planned approach: a second collision index that holds only trunks as upright boxes, built once for each map and changed one entry at a time. Movement, sight and stance checks ask it after the structure scene. Route columns add the trunks of their own square only. Nothing copies the structure scene, and the 400-piece allowance stays for building.
 
-NRD-X4 is built and switched on. To drop it, remove `base:low-stone-wall` from `construction.yaml`. A world without that piece prepares no wall set.
+NRD-X4 is built and switched on. To drop it, remove `base:low-stone-wall` from `construction.yaml`. A world without that piece prepares no wall set. One prepared set of prices is shared by everyone, and each person's known buildings are laid over it. Two people who know different buildings and plan routes in turn therefore prepare that layer again each time, so the check includes two such people.
 
 NRD-X2 is built and switched on. With a [scripted stand-in for the model](../verification/embodied-survival.md#tree-cutting-offered), the offer adds one line to an otherwise identical list and about 3% to the request. An NPC cut one tree, gathered from it and started no second. What a real model chooses still has to be measured. To drop it, remove the `Fell` step from the [list of choices](../../native/simulation/src/capture/npc_candidates/enumerate.rs).
 

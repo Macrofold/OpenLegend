@@ -280,6 +280,8 @@ private:
                     OpenLegendPreferences::SetNumber(TEXT("Audio.Voices"), V);
                     if (V <= 0) Voices->Stop();
                 }));
+            Add(Options(TEXT("Effects volume"),{{TEXT("Off"),0},{TEXT("Quiet"),.35f},{TEXT("Normal"),.7f},{TEXT("Loud"),1}},
+                OpenLegendEffectsVolume,[](float V){OpenLegendPreferences::SetNumber(TEXT("Audio.Effects"), V);}));
             Add(SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Stop playback")))
                 .IsEnabled_Lambda([this] { return Voices->HasPlayback(); })
                 .OnClicked_Lambda([this] { Voices->Stop(); return FReply::Handled(); }));
@@ -420,6 +422,7 @@ float OpenLegendViewportUiScale(const UGameViewportClient& Viewport)
 }
 bool OpenLegendCaptionTimersPaused(){return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);}
 float OpenLegendVoiceVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Voices"), .7), 0., 1.);}
+float OpenLegendEffectsVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Effects"), .7), 0., 1.);}
 float OpenLegendCaptionReadingScale(){return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);}
 bool OpenLegendShowFrameRate(){return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);}
 bool OpenLegendHighLumenTier(){return OpenLegendPreferences::Boolean(TEXT("Graphics.HighLumenTier"), false);}

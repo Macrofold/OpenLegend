@@ -414,6 +414,15 @@ private:
     void ShowWalkMarker(const FSelectionHit& Hit);
     void ClearWalkMarker();
     bool WalkTo(const OpenLegend::FObject& Destination, bool bOpening = false);
+    // Walk toward a workshop piece and stop as soon as it is in reach.
+    struct FPieceWalk
+    {
+        FString Kind;
+        FOpenLegendWalkRef Walk;
+    };
+    TOptional<FPieceWalk> PieceWalk;
+    void WalkToPiece(const FString& Kind, const OpenLegend::FObject& Destination);
+    void UpdatePieceWalk(const OpenLegend::FObject& View);
     bool CanStopLocomotion() const { return StorageWalking() || Steering.CanStopLocomotion(); }
     bool StopLocomotion();
     OpenLegend::FObject CurrentTrip() const;

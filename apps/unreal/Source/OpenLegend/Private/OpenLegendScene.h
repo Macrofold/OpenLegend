@@ -5,6 +5,8 @@
 #include "OpenLegendHorizon.h"
 #include "OpenLegendMutableCharacter.h"
 #include "OpenLegendSettings.h"
+#include "OpenLegendWorkBits.h"
+#include "OpenLegendWorkSounds.h"
 #include "TimerManager.h"
 #include "OpenLegendScene.generated.h"
 
@@ -121,6 +123,10 @@ public:
     void SetHoveredScenery(const FString& Id);
     // What to tell this player when a falling tree will land on them. Empty otherwise.
     FString FallWarning(const OpenLegend::FObject& View) const;
+    // Follow the work and the falling trees in this view. Call after Apply with the same view.
+    void ShowWork(const OpenLegend::FObject& View);
+    // What this player's character hears of them, one line each. Empty when there is nothing.
+    FString SoundCaptions() const;
     // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
     void ShowConstructionPreview(const OpenLegend::FObject& Preview);
 #if !UE_BUILD_SHIPPING
@@ -189,6 +195,13 @@ private:
         };
         TArray<FGait> Gaits;
         FString StrikePath;
+        struct FWorkClip
+        {
+            FString Path;
+            mutable TWeakObjectPtr<UAnimationAsset> Clip;
+        };
+        // By the name that the world's work movements use.
+        OpenLegend::TWireStringMap<FWorkClip> WorkClips;
         FString FitDigest;
         struct FAttachmentMount
         {
@@ -213,7 +226,9 @@ private:
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
         TWeakObjectPtr<UStaticMeshComponent> FireVolume;
-        TWeakObjectPtr<UStaticMeshComponent> HeldGuard, HeldStrike, WornAttachment;
+        TWeakObjectPtr<UStaticMeshComponent> HeldGuard, HeldStrike, WornAttachment, Tool;
+        // Posed by its work instead of by its idle clip.
+        bool bWorking = false;
         TWeakObjectPtr<UAnimationAsset> Idle, Run, Strike;
         const FInstalledModel::FGait* Gait = nullptr;
         TOptional<double> StrikePhase;
@@ -231,6 +246,8 @@ private:
         FString Paths;
         FVector Offset = FVector::ZeroVector;
         double ModelYaw = 0;
+        // Only for a trunk lying on the ground: its slope, and its size in metres.
+        double Pitch = 0, LaidMetres = 0, LaidThick = 0;
         double ModelHeight = 0;
         double PictureHeight = 0;
         double Height = 0;
@@ -414,6 +431,7 @@ private:
         bool operator==(const FFallStrip&) const = default;
         static TOptional<FFallStrip> Read(const OpenLegend::FObject& Row);
         bool Covers(const FVector& At, double Margin) const;
+        FVector Along() const { return FVector(FMath::Sin(Heading), 0., FMath::Cos(Heading)); }
     };
     // One changeable tree or rock. Its own instances stay in the forest's batches and are
     // only hidden, so felling a tree never rebuilds the forest.
@@ -425,12 +443,20 @@ private:
             int32 Index;
             FTransform Whole;
         };
-        struct FFall { double StartsAt, LandsAt; FVector Axis; FFallStrip Strip; FString Warns; };
+        struct FFall
+        {
+            double StartsAt, LandsAt;
+            FVector Axis;
+            FFallStrip Strip;
+            FString Warns;
+            // Which of its sounds have played.
+            bool bCracked = false, bRushed = false, bLanded = false;
+        };
         FSceneryPlacement Original;
         FString OriginalName;
         TArray<FDrawn, TInlineAllocator<2>> Drawn;
-        // What is there now. Without a name there is nothing to do.
-        FString Name;
+        // What is there now: its appearance, and its name. Without a name there is nothing to do.
+        FString Key, Name;
         double Width, Height;
         bool bTree = false, bOriginalShown = true;
         TOptional<FFall> Fall;
@@ -458,6 +484,50 @@ private:
     void PoseFallingTree(FWorkable& Workable) const;
     void RefreshWorkOutline(FWorkOutline Next);
     double GroundAt(double X, double Z, double Otherwise) const;
+
+    // Work in sight. See OpenLegendSceneWork.cpp.
+    struct FStroke
+    {
+        FString Work, Scenery, Contact, Tool;
+        const OpenLegend::FWorkKind* Kind = nullptr;
+        // Strokes so far. The fraction is how far the present one has come.
+        double Phase = 0;
+    };
+    struct FCaption { FString Text; double Left; };
+    OpenLegend::FWorkLooks WorkLooks;
+    OpenLegend::FWorkSounds WorkSounds;
+    OpenLegend::FWorkBits WorkBits;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> DustPaint;
+    // By the worker's contact ID, which is empty for the player's own character.
+    OpenLegend::TWireStringMap<FStroke> Strokes;
+    TSharedPtr<FJsonValue> WorkRows, EventRows;
+    OpenLegend::FObject OwnWork;
+    TMap<FString, FVector> WorkFires;
+    TSet<FString> KnownEvents;
+    TArray<FCaption> Captions;
+    TMap<FString, double> LastCaptioned;
+    double CrackedAt = -100, LandedAt = -100, WorkPace = 0, WorkEyeYaw = 0;
+    FVector WorkEye = FVector::ZeroVector;
+    bool WorkNeedsTick() const { return !Strokes.IsEmpty() || !Captions.IsEmpty() || WorkSounds.IsBusy() || WorkBits.IsBusy(); }
+    void LoadWork();
+    void StopWork();
+    void ListenFrom();
+    void TickWork(double Seconds);
+    void TickStroke(const FString& Worker, FStroke& Stroke, double Seconds);
+    void TickFalls();
+    void LandTree(FWorkable::FFall& Fall);
+    void HearEvents(const OpenLegend::FObject& View);
+    TOptional<FVector> WorkPlace(const FStroke& Stroke, const FVector& Worker) const;
+    void ShowBlow(const OpenLegend::FWorkBlow& Blow, const FVector& At, const FVector& Out, double Ground, double Seconds);
+    void ShowBits(const OpenLegend::FWorkBlow& Blow, int32 Count, const FVector& At, const FVector& Out, double Spread,
+        double Ground, double DustSeconds);
+    void ShowNewCut(const FString& Id, const FWorkable& Workable);
+    void Caption(const OpenLegend::FWorkBlow& Blow, const FVector& At, bool bOften);
+    void PoseWork(FBodyArt& Art, const FStroke& Stroke, double Yaw);
+    static void DropTool(FBodyArt& Art);
+    void RestFromWork(FBodyArt* Art);
+    void LayAlongGround(FContact& Contact, const FVector& Foot);
     UHierarchicalInstancedStaticMeshComponent* PlantBatch(const FString& Key, UStaticMesh& Model,
         const TArray<FTransform>& Transforms, bool bWood, bool bShadow);
     UPROPERTY()
@@ -512,7 +582,7 @@ private:
     bool bFireShadows = true;
     bool bSceneryStill = false;
     bool bPictureAnimationPaused = false;
-    bool NeedsTick() const { return !MovingContacts.IsEmpty() || !FallingTrees.IsEmpty() || AnimateFire(); }
+    bool NeedsTick() const { return !MovingContacts.IsEmpty() || !FallingTrees.IsEmpty() || AnimateFire() || WorkNeedsTick(); }
     TArray<FSurface> Surfaces;
     OpenLegend::TWireStringMap<int32> SupportIds;
     TArray<double> TilePace;
@@ -522,6 +592,8 @@ private:
     OpenLegend::FObject Map;
     OpenLegend::FObject ArtRelease;
     OpenLegend::TWireStringMap<FInstalledModel> Models;
+    // Models that depend on how much is left, by appearance: the least amount, then the model's key.
+    OpenLegend::TWireStringMap<TArray<TPair<double, FString>>> AmountLooks;
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;

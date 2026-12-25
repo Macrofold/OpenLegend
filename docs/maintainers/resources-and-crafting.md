@@ -18,7 +18,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 ## RCR01 — Ore, clay and hide in the world
 
 - [ ] Ore rocks of eight kinds that give their ore and need the right tool.
-- [ ] Clay banks that fill again.
+- [ ] Clay banks that fill again. Looking at an empty one should say that the river will bring more. It only shows its name.
 - [ ] Hide from wolves, deer and bears.
 - [ ] Both maps have their own ore and clay, placed by hand, and each can be reached on foot.
 
@@ -60,7 +60,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 - [ ] The list opens on what can be made here, joins the metals of one shape, and names what is missing.
 - [ ] The build menu has the workshop pieces, with an outline that says why a place doesn't fit.
-- [ ] Someone who isn't at the piece is told where to go.
+- [ ] Someone who isn't at the piece is told where to go. The panel offers to walk to a piece that is in sight. It can't yet offer one that the character only remembers.
 
 **Exit:** a new player finds and makes a wanted thing without help, in two separate tries.
 

@@ -23,7 +23,18 @@
     "ridgeFir": "tree-conifer",
     "hillShrub": "woodland-shrub"
   },
-  "embed": ["bank-boulder"],
+  "embed": [
+    "bank-boulder",
+    "ore.copper",
+    "ore.tin",
+    "ore.iron",
+    "ore.silver",
+    "ore.gold",
+    "ore.crystal",
+    "ore.star",
+    "ore.mountain-copper",
+    "clay.bank"
+  ],
   "scenery": {
     "bank-broadleaf": "apps/client/src/props/art-study/source-natural-broadleaf/natural-broadleaf-quiet.glb",
     "shade-fern": "apps/client/src/props/art-study/source-grounded-fern/grounded-fern-quiet.glb",
@@ -119,5 +130,252 @@
     "boulder_01.002": "apps/unreal/Content/Outdoor/boulder_01_diff_2k.jpg",
     "fern_02.002": "apps/unreal/Content/Outdoor/fern_02_diff_2k.jpg",
     "firTwig": "apps/unreal/Content/Outdoor/fir_tree_01_twig_2k.png"
+  },
+  "work": {
+    "movements": {
+      "swing": {
+        "clip": "Attack",
+        "raised": 0.2,
+        "struck": 0.385,
+        "haft": [80, 20],
+        "sweeps": true
+      },
+      "overhead": {
+        "clip": "Attack",
+        "raised": 0.6,
+        "struck": 0.735,
+        "haft": [112, -10]
+      },
+      "tap": {
+        "clip": "Attack",
+        "raised": 0.665,
+        "struck": 0.75,
+        "haft": [75, -5]
+      },
+      "scoop": {
+        "clip": "Attack",
+        "raised": 0.7,
+        "struck": 0.86,
+        "haft": [40, -40]
+      },
+      "pull": {
+        "clip": "Attack",
+        "raised": 0.745,
+        "struck": 0.85,
+        "haft": [8, -28]
+      },
+      "push": {
+        "clip": "Punch",
+        "raised": 0.13,
+        "struck": 0.33,
+        "haft": [12, 2]
+      }
+    },
+    "kinds": {
+      "chop": {
+        "movement": "swing",
+        "seconds": 1.3,
+        "sound": "chop",
+        "volume": 0.95,
+        "range": 45,
+        "rise": 0.6,
+        "bits": ["wood", 7],
+        "caption": "An axe hits wood"
+      },
+      "split": {
+        "movement": "overhead",
+        "seconds": 1.3,
+        "sound": "chop",
+        "volume": 0.9,
+        "range": 45,
+        "rise": 0.35,
+        "bits": ["wood", 6],
+        "caption": "An axe hits wood"
+      },
+      "saw": {
+        "movement": "pull",
+        "seconds": 1.05,
+        "sound": "saw",
+        "volume": 0.8,
+        "range": 30,
+        "rise": 0.4,
+        "bits": ["wood", 2],
+        "dust": ["C9A878", 0.28],
+        "caption": "Wood is being sawn"
+      },
+      "bench": {
+        "movement": "push",
+        "seconds": 1.05,
+        "sound": "saw",
+        "volume": 0.7,
+        "range": 30,
+        "rise": 0.9,
+        "bits": ["wood", 2],
+        "dust": ["C9A878", 0.24],
+        "caption": "Wood is being sawn"
+      },
+      "snap": {
+        "movement": "scoop",
+        "seconds": 1.7,
+        "sound": "scrape",
+        "volume": 0.7,
+        "range": 20,
+        "rise": 0.3,
+        "bits": ["leaf", 2],
+        "caption": "Branches rustle"
+      },
+      "break": {
+        "movement": "overhead",
+        "seconds": 1.4,
+        "sound": "stone",
+        "volume": 0.95,
+        "range": 50,
+        "rise": 0.7,
+        "bits": ["stone", 6],
+        "dust": ["A8A49A", 0.42],
+        "caption": "A tool strikes stone"
+      },
+      "sort": {
+        "movement": "scoop",
+        "seconds": 1.9,
+        "sound": "stone",
+        "volume": 0.35,
+        "range": 20,
+        "rise": 0.2,
+        "caption": "Stones knock together"
+      },
+      "dig": {
+        "movement": "scoop",
+        "seconds": 1.6,
+        "sound": "dig",
+        "volume": 0.85,
+        "range": 25,
+        "rise": 0.25,
+        "bits": ["clay", 5],
+        "caption": "Someone digs"
+      },
+      "hammer": {
+        "movement": "tap",
+        "seconds": 1.0,
+        "sound": "metal",
+        "volume": 0.75,
+        "range": 55,
+        "rise": 0.95,
+        "bits": ["spark", 6],
+        "caption": "A hammer rings on metal"
+      },
+      "fire": {
+        "movement": "push",
+        "seconds": 2.4,
+        "sound": "roar",
+        "volume": 0.7,
+        "range": 25,
+        "rise": 0.6,
+        "loops": true,
+        "glows": true,
+        "dust": ["57524C", 0.5],
+        "caption": "A furnace roars"
+      },
+      "scrape": {
+        "movement": "push",
+        "seconds": 1.2,
+        "sound": "scrape",
+        "volume": 0.8,
+        "range": 20,
+        "rise": 1.0,
+        "caption": "A knife scrapes hide"
+      }
+    },
+    "pieces": {
+      "wood": {
+        "metres": [0.045, 0.1],
+        "speed": 2.2,
+        "seconds": 1.8
+      },
+      "stone": {
+        "metres": [0.025, 0.07],
+        "speed": 2,
+        "seconds": 1.5
+      },
+      "clay": {
+        "metres": [0.04, 0.09],
+        "speed": 1.5,
+        "seconds": 1.6
+      },
+      "leaf": {
+        "metres": [0.06, 0.12],
+        "speed": 0.9,
+        "seconds": 3.2,
+        "drifts": true
+      },
+      "spark": {
+        "metres": [0.012, 0.022],
+        "speed": 2.6,
+        "seconds": 0.5
+      }
+    },
+    "targets": {
+      "tree-*": "chop",
+      "bank-broadleaf": "chop",
+      "stump-*": "split",
+      "felled-trunk-*": {
+        "stone-axe": "split",
+        "axe": "split",
+        "": "saw"
+      },
+      "felled-branches": {
+        "stone-axe": "split",
+        "axe": "split",
+        "": "snap"
+      },
+      "bank-boulder": "break",
+      "ore.*": "break",
+      "broken-stone": {
+        "pick": "break",
+        "maul": "break",
+        "hammer": "break",
+        "": "sort"
+      },
+      "study:river-stones-loose-stones": "sort",
+      "clay.*": "dig",
+      "workshop.anvil": "hammer",
+      "workshop.furnace": "fire",
+      "workshop.kiln": "fire",
+      "workshop.workbench": "bench",
+      "workshop.tanning-rack": "scrape"
+    },
+    "tools": {
+      "flint_axe": "stone-axe",
+      "stone_axe": "stone-axe",
+      "*_axe": "axe",
+      "*_pick": "pick",
+      "*_hammer": "hammer",
+      "*_knife": "knife",
+      "knife": "knife",
+      "stone_maul": "maul"
+    },
+    "falling": {
+      "cracks": {
+        "event": "tree-cracked",
+        "sound": "crack",
+        "volume": 1.0,
+        "range": 70,
+        "caption": "Wood cracks"
+      },
+      "rushes": {
+        "sound": "rush",
+        "volume": 0.75,
+        "range": 60
+      },
+      "lands": {
+        "event": "tree-landed",
+        "sound": "thump",
+        "volume": 1.0,
+        "range": 100,
+        "bits": ["leaf", 40],
+        "dust": ["9C8B70", 1.5],
+        "caption": "A tree crashes down"
+      }
+    }
   }
 }

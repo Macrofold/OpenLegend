@@ -16,7 +16,8 @@ float ring = sin(1280.*length(st)+3.*grit.x) * endWood * saturate(1.-180.*length
 float crack = smoothstep(.63,.82,grit.y+.12*fine.x);
 float3 albedo = tint.rgb * (.56+.38*broad.x+.34*grit.x+.22*fine.y+.11*ring);
 albedo *= 1.-crack*(.21+.5*bark);
-Finish = .74 + .17*grit.y;
+Metal = 1.-step(.03,abs(kind-.875));
+Finish = .74 + .17*grit.y - Metal*(.36-.16*broad.x);
 float relief = (.0015*grit.x+.0005*fine.y-.0012*crack) * saturate(1.-36.*length(fwidth(p)));
 float3 s = cross(ddy(p),n), v = cross(n,ddx(p));
 float det = dot(ddx(p),s);

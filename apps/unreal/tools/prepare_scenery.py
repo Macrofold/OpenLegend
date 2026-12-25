@@ -10,8 +10,11 @@ import sys
 import zlib
 
 from crown import branch_texture, fir_sprays, woodland_crown
+from felled import cut_wood, stumps, work_parts
 from field_grass import meadow_blades, sward
 from hearth import hearth
+from work_sounds import work_sounds
+from workshop import grounds, pieces
 
 
 def write_texture(path, pixels):
@@ -368,13 +371,15 @@ def prepare(source, target, sources):
         paint = {"baseColor": [1, 1, 1, 1], "canopyNormals": True, "doubleSided": True, "windScale": 3.35}
         write_shape(path, {"parts": [patch]}, {key: paint}, {}, set())
         files[key] = str(path)
-    # Keep these in the contact catalogue, outside scatter and its placement rules.
-    rings = {}
-    for lit in (False, True):
-        path = target / ("Burning.gltf" if lit else "Cold.gltf")
-        paint = {"baseColor": [1, 1, 1, 1], "canopyNormals": False}
-        write_shape(path, {"parts": [hearth(lit)]}, {"hearth": paint}, {}, set())
-        rings["station:campfire" + ("#lit" if lit else "")] = str(path)
+    # Models written by our own scripts share one paint. Keep them in the contact catalogue,
+    # outside scatter and its placement rules.
+    placed = {"station:campfire": hearth(False), "station:campfire#lit": hearth(True), **pieces(), **cut_wood()}
+    ground = {**grounds(), **stumps(), **work_parts()}
+    modeled = {}
+    for number, (key, part) in enumerate((placed | ground).items()):
+        path = target / f"Modeled{number}.gltf"
+        write_shape(path, {"parts": [part]}, {"hearth": {"baseColor": [1, 1, 1, 1], "canopyNormals": False}}, {}, set())
+        modeled[key] = str(path)
 
     # Adjacent slices of the volume's noise field share one filtered RG lookup.
     field = Random(957).randbytes(256 * 256)
@@ -384,7 +389,8 @@ def prepare(source, target, sources):
         x, y = i % 256, i // 256
         pixels.extend((value, field[((y + 17) % 256) * 256 + (x + 37) % 256], 0, 255))
     write_texture(noise, {"width": 256, "height": 256, "rgba": pixels})
-    return {"scenery": files, "hearths": rings, "draft": str(noise)}
+    return {"scenery": files, "modeled": modeled, "grounds": list(ground), "draft": str(noise),
+            "sounds": {name: list(map(str, takes)) for name, takes in work_sounds(target).items()}}
 
 
 if __name__ == "__main__":

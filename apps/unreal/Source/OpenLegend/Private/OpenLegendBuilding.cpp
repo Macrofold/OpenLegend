@@ -101,7 +101,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
             Panel->ClearChildren();
             if (Code != 200 || !Result)
             {
-                BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Hearth plans could not be read."));
+                BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Fires and workshop pieces could not be read."));
                 return;
             }
             const auto Suggested = Object(Result, TEXT("suggested"));
@@ -109,7 +109,9 @@ void AOpenLegendPlayer::ReadBuildChoices()
             const auto& Style = FMenuStyle::Get();
             const auto& Choices = Array(Result, TEXT("choices"));
             if (!bAssembly && Choices.IsEmpty() && String(Result, TEXT("boundaryLabel")).IsEmpty())
-                BuildLabel(*Panel, TEXT("No hearth plans are available here."));
+                BuildLabel(*Panel, TEXT("You can’t place a fire or a workshop piece here."));
+            const auto Loose = Object(Player->Session()->GetView(), TEXT("craftStock"));
+            FString Group;
             for (const auto& Entry : Choices)
             {
                 const auto Choice = Record(Entry);
@@ -117,23 +119,29 @@ void AOpenLegendPlayer::ReadBuildChoices()
                 const auto Name = String(Choice, TEXT("name"));
                 const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
                 const bool bAllowed = bAssembly ? Bool(Choice, TEXT("authorized")) : bAuthorized;
+                if (const auto Kind = String(Choice, TEXT("kind")); !bAssembly && !SameWireText(Kind, Group))
+                {
+                    Group = Kind;
+                    Panel->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[SNew(STextBlock).Font(Style.Title(15)).ColorAndOpacity(Style.Gold)
+                        .Text(FText::FromString(Kind == TEXT("workshop") ? TEXT("Workshop") : TEXT("Fires")))];
+                }
                 Panel->AddSlot().AutoHeight().Padding(0, 6, 0, 10)[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(SBox)
                         .WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(*Glyph))]]
                     + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Eyebrow(10.5f)).ColorAndOpacity(Style.Ink)
                         .Text(FText::FromString(Name)).AutoWrapText(true)]];
                 BuildLabel(*Panel, String(Choice, TEXT("description")));
+                for (const auto& Value : Array(Choice, TEXT("inputs")))
+                {
+                    const auto Input = Record(Value);
+                    FString Cost = BuildCost(String(Input, TEXT("name")), NumberOr(Input, TEXT("quantity"), 0));
+                    double Available = NumberOr(Loose, *String(Input, TEXT("definitionId")), 0);
+                    if (Number(Input, TEXT("available"), Available) || !bAssembly)
+                        Cost += FString::Printf(TEXT(" (%s free in your pack)"), *FText::AsNumber(Available).ToString());
+                    BuildLabel(*Panel, Cost);
+                }
                 if (bAssembly)
                 {
-                    for (const auto& Value : Array(Choice, TEXT("inputs")))
-                    {
-                        const auto Input = Record(Value);
-                        FString Cost = BuildCost(String(Input, TEXT("name")), NumberOr(Input, TEXT("quantity"), 0));
-                        double Available;
-                        if (Number(Input, TEXT("available"), Available))
-                            Cost += FString::Printf(TEXT(" (%s free in your pack)"), *FText::AsNumber(Available).ToString());
-                        BuildLabel(*Panel, Cost);
-                    }
                     TArray<FString> Tools;
                     for (const auto& Value : Array(Choice, TEXT("tools")))
                     {
@@ -144,7 +152,6 @@ void AOpenLegendPlayer::ReadBuildChoices()
                         BuildLabel(*Panel, FString::Join(Tools, TEXT(" or ")) + TEXT(" (tool you keep)"));
                     if (bAuthorized && !bAllowed) BuildLabel(*Panel, String(Choice, TEXT("reason")));
                 }
-                else BuildLabel(*Panel, BuildCost(String(Choice, TEXT("inputName")), NumberOr(Choice, TEXT("inputQuantity"), 0)));
                 const double Work = NumberOr(Choice, TEXT("workSeconds"), 0);
                 if (Work > 0) BuildLabel(*Panel, FText::AsNumber(Work).ToString() + TEXT(" game seconds of work, plus walking."));
                 BuildLabel(*Panel, String(Choice, TEXT("help")));

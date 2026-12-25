@@ -700,7 +700,7 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             const bool bReachable = Surfaces.ContainsByPredicate(
                 [&](const FSurface& Ground) { return Ground.Contains(Placement.Foot); });
             if (Name.IsEmpty() || !bReachable) Placement.Id.Reset();
-            else Workables.Add(Placement.Id, FWorkable{Placement, Name, {}, Name, Placement.Width, Placement.Height,
+            else Workables.Add(Placement.Id, FWorkable{Placement, Name, {}, Placement.Key, Name, Placement.Width, Placement.Height,
                 CanopyKeys.Contains(Placement.Key)});
         }
         const bool bLedge = FordCentre && Placement.Foot.X < 0. && Placement.Key == RiverStone &&

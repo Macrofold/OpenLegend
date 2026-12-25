@@ -39,8 +39,24 @@ void AOpenLegendScene::UpdateWorkables(const FObject& View, double Seconds)
             const auto Change = Changes.FindRef(Pair.Key);
             auto& Shown = Pair.Value.Change;
             if (Change == Shown || (Change && Shown && FJsonValue::CompareEqual(*Change, *Shown))) continue;
+            // Only work that goes on in front of the player makes a sound. A tree that comes into
+            // view already cut had no row before.
+            const auto Cut = [](const TSharedPtr<FJsonValue>& Row) { return NumberOr(Record(Row), TEXT("cut"), 0); };
+            const bool bNewCut = Shown && Cut(Change) > Cut(Shown);
+            auto Was = Pair.Value.Fall;
             Shown = Change;
             ShowWorkable(Pair.Key, Pair.Value, Record(Change));
+            if (bNewCut) ShowNewCut(Pair.Key, Pair.Value);
+            if (!Was) continue;
+            auto& Now = Pair.Value.Fall;
+            if (Now && Now->LandsAt == Was->LandsAt)
+            {
+                Now->bCracked = Was->bCracked;
+                Now->bRushed = Was->bRushed;
+                Now->bLanded = Was->bLanded;
+            }
+            // The server may report the landing a moment before this clock gets there.
+            else if (!Was->bLanded && FMath::Abs(SceneryClock - Was->LandsAt) < 3. * ContactClockRate) LandTree(*Was);
         }
     }
     if (!FallingTrees.IsEmpty()) SetActorTickEnabled(true);
@@ -100,6 +116,7 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
         Now.Width = NumberOr(Look, TEXT("width"), 0);
         Now.Height = NumberOr(Look, TEXT("height"), 0);
     }
+    Workable.Key = Now.Key;
     Workable.Name = Change ? String(Change, TEXT("name")) : Workable.OriginalName;
     Workable.Width = Now.Width;
     Workable.Height = Now.Height;
@@ -123,8 +140,8 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
     if (Now.Height <= 0. || Now.Width <= 0.) return;
     if (!bShowOriginal)
     {
-        // Stumps have no models of their own yet. They share the forest's old stump, or a
-        // low plain shape in a build without that art.
+        // Without a model of its own, a stump shares the forest's old one. A build without
+        // that art draws a low plain shape.
         const FString Key = SceneryArt.Paths.Contains(SceneryArt.VisibleKey(Now)) ? SceneryArt.VisibleKey(Now)
             : FloorForms.IsValidIndex(1) ? FloorForms[1] : FString();
         const FString* Path = SceneryArt.Paths.Find(Key);
@@ -133,7 +150,9 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
             const bool bWood = Workable.bTree && Model->ContainsPhysicsTriMeshData(false);
             auto* Part = PlantBatch(Key, *Model, {FTransform(FRotator(0, FSceneryArt::Bearing(Now), 0), FVector::ZeroVector,
                 FVector(Now.Width, Now.Width, Now.Height))}, bWood, true);
-            Part->SetWorldLocation(ToScene(Now.Foot));
+            // Banks and rocks sit in the soil, as the ones that the map drew do.
+            const double Sink = EmbeddedKeys.Contains(Now.Key) ? .16 * Now.Height : 0.;
+            Part->SetWorldLocation(ToScene(Now.Foot - FVector(0., Sink, 0.)));
             Scenery.Add(Part);
             Workable.Parts.Add(Part);
         }

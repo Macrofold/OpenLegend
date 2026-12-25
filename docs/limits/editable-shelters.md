@@ -118,6 +118,12 @@ The object owner integrates old exposure before transfer and validates the whole
 
 This selected extension changes the earlier blanket active-material nesting restriction for a useful organized camp store. It preserves the deliberately non-punitive material law: no new health, rest, crafting, ignition, food or strength effect. The profile is implemented; the remaining combined and player checks stay open in SH12.
 
+## SH-L21 — 32 kinds of tool for one kind of work on a fence
+
+**Current · Restrictiveness: Very safe.** A world can name at most 32 tools that set posts, repair or damage one family of fences. The bundled world names 30 for damage, because each shape counts once for every metal.
+
+**Reason / tradeoff:** Each kind is one more look through a person's belongings when they plan that work. The number has room for two more and isn't measured.
+
 ## Maintained records
 
 - Behavior and scenarios: [editable shelters](../projects/editable-shelters-feature-spec.md).

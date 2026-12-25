@@ -23,6 +23,8 @@ bool OpenLegendCaptionTimersPaused();
 bool OpenLegendShowFrameRate();
 float OpenLegendCaptionReadingScale();
 float OpenLegendVoiceVolume();
+// Sounds of the world, such as an axe or a falling tree. Read each time that one starts.
+float OpenLegendEffectsVolume();
 bool OpenLegendHighLumenTier();
 void SetOpenLegendGraphicsTier(bool bHighLumen);
 void ApplyOpenLegendGraphicsTier();

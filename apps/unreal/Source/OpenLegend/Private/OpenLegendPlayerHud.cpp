@@ -438,6 +438,7 @@ void AOpenLegendPlayer::BuildHud()
         FSimpleDelegate::CreateWeakLambda(this, [this] { Escape(); }))
         : SNullWidget::NullWidget;
     CraftingPanel = SessionOwner ? MakeOpenLegendCrafting(*SessionOwner, CanSubmit, Submit,
+        [Weak](const FString& Kind, const FObject& At) { if (auto* Player = Weak.Get()) Player->WalkToPiece(Kind, At); },
         FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Closed); })) : SNullWidget::NullWidget;
     if (SessionOwner)
     {
@@ -1139,7 +1140,7 @@ void AOpenLegendPlayer::BuildHud()
             .Visibility_Lambda([this, AtEntry, ReviewReminder, ShowStopChoice] {
                 if (AtEntry()) return EVisibility::Collapsed;
                 if ((Storage && Storage->Phase == EStoragePhase::Offer) || ReviewReminder() || ShowStopChoice() || CanStopLocomotion() || CurrentTrip()) return EVisibility::Visible;
-                return HasVisibleOutcome() || ShowsPendingNotice()
+                return HasVisibleOutcome() || ShowsPendingNotice() || (Scene && !Scene->SoundCaptions().IsEmpty())
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 // Anchor the offer above transient notices. If a notice expires
@@ -1210,6 +1211,10 @@ void AOpenLegendPlayer::BuildHud()
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
                         ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                     .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game to confirm your request…")); })]
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
+                    .Visibility_Lambda([this] { return Scene && !Scene->SoundCaptions().IsEmpty()
+                        ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                    .Text_Lambda([this] { return Scene ? FText::FromString(Scene->SoundCaptions()) : FText::GetEmpty(); })]
                 ]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [NarrowHotbar, HotbarClearance] { return FMargin(16, 12, NarrowHotbar() ? 16 : 64, HotbarClearance()); }))[

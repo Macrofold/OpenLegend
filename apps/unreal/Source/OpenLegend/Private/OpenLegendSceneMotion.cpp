@@ -334,6 +334,7 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
     }
     if (!bPictureAnimationPaused) SceneryClock += DeltaSeconds * ContactClockRate;
     for (const FString& Id : FallingTrees) PoseFallingTree(Workables.FindChecked(Id));
+    TickWork(DeltaSeconds);
     if (AnimateFire())
     {
         // One presentation clock for all plumes and at most eight local lights.

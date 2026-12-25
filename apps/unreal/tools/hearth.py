@@ -67,10 +67,14 @@ def mottling(x, y, z, phase):
             + .15 * cos(273*x + 211*z)*sin(231*y + phase))
 
 
-def worn_fragment(part, topology, rng, center, size, rotation, category, tint):
-    """Shape a rounded block by asymmetric fracture planes with shallow relief."""
+def worn_fragment(part, topology, rng, center, size, rotation, category, tint, soot=.363, power=None):
+    """Shape a rounded block by asymmetric fracture planes with shallow relief.
+
+    `soot` is how far from the middle a fire has blackened stone, in metres. A lower `power`
+    gives a rounder stone.
+    """
     directions, faces = topology
-    power = rng.uniform(4.0, 8.5) if category == STONE else rng.uniform(2.5, 4.8)
+    power = power or (rng.uniform(4.0, 8.5) if category == STONE else rng.uniform(2.5, 4.8))
     phase = rng.uniform(0, tau)
     cuts = [(unit(tuple(rng.uniform(-1, 1) for _ in range(3))), rng.uniform(.68, .99))
             for _ in range(7 if category == STONE else 5)]
@@ -109,10 +113,10 @@ def worn_fragment(part, topology, rng, center, size, rotation, category, tint):
         tone = 1 + .27 * texture
         if category == STONE:
             # Carbon deposits cling to the fire-facing lower stone and irregular cracks.
-            inside = min(1., max(0., (.363 - hypot(x, z)) / .095))
-            soot = inside * (.85 + .14 * texture) * (1. - .22*y/size[1])
+            inside = min(1., max(0., (soot - hypot(x, z)) / .095))
+            carbon = inside * (.85 + .14 * texture) * (1. - .22*y/size[1])
             strata = 1 - .16 * max(0., sin(183*y + 25*x - 17*z + phase))**8
-            tone *= (1 - soot) * strata * (.74 + .26*min(1., y/.032))
+            tone *= (1 - carbon) * strata * (.74 + .26*min(1., y/.032))
         elif category == CHAR:
             tone *= .75 + .25*min(1., (y-bottom)/size[1])
         colors.append(tuple(max(.003, a*tone) for a in tint))

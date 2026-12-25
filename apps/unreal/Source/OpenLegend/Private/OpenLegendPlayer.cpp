@@ -690,9 +690,11 @@ void AOpenLegendPlayer::ApplyView()
     {
         const uint64 Before = Scene->CameraGeometryRevision();
         Scene->Apply(View);
+        Scene->ShowWork(View);
         if (Before != Scene->CameraGeometryRevision()) Steering.RecheckBlockingGeometry();
     }
     UpdateStorage(View);
+    UpdatePieceWalk(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
     const auto Access = Object(View, TEXT("access"));
     const FString Scope = String(Access, TEXT("scope"));
@@ -1824,6 +1826,25 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
     if (PointerCheck) ++PointerCheck->Commands;
 #endif
     return true;
+}
+
+void AOpenLegendPlayer::WalkToPiece(const FString& Kind, const FObject& Destination)
+{
+    PieceWalk.Reset();
+    if (!WalkTo(Destination)) return ShowOutcome(TEXT("Could not start that walk."));
+    PieceWalk.Emplace(FPieceWalk{Kind, Steering.CurrentIntent()});
+}
+
+void AOpenLegendPlayer::UpdatePieceWalk(const FObject& View)
+{
+    if (!PieceWalk) return;
+    const auto Current = Steering.CurrentIntent();
+    const bool bCurrent = Current.Intent == PieceWalk->Walk.Intent && SameWireText(Current.Epoch, PieceWalk->Walk.Epoch);
+    const bool bInReach = Array(View, TEXT("stationsInReach")).ContainsByPredicate([this](const auto& Kind)
+        { return Kind && Kind->Type == EJson::String && SameWireText(Kind->AsString(), PieceWalk->Kind); });
+    if (bCurrent && !bInReach) return;
+    PieceWalk.Reset();
+    if (bCurrent) StopLocomotion();
 }
 
 bool AOpenLegendPlayer::StopLocomotion()
