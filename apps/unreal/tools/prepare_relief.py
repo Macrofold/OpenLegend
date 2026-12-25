@@ -1,11 +1,39 @@
 """Sample the surveyed horizon and cliff face. Never synthesize missing measurements."""
 
 import hashlib
+from http.client import HTTPException, IncompleteRead
 import io
 import shutil
+import ssl
 import tempfile
+import time
+from urllib.error import URLError
 from urllib.request import urlopen
 import zipfile
+
+
+def download(url, handle):
+    """Fetch one survey tile into an empty file, waiting up to 85 s in total between four attempts.
+
+    The survey server sometimes drops a transfer or answers 404 for a tile it serves
+    minutes later. One lost tile would discard the whole package run. Local write
+    errors, such as a full disk, stop at once.
+    """
+    for wait in (5, 20, 60, None):
+        try:
+            with urlopen(url, timeout=90) as response:
+                shutil.copyfileobj(response, handle)
+                # A dropped transfer of known length can end without an exception.
+                if response.length:
+                    raise IncompleteRead(b"", response.length)
+            return
+        except (URLError, HTTPException, ConnectionError, TimeoutError, ssl.SSLError) as error:
+            if wait is None:
+                raise OSError(f"Survey download failed four times: {url}: {error}") from error
+            print(f"Survey download failed ({error}). Trying again in {wait} s: {url}", flush=True)
+            handle.seek(0)
+            handle.truncate()
+            time.sleep(wait)
 
 
 def prepare(source, output, survey):
@@ -25,8 +53,7 @@ def prepare(source, output, survey):
         with ((source / (tile + ".zip")).open("rb") if source else tempfile.TemporaryFile()) as handle:
             if not source:
                 url = "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/2/"
-                with urlopen(url + tile, timeout=90) as response:
-                    shutil.copyfileobj(response, handle)
+                download(url + tile, handle)
             with zipfile.ZipFile(handle) as archive:
                 raster, = [entry for entry in archive.namelist() if entry.endswith("_DTM_2m.tif")]
                 data = archive.read(raster)
