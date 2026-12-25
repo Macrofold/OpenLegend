@@ -85,6 +85,16 @@ This creates a strong expedition rhythm: **prepare → leave safety → accumula
 
 Update 2.0 makes fog a mechanical state rather than only visual weather. GSC says both player and enemies see and hear less in fog, creating opportunities for sneaking or avoidance. Patch 2.0.5 further adjusted NPC hearing in fog, rain and thunderstorms. The current stealth/perception model should therefore not be inferred solely from launch reviews.
 
+### Weather faults show how many systems depend on it
+
+GSC's emission guide says some residents watch for emissions and warn others, and that the player's map marks the nearest shelter. [Emission guide](https://support.stalker2.com/hc/en-us/articles/27929344430353-Emission)
+
+Later patches repaired cases where those systems disagreed:
+- Update 1.2 fixed rain that lasted for the rest of the game after one mission, NPCs stuck in doorways after an emission, and a shelter marker on a building nobody could enter. [1.2 notes](https://www.shacknews.com/article/143108/stalker-2-update-1-2-patch-notes)
+- Update 2.0.5 fixed fog left indoors after rain, rain that vanished after loading, and emissions that jumped to clear sky. [2.0.5 notes](https://www.shacknews.com/article/150689/stalker-2-update-205-patch-notes)
+
+**Interpretation:** weather that touches cover, saving, NPC movement and map markers needs one shared answer about what is sheltered. [Weather across games](../../../../docs/research/weather/games.md#stalker-2) has the comparison.
+
 ### Useful absences: character builds, crafting, party/romance and settlement management
 
 Skif is a **fixed authored protagonist**, not a blank character-creation chassis. The base game has no selectable class, attribute-allocation screen, XP level ladder or perk/skill tree; progression comes through gear, artifacts, tools, reputation, access and player knowledge. Equipment upgrades performed by technicians are real progression, but they are not a general player crafting profession where ingredients are freely combined into weapons or structures.
@@ -492,6 +502,8 @@ The transferable principle is **persistent hostility with readable causality**: 
 - [Beginner guide](https://support.stalker2.com/hc/en-us/articles/27929320406929-Beginner-s-Guide-FAQs) — survival loop, Emissions, resources and current A-Life description.
 - [Anomaly guide](https://support.stalker2.com/hc/en-us/articles/27929296711185-Anomalies) — bolt/detector/anomaly rules.
 - [Artifact guide](https://support.stalker2.com/hc/en-us/articles/29871997411473-Artifacts-and-finding-them-with-detectors) — detector behavior and artifact tradeoffs.
+- [Emission guide](https://support.stalker2.com/hc/en-us/articles/27929344430353-Emission) — warnings, residents' reactions and shelter markers; accessed December 24, 2026.
+- [Update 1.2 notes](https://www.shacknews.com/article/143108/stalker-2-update-1-2-patch-notes), February 13, 2025, and [Update 2.0.5 notes](https://www.shacknews.com/article/150689/stalker-2-update-205-patch-notes), September 10, 2026 — GSC patch text reposted by Shacknews; weather and emission fixes, accessed December 24, 2026.
 - [NPC interactions](https://support.stalker2.com/hc/en-us/articles/27929396562065-NPC-Interactions) and [Hubs](https://support.stalker2.com/hc/en-us/articles/27929313982609-Hubs) — reputation, technicians, guides, services and travel.
 - [Zone Kit Phase 2](https://www.stalker2.com/news/zone-kit-phase-2-new-features) — current official mod-authoring scope.
 - [2.0 mod compatibility FAQ](https://www.stalker2.com/news/mods-cost-of-hope-update-2-0-faq) — engine-overhaul compatibility and creator early access.

@@ -18,6 +18,7 @@ These established documents own supported behavior and explicitly labeled remain
 | World creation and reviewed invention                  | [World Agent](../world-agent-runtime.md), [invention foundation](../invention-foundation.md)                    |
 | Saving and return                                      | [Save/load](../save-and-load.md)                                                                                |
 | Food, hunger and prolonged underfeeding                | [Food and hunger](food-and-hunger.md)                                                                           |
+| Rain, snow, wind, fog and lightning                    | [Weather](weather/README.md)                                                                                    |
 | Camps, conflict and people                             | [Base-world rules](../worlds/base/README.md)                                                                    |
 | Graphics, character detail and shading                 | [Character detail and shading](graphics/character-detail-and-shading.md) (planned UE5 client targets)           |
 | Scale and belonging targets                            | [Product scalability](../product-scalability/README.md)                                                         |

@@ -54,6 +54,10 @@ The generator reference documents different models and more than one route to op
 
 Water can be stored, collected or obtained from sources outside the initial house. Its uses include drinking, cooking, washing and growing food, with source quality and treatment relevant to safe consumption **within the game's rules**. Possessing a rain collector and maintaining a usable water supply are not synonymous. This section describes the simulation, not real-world medical or equipment advice. [G13]
 
+### Weather systems visible in the code
+
+An unofficial listing of the game's code for build 41.65 names warm, cold and stationary fronts, front strength, weather periods, a forecaster, snow strength, fog, wind that pushes characters, wind noise, and messages that send weather from the server to players. [C1] The listing gives names without explanations. It shows that these parts existed in that build, not how they behave, how well they work or what Build 42 changed. [Weather across games](../../../../docs/research/weather/games.md#project-zomboid) has the comparison.
+
 ### Farming, animals and manufacturing
 
 Agriculture connects planting conditions, season, water and crop care to later food. More skill reveals information about a plant as well as improving the player's practical capabilities. A bed of crops is therefore a delayed commitment, not instant replacement for scavenged meals. The referenced page carries older-build warnings; precise growing times, optimal calendars and yields are not asserted as current constants. [G11]
@@ -249,6 +253,7 @@ Accessed September 26, 2026. Wiki pages are first-party-hosted, volunteer-mainta
 - **P11 — [Sky High][P11], September 2023.** Historical UI/access work; proposals distinguished from later shipped features.
 - **P12 — [Stable plans][P12], July 24, 2026.** Legacy-branch and promotional-production context; future tool work not counted as delivered.
 - **P13 — [Steam store][P13].** September 26 Early Access, release and filtered review capture; no invented USD price or earnings.
+- **C1 — [Climate manager code listing][C1], build 41.65.** Unofficial generated reference, accessed December 24, 2026. Member names only, without descriptions; not developer documentation.
 - **G1–G13 — [Health][G1], [Knox Infection][G2], [Skill][G3], [Occupation][G4], [Moodle][G5], [Vehicle][G6], [Electricity][G7], [Generator][G8], [Clothing][G9], [Crafting][G10], [Agriculture][G11], [Animal Care][G12], [Water][G13].** Documented system references; Animal Care is explicitly incomplete and early-42-tagged. A separate Death-page request failed; its unseen contents are not asserted.
 - **R1 — [Hollett review][R1].** Complete personal review; ambiguous date retained.
 - **R2 — [Fernández review][R2].** Complete Spanish criticism, March 4, 2022; English paraphrase, imprecise mechanics statements excluded.
@@ -270,6 +275,7 @@ Accessed September 26, 2026. Wiki pages are first-party-hosted, volunteer-mainta
 [P11]: https://projectzomboid.com/blog/news/2023/09/sky-high/
 [P12]: https://projectzomboid.com/blog/news/2026/07/build-42-stable-plans/
 [P13]: https://store.steampowered.com/app/108600/Project_Zomboid/
+[C1]: https://zomboid-javadoc.com/41.65/zombie/iso/weather/ClimateManager.html
 [G1]: https://pzwiki.net/wiki/Health
 [G2]: https://pzwiki.net/wiki/Knox_Infection
 [G3]: https://pzwiki.net/wiki/Skill

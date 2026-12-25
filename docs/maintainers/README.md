@@ -66,6 +66,10 @@ The [completed Rust game server record](completed/2026/rust-game-server.md) link
 
 [Action execution and skilled input (ASE01–ASE12)](action-execution-and-skill-expression.md) owns delivery of [ND38's feature specification](../projects/action-execution-and-skill-expression-feature-spec.md), [technical design](../projects/action-execution-and-skill-expression-tech-design.md), [selected world rules](../worlds/base/skilled-action-execution.md) and [limits](../limits/action-execution-and-skill-expression.md). Movement during preparation, animated timed release, exact pointer-directed attacks and bounded local bodily evasion share the native combat owners. ASE tracks the combat-only correction, focused qualification and independent player acceptance. CTR and ordinary action/craft owners retain authoritative contact, permission and material effects.
 
+## Weather
+
+[Weather (WX01–WX23)](weather.md) owns delivery of the [feature specification](../features/weather/README.md) and [technical design](../projects/weather-tech-design.md), with [limits](../limits/weather.md), [bundled values](../worlds/base/weather.md) and [research](../research/weather/README.md).
+
 ## Acoustic stealth and physical sound
 
 [Acoustic stealth (ACS00–ACS08)](acoustic-stealth.md) owns delivery of the completed [feature specification](../projects/acoustic-stealth-feature-spec.md) and [technical design](../projects/acoustic-stealth-tech-design.md), with [constraints](../limits/acoustic-stealth.md) and the bundled [physical-sound policy](../worlds/base/physical-sound.md). SAD-C and the selected ND13/ND16 design slices are complete; implementation and qualification remain open. Supported physical sources and speech share the hearing owner, perspective evidence and native response integration.

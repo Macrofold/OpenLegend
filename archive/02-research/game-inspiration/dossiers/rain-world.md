@@ -30,6 +30,8 @@ Most campaigns divide play into cycles. The player gathers a required amount of 
 
 A player with enough food may still explore farther, but every extra room consumes time and increases the chance of failing to return to shelter. The result is not merely a timer; it is a pressure field making map knowledge, creature knowledge and resource knowledge interact.
 
+A normal cycle lasts a random 6.5–13 minutes. The background darkens a minute before the end, and shaking and rumbling begin 30 seconds before. Rain then builds from drizzle to lethal over about 45 seconds. After a failed shelter, a milder rain can last two to five minutes, during which creatures often try to return to their dens. [Rain](https://rainworld.miraheze.org/wiki/Rain). Our interpretation: the warning works because it reaches the eyes first, then the body and ears, while there is still time to choose. [Weather across games](../../../../docs/research/weather/games.md#rain-world) has the comparison.
+
 ### Karma, gates and failure
 
 Successful hibernation generally raises karma and death lowers it. Region gates display a required karma symbol. Repeated deaths can block immediate onward travel even after the player physically reaches a gate, while several successful cycles can restore access. The system gives survival meaning but can turn exploration failure into repetition; GameSpot and Nintendo World Report identify precisely that tension.
@@ -257,6 +259,7 @@ The transferable principle is not "make everything brutally hard." It is **give 
 ### Community/participation sources read
 - [Official Rain World Wiki — Scavenger](https://rainworld.miraheze.org/wiki/Scavenger) — community-maintained mechanics reference for reputation/trading.
 - [Steam Charts](https://steamcharts.com/app/312520) — third-party concurrency history; not sales.
+- [Official Rain World Wiki — Rain](https://rainworld.miraheze.org/wiki/Rain) — community-maintained cycle timing and warning stages; extracted passages read December 24, 2026, not timed in play.
 - [Steam current reviews](https://steamcommunity.com/app/312520/reviews/) and [all-time helpful](https://steamcommunity.com/app/312520/reviews/?browsefilter=toprated&l=english&p=1) — qualitative player sampling only.
 
 ### Critical sources read

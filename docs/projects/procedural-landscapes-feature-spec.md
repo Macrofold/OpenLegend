@@ -6,7 +6,7 @@
 
 **Goal.** Give a traveler a reason to take a detour, a reason to settle and a reason to return. Let a creator revise one approach without rebuilding the valley. Aim to meet or exceed Crimson Desert’s landscape craft in normal play, with the human scale and working settlements of Pax Dei. Judge an original place by the [bundled world’s art direction](../../art-direction/decisions.md#current-visual-requirements) and [playable landscape requirements](../features/unreal-player/landscapes-and-building.md).
 
-**Playable today.** Main has [footing and wading](../worlds/base/navigation.md), [finite fishing](../worlds/base/river-fishing.md), animal behavior and [rain exposure under shelter](../worlds/base/editable-shelters.md#ordinary-daily-rain-and-the-roofs-benefit). The daily 16:00–18:00 shower affects materials. Regional weather and visible precipitation are future experiments. Decorative trunks can shorten the camera or intercept clicks even where a body can pass. Test those separately from physical movement.
+**Playable today.** Main has [footing and wading](../worlds/base/navigation.md), [finite fishing](../worlds/base/river-fishing.md), animal behavior and [rain exposure under shelter](../worlds/base/editable-shelters.md#ordinary-daily-rain-and-the-roofs-benefit). [Weather](../features/weather/README.md) changes from day to day over the whole map. Different weather in different regions remains a future experiment. Decorative trunks can shorten the camera or intercept clicks even where a body can pass. Test those separately from physical movement.
 
 ## Opening demo and expansion
 

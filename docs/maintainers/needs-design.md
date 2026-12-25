@@ -695,6 +695,8 @@ The [Enshrouded building study](../../archive/02-research/game-inspiration/dossi
 
 **Selected optical material/light scope: Done — designed.** [VG](vision-and-gaze.md) specifies world-owned light, surface contrast and independent visual/light transmission versus collision/attack obstruction. Runtime remains open; this does not adopt heat transfer, ignition/spread or broader weather/material families.
 
+**Weather: Done — designed.** [Weather](../features/weather/README.md) and its [technical design](../projects/weather-tech-design.md) own changing conditions, their effects on bodies, fires, hearing and sight, and lightning. [WX](weather.md) owns delivery.
+
 **Selected rain/moisture consumer delivered; heat product proposal prepared, technical/expanded families open.** Reuse [shelter evidence](../verification/editable-shelters.md), BW19 campfire care and shared state. [Heat and materials](../projects/heat-and-materials-feature-spec.md), [HM](heat-and-materials.md) and INV-6/BW26 own selected thermal stages.
 
 Choose actual playable heating/ignition/spread/extinguishing or transformation effects and bounded neighborhoods, material ownership, time and geometry consequences. The selected fire stage retains the dry-twig/substantial-wall comparison. First firing does not require general weather, body injury, food aging or a wet-tinder penalty. Sources: [material properties](../../archive/03-design-proposals/evolving-materials-and-construction.md), [heat/fire](../../archive/03-design-proposals/heat-and-fire.md) and [state influences](../../archive/03-design-proposals/state-systems-and-future-influences.md).

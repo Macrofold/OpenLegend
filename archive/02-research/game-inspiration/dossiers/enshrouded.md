@@ -151,6 +151,12 @@ Sheltered/rested conditions and a home's **Comfort** create a positive reward fo
 
 Keen's FAQ describes enemies targeting players rather than dwellings. This explains the sanctuary-oriented design; it is not a guarantee that every object is immune to every damage or editing route. Permissions, player damage and base destruction must be checked separately. [FAQ](https://enshrouded.com/en-US/FAQ) · [Hosting and world governance](enshrouded/04-hosting-and-world-governance.md).
 
+### Weather, wetness and cold
+
+Weather arrived with Update 4 on November 5, 2024. [Update list](https://senseos.gg/wiki/enshrouded/updates/) Sixteen days later Keen made rain less frequent and slightly longer, saying there had been too much of it. The same patch made roofs stop rain more reliably, sped up drying under cover, dulled animals' senses in rain as enemies' already were, showed cold more clearly on its meter and doubled the time before unprotected players freeze, from 10 to 20 seconds. [Patch v0.7.4.1](https://enshrouded.com/en-US/news/changelog-for-patch-5-v0741)
+
+As of October 2026 a guide lists being wet as 30 percent off stamina and its recovery for 15 minutes, removed sooner by a fire. [Wet guide](https://allthings.how/enshrouded-how-to-get-rid-of-wet-debuff/) **Interpretation:** the quick corrections addressed frequency, trustworthy cover and recovery rather than how rain looks. [Weather across games](../../../../docs/research/weather/games.md#enshrouded) has the comparison.
+
 ### Survivor rescue and crafting specialization
 
 Progression sends the Flameborn to rescue/recover **survivor NPCs** who can be summoned/placed at the base and unlock specialized crafting/quest capabilities. Major crafting-survivor roles include blacksmith-, alchemist-, farmer-, carpenter- and hunter-like domains, later supplemented by additional NPC services such as barber/customization.
@@ -840,6 +846,11 @@ https://www.cgmagonline.com/review/game/enshrouded-1-0-pc-review/
 
 **S34 — Linked specialist source registers, October 25, 2026.** The supplements annotate the additional release chronology, economic estimates, construction/lore/tool documents, and provider/server sources. Use their dates, definitions and access limits; this entry does not independently recertify every historical community reference.  
 [Building/creation and R15](enshrouded/01-building-and-creation.md) · [Development/economics](enshrouded/02-development-and-commercial-history.md) · [Hosting/governance](enshrouded/04-hosting-and-world-governance.md)
+
+**S35 — Weather sources, accessed December 24, 2026.** Keen's patch v0.7.4.1 notes, November 21, 2024, are primary for the corrections and their reason. The community update list supplies the first weather release date. The guide, updated October 24, 2026, supplies the wet penalty and was not tested in play.  
+https://enshrouded.com/en-US/news/changelog-for-patch-5-v0741
+https://senseos.gg/wiki/enshrouded/updates/
+https://allthings.how/enshrouded-how-to-get-rid-of-wet-debuff/
 
 ### Suggested reading route
 

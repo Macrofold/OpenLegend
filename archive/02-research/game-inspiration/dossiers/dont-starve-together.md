@@ -267,6 +267,27 @@ Each season alters:
 
 The game therefore makes **the calendar a world-state machine**.
 
+### Rain, wetness and snow
+
+Rain has a memory instead of a daily dice roll:
+- moisture builds while the weather is dry;
+- rain starts when it reaches a randomly chosen upper limit;
+- heavier rain empties the moisture faster;
+- rain stops at a random lower limit;
+- each season changes the speed and the limits.
+
+Getting wet rises much faster than the rain does. One point of wetness takes about 108 seconds in the lightest rain and 1.3 seconds in the heaviest. Trees block 35 percent, an umbrella 90 and a rain coat all of it.
+
+Wetness then reaches other systems:
+- someone half wet can feel about 15 degrees colder;
+- wet fuel lasts three quarters as long;
+- wet food spoils 30 percent faster;
+- the ground counts as wet above 35 and stays wet until it falls below 15.
+
+[Rain](https://dontstarve.wiki.gg/wiki/Rain/DST) · [Wetness](https://dontstarve.wiki.gg/wiki/Wetness/DST).
+
+**Interpretation:** the build-up lets players read the sky, and the gap between the two ground limits stops the state from flickering. [Weather across games](../../../../docs/research/weather/games.md#dont-starve-together) has the comparison.
+
 ### Seasonal giants and bosses
 
 Seasonal/world bosses include examples such as:
@@ -1359,6 +1380,7 @@ This dossier does **not** claim the separate global P01 packet reconciliation is
 - **[World Customization](https://dontstarve.wiki.gg/wiki/World_Customization/Don%27t_Starve_Together).**
 - **[Nightmare Fuel](https://dontstarve.wiki.gg/wiki/Nightmare_Fuel/DST).**
 - **[Ancient Fuelweaver](https://dontstarve.wiki.gg/wiki/Ancient_Fuelweaver).**
+- **[Rain](https://dontstarve.wiki.gg/wiki/Rain/DST) and [Wetness](https://dontstarve.wiki.gg/wiki/Wetness/DST), accessed December 24, 2026.** Read as extracted passages; formulas not tested in play.
 
 These are community-maintained technical references. Current Klei release/test notes own lifecycle state; wiki numbers do not establish developer intent.
 

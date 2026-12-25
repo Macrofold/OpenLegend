@@ -109,6 +109,14 @@ Ordinary portals pair by matching tags and cannot normally carry specified cargo
 
 The map, pins and known locations externalize discoveries; special no-map/no-portal settings intentionally remove conveniences. This is a player-selected expedition contract, not proof that one universal difficulty best expresses the game's identity. [M-MOD; R2]
 
+### Weather, wetness and exposed buildings
+
+A weighted draw chooses each region's weather about every eleven real minutes. Meadows are clear most of the time, Swamps always rain, and Mountains usually have snow. The draw is fixed by the world clock, so everyone on a server gets the same result. These weights come from a fan-made calculator that rebuilds the game's weather in its own code. **They are not Iron Gate's figures.** [W1]
+
+Being wet lasts two minutes after the last soaking. It slows health and stamina recovery and prevents sleep, and a fire dries someone about ten times faster. Rain can take an exposed piece down to half its durability and no further, and a roof prevents it. Version 1.0 added snow that loads roofs, deep snow that must be cleared before building, and a snow shovel. [W2] Patch 1.0.30 makes cleared snow return over time and reduces snowstorm particles for performance. [W3] Guides disagree about which steep roof pieces are safe from snow. [W2] [W4]
+
+A 2021 thread shows the lasting argument. Some players call wet and cold a near-permanent penalty and ask for rain clothing. Others answer that a fire fixes it in seconds. [W5] **Interpretation:** the same rule feels fair or unfair depending on whether the remedy seems close. [Weather across games](../../../../docs/research/weather/games.md#valheim) compares this with other designs.
+
 ## 6. Other people, authored framing and shared continuity
 
 Hugin and Munin provide guidance; runestones, ruins, bosses, weather and the world tree provide mythic framing. Haldor, his sister Hildir and the Bog Witch are memorable functional encounters rather than a sprawling relationship simulation. The final campaign gains an ending, while settlement-building can continue. Meaningful spoilers in this dossier are confined mainly to boss names and the northern progression chain. [R1; R4; M-HILDIR; M-BOG]
@@ -285,6 +293,7 @@ All accessed September 26, 2026. References to community pages describe the retr
 - **R1–R5 — Original written criticism.** Livingston/PC Gamer, Rygh/Gamer.no, Pendle/Loot Level Chill, Talbot/Nintendo Life and Raiden_Robin/Jeuxvideo.com. Dates, editions and contrasting judgments are in section 10.
 - **S1–S2 — Steam user review bodies.** English helpful-all-time and negative-only surfaces; dates and methodological limits are in section 10.
 - **M-* — Community mechanics references.** Named pages below cover established rules, items and interactions. Indexed text was read where direct retrieval failed. These are community documentation, not developer code or a complete 1.0 database.
+- **W1–W5 — Weather sources, accessed December 24, 2026.** [Kirilloid's calculator][W1], community reimplementation, weather data as of September 13, 2026. [MGN weather guide][W2], updated December 22, 2026. [Patch 1.0.30][W3], Iron Gate, November 25, 2026. [Building-materials guide][W4], undated, version 1.0. [Wet-penalty thread][W5], Steam, March 7, 2021, player testimony only. Read as extracted passages, not tested in play.
 
 [V1]: https://www.valheimgame.com/news/valheim-1-0-has-arrived-/
 [V2]: https://www.valheimgame.com/support/valheim-1-0-faq/
@@ -339,3 +348,8 @@ All accessed September 26, 2026. References to community pages describe the retr
 [M-DVERGR]: https://valheim.fandom.com/wiki/Dvergr_rogue
 [M-BARREL]: https://valheim.fandom.com/wiki/Dvergr_barrel
 [M-MAGE]: https://valheim.fandom.com/wiki/Dvergr_mage
+[W1]: https://raw.githubusercontent.com/kirilloid/valheim/main/src/data/env.ts
+[W2]: https://mgn.gg/valheim/weather-cold-and-wet
+[W3]: https://www.valheimgame.com/news/patch-1-0-30/
+[W4]: https://mostlyalivesurvivalgaming.com/valheim/guides/complete-deep-north-building-materials-snow-damage-guide/
+[W5]: https://steamcommunity.com/app/892970/discussions/0/3102389184728081108

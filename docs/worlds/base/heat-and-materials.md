@@ -101,7 +101,7 @@ The optional moisture comparison uses DG13's single selected moisture amount, fr
 
 New delivered heat spends **30 units per full moisture amount removed** before warming that moist ignition target. With no rain, thermal and ambient contributions reduce the same amount once, stopping at dry; any remaining actual heat then warms the material. A fiber target starting at 2/3 moisture after the full shower receives a five-minute pilot's heat and remains wet: the pilot cannot ignite it. A dry matched fiber reaches its ignition threshold. The required dry twig versus substantial wall comparison is still performed separately.
 
-This adds no current campfire wet-tinder failure, crafting penalty, wet-wood law, dangerous body condition or usable-water output. First-shelter cover and ordinary crafting retain their own useful behavior.
+[Weather](weather.md) decides when it rains and makes rain and snow [use up an uncovered campfire's fuel faster](weather.md#fires-hearing-and-sight). Moisture on materials adds no wet-tinder failure, crafting penalty, wet-wood law or usable-water output. First-shelter cover and ordinary crafting retain their own useful behavior.
 
 ## 6. Practical arithmetic and operating scope
 

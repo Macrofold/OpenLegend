@@ -100,6 +100,12 @@ RDR2 is **not** a hard survival simulator:
 
 The system exists to make embodied care salient without dominating the Western drama.
 
+### Weather as setting and as something people mention
+
+A community list of script values names 22 kinds of weather, including drizzle, shower, sleet, hail, ground blizzard and whiteout, and gives each change a length in seconds. [R2-14](#r2-14) Rockstar's 2019 conference abstract describes clouds, fog and scattered light sharing one solution that artists can direct. [R2-15](#r2-15)
+
+For months, camp members warned players about the cold however hot it was. The remark had stopped by July 2021 without appearing in the patch notes. [R2-16](#r2-16) **Interpretation:** characters who comment on weather must check what is true around them. One wrong line, repeated daily, damages a camp that depends on seeming attentive. [Weather across games](../../../../docs/research/weather/games.md#red-dead-redemption-2) has the wider comparison.
+
 ## 4. Camp: a social home, economy, and narrative instrument
 
 The Van der Linde camp is the center of Story Mode.
@@ -1116,3 +1122,9 @@ No video or footage is represented as watched in this audit.
 
 <a id="r2-13"></a>**R2-13 — [Rockstar Games Service Status](https://support.rockstargames.com/servicestatus).** Rockstar Support current operational-status surface, checked September 27, 2026. Used only to establish that Red Dead Online service was operational on PS4, Xbox One and PC at the audit checkpoint; status is inherently time-sensitive.
 
+
+<a id="r2-14"></a>**R2-14 — [Weather types](https://raw.githubusercontent.com/femga/rdr3_discoveries/master/weather/weather_types.lua).** Community script-data list, undated, read December 24, 2026. Names and transition settings only; not Rockstar documentation and not evidence of how often each occurs.
+
+<a id="r2-15"></a>**R2-15 — [SIGGRAPH 2019 course page](https://advances.realtimerendering.com/s2019/index.htm).** Abstract of Fabian Bauer's Rockstar talk on the game's atmosphere, read December 24, 2026. Slides were not opened.
+
+<a id="r2-16"></a>**R2-16 — [The cold-warning fault](https://shacknews.com/article/125589/red-dead-redemption-2s-youll-freeze-bug-has-seemingly-been-fixed).** Shacknews, July 14, 2021, read December 24, 2026. Reports that the remark seems to have been fixed, not a developer confirmation.

@@ -7,6 +7,7 @@ Use the [architecture map](../architecture.md) to locate an implemented owner; r
 | Package authority and world-defined rules | [Engine/world boundaries](../engine-and-world-boundaries.md)                                       |
 | Identity and references                   | [Identity](../identity-and-references.md)                                                          |
 | Movement, contact and navigation          | [Spatial world](../spatial-world.md)                                                               |
+| Weather                                   | [Weather design](../projects/weather-tech-design.md)                                               |
 | State continuity and storage validation   | [Save/load](../save-and-load.md)                                                                   |
 | Private evidence, memory and attention    | [Memory](../memory-architecture.md), [perception/reactions](../events-perception-and-reactions.md) |
 | Character decision preparation            | [Situation-aware context](situation-aware-cognition-context.md)                                    |

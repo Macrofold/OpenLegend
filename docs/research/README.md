@@ -14,6 +14,7 @@ Research informs decisions; it grants no implementation or spending authority. C
 - [Game inspiration and case studies](../../archive/02-research/game-inspiration/README.md): source dossiers and [cross-game synthesis](../../archive/02-research/game-inspiration/synthesis/README.md) at their established paths; design proposals retain their own authority.
 - [Engine and runtime applications](../engine-research-guide.md): connects the [engine studies](../../research/README.md) to existing design questions, subsystem owners and evaluation work.
 - [Procedural environments](procedural-generation/README.md) explores how terrain, settlement and signs of use could shape a journey and survive later changes.
+- [Weather](weather/README.md): how released games use weather, and how to draw and sound it in Unreal Engine 5.9.
 - [Existing source research](../../archive/02-research/): historical sources indexed in place, read only for a relevant question.
 
 [Open decision owners](../maintainers/decisions/README.md) · [Verification](../verification.md) · [Benchmarks](../benchmarks/README.md)

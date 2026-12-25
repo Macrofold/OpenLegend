@@ -76,6 +76,10 @@ Weapons, bows and shields have separate limited inventories. Materials can be ga
 
 **Important equipment exception — acquisition spoilers:** the recovered Master Sword runs out of usable energy and recharges instead of being permanently discarded like an ordinary broken weapon. The guide gives approximately ten minutes for recovery. Pulling it from the Light Dragon requires two naturally obtained stamina wheels, not temporary food stamina or the predecessor's heart requirement. The relevant investment is therefore persistent traversal capacity; a story-significant item also changes replacement logistics. The guide's statement that twenty shrines are the minimum is not adopted as a universal lower bound because this dossier does not establish every alternative upgrade/conversion route. [Master Sword](#s-master)
 
+### Rain takes and gives
+
+Rain still makes climbing harder and puts out fires. It also strengthens certain weapons and lightning attacks, lengthens the waterfalls below sky islands, and makes grass and fallen enemies slippery, which helps shield surfing. [Rain details](#s-rain) Our interpretation: benefits change how rain feels only when players learn about them. The article presents these as details many players miss. [Weather across games](../../../../docs/research/weather/games.md#zelda-breath-of-the-wild-and-tears-of-the-kingdom) has the comparison.
+
 ### Early, middle and mature play
 
 **Early:** learn the powers, collect food and replacement equipment, obtain the paraglider, and establish mapping/safe routes. Hearts, stamina and suitable meals change journey feasibility. [Opening guide](#s-beginner), [Blessings](#s-blessing), [Purah Pad](#s-pad)
@@ -334,6 +338,8 @@ All accessed **September 26, 2026**, either in the original pass or the expressl
 <a id="s-master"></a>**Alana Hagues, Nintendo Life, May 22, 2023.** Guide body retrieved; acquisition and recharge, with meaningful location spoilers. The source's shrine-count shortcut is excluded rather than mistaken for an exhaustive minimum-route proof. [Source](https://www.nintendolife.com/guides/how-to-get-the-master-sword-in-zelda-tears-of-the-kingdom).
 
 <a id="s-gloom"></a>**Nintendo Life, Gloom Resistance guide, launch-era guide retrieved in the audit.** Affliction clearing, food, resistance and Stalhorse alternatives; no patch or damage-matrix test. [Source](https://www.nintendolife.com/guides/zelda-tears-of-the-kingdom-gloom-resistance-how-to-avoid-and-heal-gloom-damage).
+
+<a id="s-rain"></a>**Automaton, rain in Tears of the Kingdom, June 27, 2023.** Article body read as extracted passages on December 24, 2026; collects player discoveries and the writer's own tests, not developer documentation. [Source](https://automaton-media.com/en/news/20230627-19790/).
 
 ## Reading and viewing route
 

@@ -11,7 +11,7 @@ choice does not alter pinned construction definitions or saved mechanical work.
 
 Offer a flat, open, ground-supported canopy, with a second adjoining bay as its first extension. A player can choose a view, stop beside useful resources, shelter an exposed belonging, rest where their body fits or invite someone to the covered space. The arrangement is not an enclosed room, a new healing station or a requirement for adventuring.
 
-This selects a flat canopy before the earlier illustrative lean-to. Under the selected vertical-rain approximation, a slope adds no runoff, snow or wind benefit. Supporting that extra shape before ordinary building works would add choices without a corresponding use. The separately authorized single-bay leaning roof now qualifies under the same family. It offers a visual/layout choice without an extra weather or body benefit.
+This selects a flat canopy before the earlier illustrative lean-to. Under the selected vertical-rain approximation, a slope adds no benefit against rain, snow or wind. Supporting that extra shape before ordinary building works would add choices without a corresponding use. The separately authorized single-bay leaning roof now qualifies under the same family. It offers a visual and layout choice without a benefit the flat roof lacks.
 
 The introductory shelter scene supplies actual finite construction materials once. It is a finite new-world endowment in the first clearing; opening controls or restoring a world supplies no additional kit. A player in an existing world receives no retroactive free stock merely because the feature is installed. A creator may explicitly instantiate the kit through the existing authorized world-creation tools. This kit belongs to the supplied diagnostic scene. The required ordinary first-playable opening instead uses the natural-material profile below, with no construction endowment.
 
@@ -104,7 +104,7 @@ Replace a covering by choosing the incoming material and the outgoing material's
 
 ## Rain and drying for the first scene
 
-Use one authored local vertical-rain input. A controlled comparison scene starts with a **20-game-minute shower**, followed by dry weather while supported world time advances. This finite weather scene is enough to demonstrate cover and recovery; it is not a general seasonal-weather or forecasting system and does not repeat to force maintenance.
+Use one authored local vertical-rain input. A controlled comparison scene starts with a **20-game-minute shower**, followed by dry weather while supported world time advances. This finite scene demonstrates cover and recovery on its own. The ordinary world has [changing weather](weather.md) instead.
 
 The intact selected covering transmits **zero** vertical rain through its actual covered area. It does not protect a gap or a part of an item outside that area. Its outer surface can become wet while its underside protects what lies below. This is an authored weather-cloth approximation, not evidence that all real cloth is waterproof. A damaged or different material needs an admitted transmission rule; the first ordinary scene does not spontaneously damage cloth.
 
@@ -112,7 +112,7 @@ The selected cloth and exposed prepared-fiber lots retain a coarse moisture amou
 
 The object owner must preserve quantity and relevant material condition when lots split or combine. Ordinary inspection can report dry, damp or wet and whether the selected rule is currently wetting or drying the item; the precise saved amount is not a compulsory meter. Do not display an exact finish prediction when future rain is unknown.
 
-Only the named admitted cloth and exposed prepared-fiber forms participate initially. Worn/carrying exposure of the cloak must qualify with its actual attachment. Moisture inside nested bags is unsupported until the container has a real transmission rule; appearance does not supply waterproof storage. No rule applies to every inventory item, body or fire by default.
+Only the named admitted cloth and exposed prepared-fiber forms participate initially. Worn/carrying exposure of the cloak must qualify with its actual attachment. Moisture inside nested bags is unsupported until the container has a real transmission rule; appearance does not supply waterproof storage. No rule applies to every inventory item by default. [Weather](weather.md) owns how rain reaches bodies and fires.
 
 ### Initial exposed forms and condition labels
 
@@ -121,7 +121,7 @@ The selected material family's inventory rules own the initial state fields, fie
 The coarse material law uses these selected forms. Their dimensions describe exposure, not packing load, armor or universal item geometry:
 
 - Installed intact cloth uses its entire actual plane and receives rain remaining after higher sheets, before its own transmission.
-- Directly carried folded cloth uses a 0.30 × 0.40 horizontal footprint at the carrier's actual handling anchor. The worn cloak uses a conservative 0.56 × 0.56 horizontal footprint at the supported person's body-top height across the outer garment. A different attachment/body needs an admitted profile; wearing the cloak protects no body meter by default.
+- Directly carried folded cloth uses a 0.30 × 0.40 horizontal footprint at the carrier's actual handling anchor. The worn cloak uses a conservative 0.56 × 0.56 horizontal footprint at the supported person's body-top height across the outer garment. A different attachment/body needs an admitted profile; wearing the cloak keeps nobody [warm or dry](../../maintainers/weather.md#wx21--clothing-that-keeps-you-warm-and-dry).
 - Reclaimed or involuntarily lowered cloth uses a non-solid 0.30 × 0.40 ground footprint, 0.05 above its actual support. It supplies no overhead cover and retains the same moisture. This is the first family's harmless folded/draped approximation, not simulated folding or collision-free cloth in every world.
 - An exposed homogeneous prepared-fiber lot uses a coarse 0.40 × 0.40 footprint, 0.05 above its actual pile support. The lot retains one average material-moisture value across its quantity; this is not a per-fiber spatial simulation. Partial coverage scales incident wetting over that footprint.
 - Directly carried eligible fiber uses the same 0.40 × 0.40 coarse footprint at the carrier's handling anchor, preserving its value while transported between exposed ground locations.
@@ -130,7 +130,7 @@ Moisture labels are **dry** at zero, **damp** above zero and below 0.5, **wet** 
 
 Until nested exposure is admitted, an active eligible shelter-process material cannot be placed in an unsupported nested form: offer directly carrying it or a supported exposed ground location instead. This restriction prevents silently freezing an active wetting/drying law. It does not change unrelated existing bag contents or retroactively enable moisture on every fiber in an old world. A future bag consumer must explicitly qualify outer-to-inner transmission, relevant contents and retained state before this restriction can be removed. The first shelter's usefulness remains ordinary chosen place/use, not punishment for storing supplies.
 
-This initial moisture changes readable material condition and demonstrates coherent protection/recovery. It does **not** reduce existing crafting yield, make the current campfire fail, injure a body or penalize sleep. A future wet-tinder challenge requires its separately selected world rule and a full alternative/recovery route. The first shelter does not need that challenge to justify its existence.
+This initial moisture changes readable material condition and demonstrates coherent protection/recovery. **Moisture on a material** does not reduce crafting yield, stop a fire from being lit, injure a body or penalize sleep. A wet-tinder challenge would need its own rule and a way to recover. [Rain and cold](weather.md) act on people and burning fires separately.
 
 ## Builder permission and ordinary use
 
@@ -160,19 +160,19 @@ The executable authoring target is `packages/domain/src/worlds/base/config/first
 
 ### Ordinary daily rain and the roof's benefit
 
-Main selects one ordinary vertical-rain source, `base:first-playable-daily-rain`, revision 1, through the construction configuration. It is active every game day from **16:00 inclusive until 18:00 exclusive**, using the installed world clock's local-hour calculation. Intensity is **1**. The source rectangle is the opening's actual supported map bounds, resolved once from the selected terrain layout; for the selected 128×112 grid it spans `x=0..127, z=0..111`. Height does not restrict rainfall: the same vertical input reaches supported elevated objects and roofs. There is no rain outside this rectangle from this source.
+[Weather](weather.md) decides when rain and snow fall. They fall straight down on the whole map, on roofs and raised things alike. A camp, a conversation or a player's position never causes them.
 
-This is a repeating fictional environmental law, independent of the player's position, camp completion, conversations and choices. It starts no character action. The first 08:00 arrival is dry; the first rain begins eight game hours later, eight real minutes at uninterrupted normal speed, and lasts two game hours. These times are authored mechanics, not promised player pacing. No creator permission, model request or tutorial trigger is required for ordinary rain. Other opening profiles may omit the source.
+A creator's optional twenty-game-minute shower remains separate, with its own start, end and rectangle. Where it overlaps ordinary rain, the **heavier** of the two counts. They never add up. When it ends, its notice says **The comparison shower ended.** That notice does not claim dry weather, because ordinary rain may still be falling.
 
-The creator's optional twenty-game-minute comparison shower remains a separate explicitly authorized source with its own finite start/end and rectangle. Where both sources reach a point, use their **maximum intensity**, never their sum. Starting the comparison during ordinary rain neither increases the rain above 1 nor postpones ordinary drying afterward beyond the comparison's actual end. Starting it before 16:00 or ending it after 18:00 affects only its real rectangle and finite lifetime. Main's ordinary source does not enable the creator control or grant creator authority.
+A roof has three uses:
 
-Local weather labels are **Rain** and **Dry weather**, selected from the actual combined incident field at the observer's location. The comparison's end notice becomes **The comparison shower ended.** Its separate weather/condition detail reports whether ordinary rain still falls; ending the cue must not announce dry weather or universal drying when the daily source remains active. Existing material dry/damp/wet labels and their thresholds remain unchanged.
+- **It keeps materials dry.** Cloth and exposed prepared fiber below it stay dry, or dry out while rain continues outside. Partial cover protects only its real share. The natural mat's outer face can be wet while everything under it receives no rain.
+- **It keeps people dry and out of the wind**, which decides how quickly they [grow cold](weather.md#people).
+- **It keeps a fire burning at its ordinary rate**, so the fire goes on warming whoever is beside it.
 
-The natural mat uses the existing sheet/moisture profile. Its outer surface can become wet while the full area below it receives zero vertical rain. An exposed eligible prepared-fiber lot becomes damp/wet; the same actual lot moved fully under the roof dries through the existing separate ambient-drying rule, including while rain continues outside. Partial cover uses its actual covered fraction. Covered versus uncovered material is a visible, inspectable consequence that survives save/reload. It is not an assumed effect on every object: eligibility, supported carried/ground forms and the existing refusal for unsupported nested moisture remain as specified above.
+A roof is still not a healing station. It adds no food, health or safety, and wet materials craft and hold exactly as dry ones do. A wet roof is not broken. Which items can be wet, and the refusal of unsupported nested moisture, stay as specified above.
 
-This first-playable benefit is **actual material exposure and recognizable place-making**. Moisture does not change crafting, ignition, structural strength, sleep recovery, health, hunger or character affection. A wet roof is not broken. The game must not advertise faster recovery, dry-tinder necessity, waterproof baskets or a safe-zone bonus. Barrier defense and the hearth's real cooking/recovery functions remain distinct reasons to build. No rain particles are required for the mechanic; ordinary visible local weather and dry/damp/wet text must remain legible with reduced motion.
-
-The immutable source selection, exact definition pin, resolved bounds and installed clock are saved with the world. Current phase and the next start/end derive from saved game time, not a separately mutable countdown. Native advancement splits at the exact next edge; pause/outage adds no elapsed rain or drying. Loading does not restart a shower or replay old weather into memories. [Technical §11.9](../../projects/editable-shelters-tech-design.md#119-ordinary-daily-rain-through-existing-exposure) owns overlap, boundary, continuation and performance details; SH12 owns implementation and qualification.
+[Weather's technical design](../../projects/weather-tech-design.md) owns timing and continuation. [Technical §11.9](../../projects/editable-shelters-tech-design.md#119-ordinary-daily-rain-through-existing-exposure) owns how rain reaches materials.
 
 ### Open woven basket contents
 

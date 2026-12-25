@@ -445,6 +445,29 @@ The useful design principle is:
 
 Open Legend does not need physically simulate every molecule; it needs meaningful shared laws where cross-system reuse is valuable.
 
+### Weather
+
+Java Edition uses two independent random timers for the whole world:
+- rain lasts 10–20 minutes and stays away for 10 minutes to 2.5 hours;
+- thunder lasts 3–13 minutes on its own timer;
+- hot biomes stay dry and cold ones get snow.
+
+Rain and thunder change ordinary rules:
+- daylight drops and distant terrain is hidden;
+- open fire goes out, but a lit campfire does not;
+- fish bite sooner;
+- hostile mobs can spawn at any hour during thunder;
+- lightning hits random exposed spots unless a lightning rod is near.
+
+[MC18](#mc18)
+
+Sleeping used to restart the weather timer, so players who slept every night rarely saw daytime rain. Version 1.18 resets the weather only when it is already raining. Sources disagree about how the older rule worked inside, but not about that change. [MC18](#mc18), [MC19](#mc19)
+
+The useful design principle is:
+> a feature that runs on a timer can be erased by any habit that resets the timer.
+
+[Weather across games](../../../../docs/research/weather/games.md#minecraft) compares this with other designs.
+
 ## 12. Lighting, time and danger
 
 Minecraft uses a day/night cycle and light rules to affect:
@@ -1250,3 +1273,7 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 <a id="mc16"></a>**MC16 — [Java system requirements update](https://www.minecraft.net/en-us/article/minecraft-java-edition-system-requirements).** Mojang, 2026-07-21. Current evidence that Java remains actively evolving technically and edition-specific; not used as a gameplay-quality source.
 
 <a id="mc17"></a>**MC17 — [Bedrock 26.50 Wilderness Bound](https://feedback.minecraft.net/hc/en-us/articles/48826825649933-Minecraft-Bedrock-Edition-26-50-Changelog-Wilderness-Bound), [Bedrock 26.52 hotfix](https://feedback.minecraft.net/hc/en-us/articles/49175370527501-Minecraft-Bedrock-Edition-26-52-Hotfix-Changelog), [Java 26.4 Snapshot 1](https://feedback.minecraft.net/hc/en-us/articles/49076034811533-Minecraft-Java-Edition-26-4-Snapshot-1), and [version-numbering explanation](https://www.minecraft.net/en-us/article/minecraft-new-version-numbering-system), checked September 27, 2026.** Primary Mojang/Minecraft support material distinguishing current Bedrock maintenance from Java stable and snapshot lines; snapshot features are not promoted to stable scope.
+
+<a id="mc18"></a>**MC18 — Minecraft Wiki, [Weather](https://minecraft.wiki/w/Weather), [Rain](https://minecraft.wiki/w/Rain) and [Lightning](https://minecraft.wiki/w/Lightning).** Community mechanics references, accessed December 24, 2026 as extracted passages. Used for durations, effects and the sleep rule; Java and Bedrock values differ and none were tested in play.
+
+<a id="mc19"></a>**MC19 — [Report on the sleep and rain fault](https://automaton-media.com/articles/newsjp/20211104-181176/).** Automaton, in Japanese, 2021-11-04. Describes the fault and its repair in a 1.18 snapshot; its account of the old timer differs from MC18.

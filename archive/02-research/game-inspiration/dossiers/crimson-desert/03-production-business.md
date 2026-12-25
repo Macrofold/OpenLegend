@@ -196,6 +196,8 @@ The distinction matters commercially. A free improvement can reduce uncertainty 
 
 For Open Legend, maintain a visible connection between reported friction and a shipped improvement. Explain the player-facing benefit and any changed rule. A regular stream of activity is only valuable if it improves the experience; patch frequency by itself does not measure quality. Excessively rapid changes can also destabilize guides, builds, and player expectations. The useful cadence is one the team can validate and communicate reliably.
 
+Clarity in bad weather is one such improvement. Patch 2.01.00, in early September 2026, reduced visual noise in rain and around puddles. [B40] **Interpretation:** wet surfaces and falling rain add fine moving detail everywhere at once, so a detailed renderer has to protect the player's view of the scene. [Weather across games](../../../../../docs/research/weather/games.md#crimson-desert) has the comparison.
+
 ### Compatibility and asset transparency are part of the promise
 
 A launch-period PC Gamer hardware report describes an Intel Arc machine being blocked from starting the game. [B38] The developer’s current support FAQ states that Arc support was added in patch 1.03.00 and that further compatibility/performance work continues. [B37] This is a dated launch failure and a subsequent change; it is not evidence that October Arc systems are universally unsupported or uniformly problem-free.
@@ -253,6 +255,7 @@ All sources below were checked on **26 October 2026**. “Primary” means the c
 | B37 | [Pearl Abyss Intel Arc FAQ](https://support.pearlabyss.com/crimsondesert/en-US/Faq/Home/Detail?_faqNo=604), updated 23 Jun 2026; primary.                                                                                                | Support introduced in 1.03; continuing compatibility work.                                                                                                                                                                                                   |
 | B38 | [PC Gamer, Intel Arc support report](https://www.pcgamer.com/hardware/graphics-cards/pearl-abyss-working-on-bringing-arc-gpu-support-to-crimson-desert-with-intel-ready-to-assist/), 23 Mar 2026; original hardware report.              | Reporter’s launch attempt and contemporaneous developer response; not current benchmark evidence.                                                                                                                                                            |
 | B39 | [The Verge, AI asset statement](https://www.theverge.com/games/898771/crimson-desert-dev-apologizes-ai-art), 22 Mar 2026; secondary report of publisher statement.                                                                       | Body read; [original statement](https://x.com/crimsondesert_/status/2035718975909470706) returned 403. Audit intention, not verified completed removal.                                                                                                      |
+| B40 | [Wccftech, patch 2.01.00](https://wccftech.com/crimson-desert-patch-2-01-00-clean-image-players-demanded/), 4 Sep 2026; quotes the publisher's patch notes.                                                                              | Read 24 December 2026, after this chapter's cut-off, for the rain and puddle change only. Not a full patch audit.                                                                                                                                            |
 
 ### Deliberately unresolved or excluded claims
 
@@ -302,3 +305,4 @@ All sources below were checked on **26 October 2026**. “Primary” means the c
 [B37]: https://support.pearlabyss.com/crimsondesert/en-US/Faq/Home/Detail?_faqNo=604
 [B38]: https://www.pcgamer.com/hardware/graphics-cards/pearl-abyss-working-on-bringing-arc-gpu-support-to-crimson-desert-with-intel-ready-to-assist/
 [B39]: https://www.theverge.com/games/898771/crimson-desert-dev-apologizes-ai-art
+[B40]: https://wccftech.com/crimson-desert-patch-2-01-00-clean-image-players-demanded/

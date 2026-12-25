@@ -57,6 +57,10 @@ Weather changes visibility, temperature, wind and practical navigation. A blizza
 
 The game intentionally lacks a conventional always-on minimap/GPS navigation solution in core Survival. Knowledge of roads, ridgelines, rivers, rail lines, buildings and region transitions is itself progression.
 
+A September 2015 update made changes between weather states smoother, gave more consistent visual warning of bad weather and varied the patterns by region. Creative director Raphael van Lierop presented predicting a blizzard as a survival skill. [PC Gamer, S23](https://www.pcgamer.com/the-long-dark-update-adds-new-region-and-improved-but-no-less-lethal-weather/).
+
+A player guide from April 2015 adds details that predate that update: cloud, snow, wind and fog tend to come before a blizzard; wind slows walking, carries scent further to wolves and blows out unprotected fires; and snowfall hides footprints and blood trails sooner. [Player guide, S24](https://steamcommunity.com/sharedfiles/filedetails/?id=392149014). These are historical player observations, not checked against the current version. [Weather across games](../../../../docs/research/weather/games.md#the-long-dark) has the comparison.
+
 ### Fire, fuel and cooking
 
 Fire requires an ignition source, tinder/fuel where applicable and time. Skill, accelerant and weather affect reliability. Fire converts fuel into:
@@ -602,6 +606,12 @@ https://www.thelongdark.com/news/music-for-the-long-dark-volume-3-now-available/
 **S22 — Community Survival Mode / Survival Menu references.** Operational references for male/female mechanically equivalent survivor presentation and tracked collections/skills/Tales objectives.  
 https://thelongdark.fandom.com/wiki/Survival_Mode  
 https://thelongdark.fandom.com/wiki/Survival_Menu
+
+**S23 — PC Gamer, The Long Dark's weather overhaul, September 18, 2015.** Press report with creative-director comment, accessed December 24, 2026; used for the update's aims, not current tuning.  
+https://www.pcgamer.com/the-long-dark-update-adds-new-region-and-improved-but-no-less-lethal-weather/
+
+**S24 — Steam player guide to weather, April 2015, alpha version 215.** Player testimony, accessed December 24, 2026; old build, not verified.  
+https://steamcommunity.com/sharedfiles/filedetails/?id=392149014
 
 ### Reading route
 

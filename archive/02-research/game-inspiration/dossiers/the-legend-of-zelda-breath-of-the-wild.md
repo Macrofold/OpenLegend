@@ -63,6 +63,8 @@ Rupees buy goods and services; materials can be sold, consumed or retained for l
 
 Clock and weather affect encounters and travel, while the Blood Moon restores defeated ordinary enemies with exceptions for completed quest bosses. The reset is explicitly framed in the fiction. It means clearing a route is not equivalent to permanently pacifying the world. The source also discusses technical memory behavior; this dossier does **not** turn those community technical claims into an audited implementation explanation. [B17](#b17)
 
+Weather is chosen from a table for each of twenty climates, with a rate for clear sky, cloud, rain, heavy rain and storm. The documented data does not say how long a spell lasts. [B26](#b26) Director Hidemaro Fujibayashi said the team considered letting players control the weather and dropped it, partly because facing nature is more fun when it cannot be commanded. [B27](#b27) Rain's effect on climbing is the lasting complaint. One critic stops exploring and waits at a stable when clouds gather, and another waited about a game week on a cliff before leaving by fast travel. [B28](#b28) [B29](#b29) **Interpretation:** weather that removes the central verb becomes waiting, while weather that changes how it works becomes a decision. [Weather across games](../../../../docs/research/weather/games.md#zelda-breath-of-the-wild-and-tears-of-the-kingdom) has the comparison.
+
 Failure generally returns the player to a save rather than creating a corpse-retrieval currency loop. Autosaving reduces the price of an experiment, although retrying a difficult encounter still costs attention and repeated execution. Finishing the final battle is not a license to infer an indefinitely simulated, politically rebuilt post-Ganon world. Ongoing completion play and the story's ending are different layers. The research preserves the reviews' observations of accessible saving and optional preparation without adopting their occasionally imprecise postgame terminology. [B2](#b2) [B15](#b15)
 
 ## 4. People, world activities and narrative
@@ -233,3 +235,11 @@ Accessed September 26, 2026. Written bodies or relevant sections were read unles
 <a id="b24"></a>**B24 —** [Nintendo Breath of the Wild Explorer's Guide](https://zelda.nintendo.com/breath-of-the-wild/assets/pdfs/ExplorersGuide.pdf), official Nintendo guide. Audited September 27, 2026 for wild-horse acquisition, stamina-based taming, friendship, gear and the five-horse stable registration/name boundary; primary player-facing guidance, not implementation evidence.
 
 <a id="b25"></a>**B25 —** [Zelda Dungeon: Horse (Breath of the Wild)](https://www.zeldadungeon.net/wiki/Horse_%28Breath_of_the_Wild%29) and [Malanya](https://www.zeldadungeon.net/wiki/Malanya). Community mechanics references audited September 27, 2026. Used for bond/obedience, persistent horse stats, stable retrieval, registered-horse death and Malanya revival; community rules evidence, not developer intent.
+
+<a id="b26"></a>**B26 —** [ZeldaMods: Normal.bwinfo](https://zeldamods.org/wiki/Normal.bwinfo), game version 1.5.0. Community documentation of climate data, accessed December 24, 2026. Used for the twenty climates and their five rates; how the rates combine is undocumented.
+
+<a id="b27"></a>**B27 —** [Nintendo Everything on Game Informer's interview](https://nintendoeverything.com/zelda-breath-of-the-wild-devs-considered-giving-players-control-of-the-weather/), February 17, 2018. Secondhand report of Hidemaro Fujibayashi's answer, accessed December 24, 2026.
+
+<a id="b28"></a>**B28 —** [Gaming Trend: how the game gets in the way of its own fun](https://gamingtrend.com/feature/how-zelda-breath-of-the-wild-gets-in-the-way-of-its-own-fun), March 27, 2017. Criticism of rain and climbing, accessed December 24, 2026.
+
+<a id="b29"></a>**B29 —** [Kotaku: waiting for the rain to stop](https://kotaku.com/everything-i-did-while-waiting-for-the-rain-to-stop-in-1837172676), Riley MacLeod, August 12, 2019. One player's account, accessed December 24, 2026.

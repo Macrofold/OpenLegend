@@ -32,6 +32,8 @@ A player can walk, sprint, crouch, jump, swim, climb where geometry permits, mou
 
 Health is joined by environmental and bodily pressures including hunger, thirst, temperature, wetness, bleeding, drowning and radiation. These pressures matter most early or while an expedition is disrupted; in an established base, organized players can provision around many of them. Rust therefore should not be mistaken for a game whose long-term difficulty comes primarily from maintaining calories.
 
+Weather is a server setting as well as a condition. Facepunch's wiki lists clear, dust, fog, overcast, light rain, heavy rain and storm, and lets a server owner set the chance of each and how wet rain and snow make people. It states no default values or timing. [Weather settings](https://wiki.facepunch.com/rust/Weather) · [Weather across games](../../../../docs/research/weather/games.md#other-games).
+
 Traversal options have grown far beyond walking: rideable horses, road vehicles assembled from chassis/modules, boats and submarines, trains, hot-air balloons and helicopters all create different cost, noise, exposure and cargo tradeoffs. The **February 2026 Naval Update** added the Deep Sea, floating cities, tropical islands, ghost ships, modular boats, naval missions and new boat AI. **Shipshape** in March let electricity, industrial and water-I/O deployables work on player boats, making a boat a partial moving infrastructure platform rather than only transport. [Naval changelist](https://rust.facepunch.com/changelist/4029) · [Shipshape changelist](https://rust.facepunch.com/changelist/4032).
 
 ### Gathering, scavenging and monuments
@@ -559,6 +561,7 @@ The source packet predates G131's addition. [Packet provenance](../references/pa
 
 - **Facepunch — [Breach and Clear](https://rust.facepunch.com/news/breach-and-clear), September 3, 2026.** Primary latest monthly update boundary located for this pass.
 - **Facepunch — [2026 roadmap](https://rust.facepunch.com/roadmap), updated August 27, 2026.** Primary planning document. Explicitly non-binding; future bullets are not current mechanics.
+- **Facepunch — [Weather](https://wiki.facepunch.com/rust/Weather), undated, accessed December 24, 2026.** Studio-hosted server documentation; setting names only, not default odds.
 - **Double Eleven — [Rust Console Edition](https://rust.double11.com/) and [Community Servers](https://rust.double11.com/community-servers), accessed September 27, 2026.** Primary evidence for separate console release/version/roadmap/server boundaries.
 
 ### Independent criticism and player evidence

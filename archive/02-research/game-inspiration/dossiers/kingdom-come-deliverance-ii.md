@@ -164,6 +164,8 @@ In December 2025, executive producer/co-founder **Martin Klima** describes trust
 
 The sequel retains identity while revising onboarding and readability. Publisher accounts identify specialized motion capture; reviews report improved launch reliability, not perfection. No budget audit, staff census, code inspection, present-day benchmark or comprehensive accessibility test was performed. Long sessions, motor demands and reduced Hardcore aids remain questions rather than assumed advantages.
 
+Rain's implementation was among the first concentrated complaints after launch. The readable part of the report does not name the faults, so none are asserted here. [Rain report](#s-rain) [Weather across games](../../../../docs/research/weather/games.md#kingdom-come-deliverance-ii) lists the weaker evidence.
+
 ## Distribution, discovery and commercial context
 
 The model is a premium base game, paid story additions and collected editions alongside free updates. The sequel-only Royal, two-game Saga and future handheld port are different products. [Publisher](#s-publisher), [Portable announcement](#s-port)
@@ -281,6 +283,8 @@ All accessed **September 26, 2026**, in the original pass or the expressly ident
 <a id="s-steam-positive"></a>**Weeddrunken, Steam app 1771300, February 6 / April 5, 2025.** Entire individual review retrieved, duplicated rendering counted once. Self-selected positive evidence, not a ranked positive sample. [Source](https://steamcommunity.com/id/weeddrunken/recommended/1771300).
 
 <a id="s-steam-negative"></a>**Steam app 1771300, indexed Most Helpful (All Time), Negative Only, English.** Complete visible AdventureGnome and CowboyPug bodies read through search retrieval; direct page remained age-gated. Underlying employment allegations not investigated or adopted. [Source](https://steamcommunity.com/app/1771300/negativereviews/?browsefilter=toprated&snr=1_5_100010_).
+
+<a id="s-rain"></a>**Dominik Bošnjak, Game Rant through OpenCritic, February 22, 2025.** Extract only, read December 24, 2026; the full article was not opened. Supports the existence of the complaint, not its causes or how common it was. [Source](https://opencritic.com/news/12745/kingdom-come-deliverance-2-players-arent-happy-about-the-games-rain).
 
 ## Reading route
 

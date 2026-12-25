@@ -93,7 +93,7 @@ The learned activity’s shared method definition preserves demonstrated amounts
 
 Only an eligible NPC's existing optional retention assessment can learn the supported finite gather/return/pack/fuel trace. Actual native receipts establish what moved or was spent, not a preference to retain it or repeat it. Ground-cache rebinding requires the actor's current permitted inspection; stale or partial contents are not hidden knowledge. No starting goal, successful method, compulsory retention or model selection is installed by these requests.
 
-No new fire warmth, weather, spreading, food preservation, carrying-weight rule, ordinary locks, theft law, standing employment, duty rotation or automatic replenishment is supplied. These require their actual mechanisms and product decisions. A successful project should leave a useful kit and less repeated handling, not create a permanent camp-maintenance obligation.
+These routines add no spreading fire, food preservation, carrying-weight rule, ordinary locks, theft law, standing employment, duty rotation or automatic replenishment is supplied. These require their actual mechanisms and product decisions. A successful project should leave a useful kit and less repeated handling, not create a permanent camp-maintenance obligation.
 
 ## Maintained records
 
