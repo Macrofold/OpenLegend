@@ -1,8 +1,8 @@
 # Destructible environment — technical design
 
-| Status      | Current progress                                                                        | Last updated |
-| ----------- | --------------------------------------------------------------------------------------- | ------------ |
-| In progress | Designed. The [tracker](../maintainers/destructible-environment.md) says what is built. | 2026-12-25   |
+| Status      | Current progress                                                                                                     | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Stages 1 to 3 are built. The [tracker](../maintainers/destructible-environment.md) lists what is still open in them. | 2026-12-25   |
 
 How trees, loose rock and refilling supplies are built. The [feature](../features/destructible-environment/README.md) says what players get. The [world profile](../worlds/base/natural-resources.md) owns every number and word of the bundled world. The [limits](../limits/destructible-environment.md) explain each restriction.
 
@@ -45,15 +45,15 @@ This design covers stages 1 to 3: felling, regrowth and loose rock. [Later stage
 
 One authored document, `base:natural-resources`, installed through the same path as `BASE_FIRE_CARE`. Rust reads it as `SceneryRules` and rejects it at startup if a reference is missing or a number is out of range. The two definitions, [in TypeScript](../../packages/domain/src/worlds/base/natural-resources.ts) and [in Rust](../../native/simulation/src/scenery.rs), hold the exact fields. Their shape:
 
-| Part                                                | Holds                                                                                                                                                                                              |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `matches`                                           | For each scenery look, a list of `{ below, kind }` in rising height. An original object is the first kind whose `below` exceeds its height. Scenery that isn't listed, such as grass, has no work. |
-| `kinds`                                             | For each kind its `name`, its `look` when it isn't the original, its `work` and how it `grows`                                                                                                     |
-| `work`                                              | The words, `seconds`, `tools` with their speeds, `bareHands`, `products`, the kind it `becomes`, and `falls` for what comes down                                                                   |
-| `refills`                                           | Which supplies come back, and the seconds for one piece                                                                                                                                            |
-| `sliceSeconds`, `swingSeconds`, `swingRate`         | The longest step of steady work, and one [swing](#swinging-yourself)                                                                                                                               |
-| `waitSeconds`, `clearOfStructures`, `clearOfBodies` | When growth waits, and for how long                                                                                                                                                                |
-| `events`, `swung`, `category`, `refusals`           | The remaining words                                                                                                                                                                                |
+| Part                                                | Holds                                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matches`                                           | For each scenery look, a list of `{ below, kind }` in rising height. An original object is the first kind whose `below` exceeds its height. Scenery that isn't listed, such as grass, has no work. Neither has an object whose foot is off the walkable ground. |
+| `kinds`                                             | For each kind its `name`, its `look` when it isn't the original, its `work` and how it `grows`                                                                                                                                                                  |
+| `work`                                              | The words, `seconds`, `tools` with their speeds, `bareHands`, `products`, the kind it `becomes`, and `falls` for what comes down                                                                                                                                |
+| `refills`                                           | Which supplies come back, and the seconds for one piece                                                                                                                                                                                                         |
+| `sliceSeconds`, `swingSeconds`, `swingRate`         | The longest step of steady work, and one [swing](#swinging-yourself)                                                                                                                                                                                            |
+| `waitSeconds`, `clearOfStructures`, `clearOfBodies` | When growth waits, and for how long                                                                                                                                                                                                                             |
+| `events`, `swung`, `category`, `refusals`           | The remaining words                                                                                                                                                                                                                                             |
 
 - **`look: null`** draws nothing. Open ground and broken boulders use it.
 - **`becomes` always names a kind**, so nothing needs a special “gone” case. A broken boulder becomes `cleared`, which has no work and no growth.
@@ -177,7 +177,7 @@ NPCs learn of a felled tree through the events they notice and the supplies they
 
 ## Client
 
-`OpenLegendWorkables.cpp` keeps one record for each tree or rock that `workable` names.
+`OpenLegendWorkables.cpp` keeps one record for each tree or rock that `workable` names and that stands on walkable ground.
 
 1. **Hide an original** by scaling its instances to nothing. The forest is never rebuilt for one tree, and the trunk's camera collision goes with it.
 2. **Draw a separate part** for whatever is there instead: the forest's own model at the given height, the old-stump model for a stump, or a plain low shape if the build has neither. The same part stands in for an original while it falls.

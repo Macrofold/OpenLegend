@@ -696,7 +696,10 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
                 Name = String(Size, TEXT("name"));
                 break;
             }
-            if (Name.IsEmpty()) Placement.Id.Reset();
+            // Nobody can reach what stands off the walkable ground, so it stays scenery.
+            const bool bReachable = Surfaces.ContainsByPredicate(
+                [&](const FSurface& Ground) { return Ground.Contains(Placement.Foot); });
+            if (Name.IsEmpty() || !bReachable) Placement.Id.Reset();
             else Workables.Add(Placement.Id, FWorkable{Placement, Name, {}, Name, Placement.Width, Placement.Height,
                 CanopyKeys.Contains(Placement.Key)});
         }

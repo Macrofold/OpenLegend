@@ -64,9 +64,7 @@ impl NativeWorldSession {
             };
         }
         let mut anyway = None;
-        if reason.is_none()
-            && let Some(falls) = &work.falls
-        {
+        if reason.is_none() {
             let mut binding = Binding {
                 target: target.into(),
                 kind: object.kind_id.into(),
@@ -75,14 +73,14 @@ impl NativeWorldSession {
             };
             if scenery::work_points(state, body, &binding).map_err(failure)?.is_empty() {
                 binding.manner = Manner::Anyway;
-                let reachable = !scenery::work_points(state, body, &binding).map_err(failure)?.is_empty();
-                reason = Some(if reachable {
+                let blocked = !scenery::work_points(state, body, &binding).map_err(failure)?.is_empty();
+                reason = Some(if blocked {
                     &rules.refusals.building.message
                 } else {
                     &rules.refusals.unreachable.message
                 });
-                anyway = reachable
-                    .then_some((falls.anyway_label.as_str(), falls.anyway_description.as_str()));
+                anyway = work.falls.as_ref().filter(|_| blocked)
+                    .map(|falls| (falls.anyway_label.as_str(), falls.anyway_description.as_str()));
             }
         }
         use_offer(RuntimeSceneryOffer {

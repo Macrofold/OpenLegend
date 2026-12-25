@@ -408,17 +408,23 @@ pub(crate) fn object<'w, 's>(
     physical: &'s PhysicalState,
     id: &str,
 ) -> Option<SceneryObject<'w, 's>> {
-    current(rules(installed)?, physical, original(installed, id)?)
+    current(installed, physical, original(installed, id)?)
 }
 fn current<'w, 's>(
-    rules: &'w SceneryRules,
+    installed: &'w InstalledWorld,
     physical: &'s PhysicalState,
     original: &'w SceneryInstance,
 ) -> Option<SceneryObject<'w, 's>> {
+    let rules = rules(installed)?;
     let change = physical.scenery.get(&original.id);
     let (kind_id, kind) = match change {
         Some(change) => rules.kind(&change.kind)?,
-        None => rules.original(original)?,
+        None => {
+            let kind = rules.original(original)?;
+            // Nobody can reach what stands off the walkable ground, so it stays scenery.
+            ground_at(installed, original.position)?;
+            kind
+        }
     };
     Some(SceneryObject { original, kind_id, kind, change })
 }
@@ -704,9 +710,8 @@ pub(crate) fn standing<'a>(
     installed: &'a InstalledWorld,
     physical: &'a PhysicalState,
 ) -> impl Iterator<Item = Bounds> + use<'a> {
-    let rules = rules(installed);
     installed.geometry.spatial.scenery.iter().flatten().filter_map(move |original| {
-        let object = current(rules?, physical, original)?;
+        let object = current(installed, physical, original)?;
         let half = object.kind.work.as_ref()?.falls.as_ref()?.trunk_width / 2.0;
         let at = original.position;
         Some(Bounds {
