@@ -118,6 +118,9 @@ public:
     float RoofOver(const FVector& Foot) const;
 
     bool HasWeather() const { return bHasWeather; }
+    // The share of clear-air sight behind the last view's own sight radius. The server has
+    // already shortened that radius, so divide by this before applying the shown share.
+    float SightOfLastView() const { return Sent(ClockSeconds).Sight; }
     const FOpenLegendWeatherFrame& Shown() const { return Frame; }
     // 0 to 1: how much every light flash brightens clouds, fog and ground this frame.
     float FlashGlow() const;
@@ -136,6 +139,8 @@ private:
     };
 
     bool ReadReport(const OpenLegend::FObject& Source);
+    // The server's own numbers, and the same with any preview laid over them.
+    FOpenLegendAir Sent(double GameSeconds) const;
     FOpenLegendAir Reading(double GameSeconds) const;
     void EaseFromShown();
     void MeasureRoof(float RealSeconds);

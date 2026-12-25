@@ -182,7 +182,7 @@ A collection cannot hold textures. `ShelterHeight` and `SnowTrail` are fixed ren
 
 `UpdateDaylight` keeps computing the clear-weather sky from the hour. Weather then blends each result toward an overcast version: sunlight falls and whitens with cloud, ambient light cools and dims less than sunlight, shadows soften, fog density and color follow fog, rain and snow. The clouds are the engine's stock material driven by coverage, density, type and storm parameters. The ambient cubemap is fixed, so its strength is set by hand. The sky never uses an extra capture per frame.
 
-**Mist is measured from the player, not the camera.** The usual camera is high and orthographic, so ordinary fog would grey the whole frame evenly. One post-process material, `WeatherMist`, hides things by their distance from the player's eye. That distance is the player's sight range times the server's `sight` share, so the picture hides about what the server hides. Ordinary height fog stays for low cameras.
+**Mist is measured from the player, not the camera.** The usual camera is high and orthographic, so ordinary fog would grey the whole frame evenly. One post-process material, `WeatherMist`, hides things by their distance from the player's eye. That distance is the player's clear-air sight range times the server's `sight` share, so the picture hides about what the server hides. The radius in the `vision` section is already shortened by weather, so the client first divides it by the share for that view. Ordinary height fog stays for low cameras.
 
 A flash lights the whole ground through one shadowed directional light that the scene owns. Bolts add only a small light at the foot of a strike.
 

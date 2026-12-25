@@ -2418,7 +2418,7 @@ void AOpenLegendScene::CaptureSight(const FObject& View, const FObject& Player)
     if (Next != Sight)
     {
         Sight = MoveTemp(Next);
-        if (Sight) ClearSightMetres = Sight->Radius;
+        if (Sight) ClearSightMetres = Sight->Radius / FMath::Max(Weather->SightOfLastView(), .02f);
         if (bSightGuide) RefreshSightGuide();
     }
 }

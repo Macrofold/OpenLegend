@@ -298,11 +298,16 @@ FVector UOpenLegendWeather::FlashToward() const
     return FVector(Along * FMath::Cos(Rise), FMath::Sin(Rise));
 }
 
-FOpenLegendAir UOpenLegendWeather::Reading(double GameSeconds) const
+FOpenLegendAir UOpenLegendWeather::Sent(double GameSeconds) const
 {
     const double Length = To.At - From.At;
     const float Share = Length > 0. ? float(FMath::Clamp((GameSeconds - From.At) / Length, 0., 1.)) : 1.f;
-    FOpenLegendAir Air = FOpenLegendAir::Mix(From.Air, To.Air, Share);
+    return FOpenLegendAir::Mix(From.Air, To.Air, Share);
+}
+
+FOpenLegendAir UOpenLegendWeather::Reading(double GameSeconds) const
+{
+    FOpenLegendAir Air = Sent(GameSeconds);
 #if !UE_BUILD_SHIPPING
     for (const auto& Entry : PreviewAir) Air.*AirReadings[Entry.Key].Value = Entry.Value;
 #endif
