@@ -221,6 +221,7 @@ impl ItemDefinitionRead {
         laws: &mut crate::material_exposure::ExposureLaws<'_>,
         budget: &ByteBudget,
     ) -> Result<Self, InstallError> {
+        let facts = facts::resolve(&mut value)?;
         let pin = DefinitionPin {
             id: value.id,
             version: value.version,
@@ -314,7 +315,6 @@ impl ItemDefinitionRead {
                 return Err(InstallError::DefinitionBody);
             }
         }
-        let facts = facts::resolve(&mut value)?;
         let category = if value.equipment.is_some() || value.fishing_tool.is_some() {
             "equipment"
         } else if value.ammunition.is_some() {
