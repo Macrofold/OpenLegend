@@ -225,7 +225,6 @@ function publicView(): import('@open-legend/protocol').GameView {
     map: {
       width: 0,
       height: 0,
-      seed: 1,
       tiles: [],
       terrain: {},
       spatial: {

@@ -110,11 +110,13 @@ pub(super) struct Timeline<'a> {
 }
 
 impl<'a> Timeline<'a> {
-    pub(super) fn new(climate: &'a Climate) -> Self {
+    /// Start at the day holding this moment, so the first read costs three days, not six.
+    pub(super) fn at(climate: &'a Climate, at: f64) -> Self {
+        let day = climate.local_day(at);
         Self {
             climate,
-            day: 0,
-            reads: [-1, 0, 1].map(|day| climate.day(day)),
+            day,
+            reads: climate.days_around(day),
         }
     }
 
@@ -126,7 +128,7 @@ impl<'a> Timeline<'a> {
         self.reads = if day == self.day + 1 {
             [self.reads[1], self.reads[2], climate.day(day + 1)]
         } else {
-            [day - 1, day, day + 1].map(|day| climate.day(day))
+            climate.days_around(day)
         };
         self.day = day;
     }
@@ -198,6 +200,14 @@ impl<'a> Timeline<'a> {
 }
 
 impl Climate {
+    pub(super) fn local_day(&self, at: f64) -> i64 {
+        ((at + self.offset_seconds) / SECONDS_PER_DAY).floor() as i64
+    }
+
+    fn days_around(&self, day: i64) -> [DayRead<'_>; 3] {
+        [day - 1, day, day + 1].map(|day| self.day(day))
+    }
+
     fn day(&self, day: i64) -> DayRead<'_> {
         // Before the world began it was already its first day.
         let day = day.max(0) as usize;

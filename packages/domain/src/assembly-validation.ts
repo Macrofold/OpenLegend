@@ -695,28 +695,6 @@ export function validateAssemblies(world: WorldState): void {
         throw new Error('Saved coverings exceed their qualified layer envelope.');
     }
   }
-  const rain = world.finiteRain;
-  if (
-    rain &&
-    (!world.assemblyFamilies[rain.family.id] ||
-      !sameDefinitionPin(rain.family, definitionPin(world.assemblyFamilies[rain.family.id]!)) ||
-      ![
-        rain.minX,
-        rain.maxX,
-        rain.minZ,
-        rain.maxZ,
-        rain.startsAt,
-        rain.endsAt,
-        rain.intensity,
-      ].every(Number.isFinite) ||
-      rain.minX >= rain.maxX ||
-      rain.minZ >= rain.maxZ ||
-      rain.startsAt < 0 ||
-      rain.endsAt <= rain.startsAt ||
-      rain.intensity < 0 ||
-      rain.intensity > 1)
-  )
-    throw new Error('Invalid finite weather process.');
   validateConstructionProfile(world);
 }
 

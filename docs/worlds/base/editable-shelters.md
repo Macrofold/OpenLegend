@@ -15,7 +15,7 @@ This selects a flat canopy before the earlier illustrative lean-to. Under the se
 
 The introductory shelter scene supplies actual finite construction materials once. It is a finite new-world endowment in the first clearing; opening controls or restoring a world supplies no additional kit. A player in an existing world receives no retroactive free stock merely because the feature is installed. A creator may explicitly instantiate the kit through the existing authorized world-creation tools. This kit belongs to the supplied diagnostic scene. The required ordinary first-playable opening instead uses the natural-material profile below, with no construction endowment.
 
-The current opening explicitly selects one exact construction family and its suggested supported place. Installation order does not choose the family, and the controls list only that family’s materials and existing structures. Missing construction support is shown as unavailable. The creator’s permission to trigger a finite shower is separate from the world’s installation of that demonstration; without its authored cue, the control is absent and invocation refuses. Its configured duration drives both the actual finite rain and the displayed wording. Fresh playable openings choose their own suggested place and shower bounds; they inherit no construction material-use grant. [Boundary evidence](../../verification/world-engine-boundaries.md#creation-startup-construction-and-opening-presentation) records the selected native, SQL and browser checks.
+The current opening explicitly selects one exact construction family and its suggested supported place. Installation order does not choose the family, and the controls list only that family’s materials and existing structures. Missing construction support is shown as unavailable. Fresh playable openings choose their own suggested place; they inherit no construction material-use grant. [Boundary evidence](../../verification/world-engine-boundaries.md#creation-startup-construction-and-opening-presentation) records the selected native, SQL and browser checks.
 
 Construction choices retain the exact total quantity of each material and separately show how many units are currently free for new work. Reserved units cannot supply the default four binding choices; a lot with six units and four reserved is displayed as “2 available of 6.” A refreshed change to the selected material, family, displayed permission or salvage facts makes its earlier review stale while keeping the player's selections. Placement remains the last checked preview between clock updates. Starting work checks the current place, materials and permissions again, including relevant moving or hidden obstacles. [Requested-review evidence](../../verification/world-engine-boundaries.md#requested-full-review--october-14-2026) records actual desktop/narrow controls, unusable cloth and partial reservations.
 
@@ -104,7 +104,7 @@ Replace a covering by choosing the incoming material and the outgoing material's
 
 ## Rain and drying for the first scene
 
-Use one authored local vertical-rain input. A controlled comparison scene starts with a **20-game-minute shower**, followed by dry weather while supported world time advances. This finite scene demonstrates cover and recovery on its own. The ordinary world has [changing weather](weather.md) instead.
+[Weather](weather.md) decides when rain falls. The first afternoon brings a shower, so a new player sees cover and recovery on the first day.
 
 The intact selected covering transmits **zero** vertical rain through its actual covered area. It does not protect a gap or a part of an item outside that area. Its outer surface can become wet while its underside protects what lies below. This is an authored weather-cloth approximation, not evidence that all real cloth is waterproof. A damaged or different material needs an admitted transmission rule; the first ordinary scene does not spontaneously damage cloth.
 
@@ -161,8 +161,6 @@ The executable authoring target is `packages/domain/src/worlds/base/config/first
 ### Ordinary daily rain and the roof's benefit
 
 [Weather](weather.md) decides when rain and snow fall. They fall straight down on the whole map, on roofs and raised things alike. A camp, a conversation or a player's position never causes them.
-
-A creator's optional twenty-game-minute shower remains separate, with its own start, end and rectangle. Where it overlaps ordinary rain, the **heavier** of the two counts. They never add up. When it ends, its notice says **The comparison shower ended.** That notice does not claim dry weather, because ordinary rain may still be falling.
 
 A roof has three uses:
 

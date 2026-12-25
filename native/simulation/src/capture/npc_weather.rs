@@ -54,12 +54,11 @@ impl SimulationState {
         entity: &Entity,
         budget: &ByteBudget,
     ) -> Result<Option<RuntimeNpcWeather>, ExecutionError> {
-        let (Some(climate), Some(sky), Some(point)) =
+        let (Some(climate), Some(air), Some(point)) =
             (self.climate(), self.air(), entity.world_position())
         else {
             return Ok(None);
         };
-        let air = self.air_over(sky, point);
         let roof = self.roof_over(point, entity.actual_extent().radius, budget, None)?;
         let own = |id: &str| -> Result<_, ExecutionError> {
             let Some(definition) = self.installed.attributes.get(id) else {

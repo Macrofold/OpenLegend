@@ -12,11 +12,11 @@
 
 ## WL3
 
-**One sky covers the whole world.** Current · Safe. The bundled world is 128 by 112 metres, smaller than any real shower. It excludes a storm seen crossing the map and different climates in different regions. A creator's local shower is the exception, and at most one exists. The heavier rain counts and they never add.
+**One sky covers the whole world.** Current · Safe. The bundled world is 128 by 112 metres, smaller than any real shower. It excludes a storm seen crossing the map, different climates in different regions, and a shower a creator places by hand.
 
 ## WL4
 
-**The ground remembers 30 days.** Current · Liberal. Snow depth and wetness are replayed from at most 30 local days back. The bundled world's snow lasts three days. A climate whose snow should lie longer than a month would lose the oldest snow. The value bounds the replay to 1,440 steps.
+**The ground remembers 30 days.** Current · Liberal. Snow depth and wetness are replayed from at most 30 local days back. The bundled world's snow lasts three days. A climate whose snow should lie longer than a month would lose the oldest snow. The value bounds each replay to 1,488 half-hour steps.
 
 ## WL5
 
@@ -44,4 +44,4 @@
 
 ## WL11
 
-**A decision offers an NPC at most two roofs, and tries at most three standing spots under each.** Current · Liberal. The nearest come first. Each spot costs one walk preview, so the pair bounds that work at six. Two roofs leave a choice without crowding out other actions. It excludes choosing a third, farther roof when both are full; the NPC can look again on its next decision. Engine constants in [shelter.rs](../../native/simulation/src/capture/npc_candidates/shelter.rs).
+**A decision considers the two nearest roofs with a free covered spot, and tries at most three standing spots under each.** Current · Liberal. Each spot costs one walk preview, so the pair bounds that work at six. Two roofs leave a choice without crowding out other actions. It excludes a third, farther roof when neither of the two can be walked to. The NPC can look again on its next decision. Engine constants in [shelter.rs](../../native/simulation/src/capture/npc_candidates/shelter.rs).

@@ -16,23 +16,26 @@ pub(super) struct Ground {
 }
 
 impl Climate {
-    pub(super) fn ground_at(&self, at: f64) -> Ground {
-        let mut timeline = Timeline::new(self);
-        let today = ((at + self.offset_seconds) / SECONDS_PER_DAY).floor();
-        let mut from = (today - REPLAY_DAYS) * SECONDS_PER_DAY - self.offset_seconds;
+    /// The ground at two moments, the second no earlier than the first. The past is replayed
+    /// once and both continue from the last whole step before them.
+    pub(super) fn ground_at(&self, moments: [f64; 2]) -> [Ground; 2] {
+        let today = self.local_day(moments[0]) as f64;
+        let remembered = (today - REPLAY_DAYS) * SECONDS_PER_DAY - self.offset_seconds;
         // Worlds begin on dry ground at time zero. Start on the same half-hour grid.
-        if from < 0.0 {
-            from = 0.0;
-        }
-        let mut ground = Ground::default();
-        while from + STEP_SECONDS <= at {
-            self.settle(&mut timeline, &mut ground, from, STEP_SECONDS);
-            from += STEP_SECONDS;
-        }
-        if from < at {
-            self.settle(&mut timeline, &mut ground, from, at - from);
-        }
-        ground
+        let mut from = remembered.max(0.0);
+        let mut timeline = Timeline::at(self, from);
+        let mut known = Ground::default();
+        moments.map(|at| {
+            while from + STEP_SECONDS <= at {
+                self.settle(&mut timeline, &mut known, from, STEP_SECONDS);
+                from += STEP_SECONDS;
+            }
+            let mut ground = known;
+            if from < at {
+                self.settle(&mut timeline, &mut ground, from, at - from);
+            }
+            ground
+        })
     }
 
     fn settle(&self, timeline: &mut Timeline<'_>, ground: &mut Ground, from: f64, seconds: f64) {

@@ -588,7 +588,6 @@ export interface WorldState {
     import('./contents-exposure.js').ContentsExposureProfile
   >;
   climate?: import('./climate.js').ClimateDefinition;
-  finiteRain?: import('./assembly-types.js').FiniteRain;
   actionExperience: import('./action-experience.js').ActionExperienceState;
   workState?: import('./work-budget.js').WorkState;
   /** Exact bounded runtime continuation; saves materialize it through its owner. */

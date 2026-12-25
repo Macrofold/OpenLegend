@@ -201,7 +201,7 @@ Visitors use reachable space and ordinary permitted actions. No construction gra
 
 ### 6.1 Two registered processes, not general climate
 
-Register vertical incident-rain input and material wetting, followed by a **separate** ambient-drying consumer through the installed-family/state/native-work owners. The authored comparison has one finite regional shower followed by dry weather. Save its exact rectangle/support-independent world bounds, intensity, start/end game times and pin. It is a finite process/event schedule, not a seasonal-weather engine. Equivalent new-material producers/consumers can reuse it without a model query per part or time step.
+Register material wetting by vertical rain, followed by a **separate** ambient-drying consumer through the installed-family/state/native-work owners. [Weather](weather-tech-design.md) supplies the rain; §11.9 describes the joint. The first delivery used one authored regional shower, which was removed on December 25, 2026. Equivalent new-material producers/consumers can reuse it without a model query per part or time step.
 
 At every interval, calculate each eligible material's effective incident rain `r` from §4.2. For the base approximation:
 
@@ -267,7 +267,7 @@ Success/failure trace: finish the first bay, then stop with the second pair of p
 
 **The two-bay seam blocks an unchanged overlap replacement:** both sheets already occupy the seam, and both shared-post sockets are occupied. Adding a third sheet there exceeds the two-layer/two-socket profile. Refuse a request to keep both bays covered with that method. Offer actual remove-before-install exposure, or a fully described sequence lowering the adjoining sheet, replacing the selected sheet under overlap, then restoring the adjoining sheet with its real material/work and temporary exposure. If the user requires the adjoining occupant to stay covered too, neither sequence meets that constraint; require a separately qualified method or retain the existing roof. Do not ignore an equal-height layer or silently widen the family's bound.
 
-**Rain/absence:** in the controlled comparison, finish the structure before a 1200-game-second full shower. Its intact outer cloak receives rain and ends at `m = 2/3`; protected exposed fiber remains at zero, while an identical outside lot ends at `2/3`. If one eligible lot has half its footprint uncovered throughout, it ends at `1/3`. After 3600 game seconds of zero incident rain, the fully wetted cloak/fiber at `2/3` is dry under the separate drying rule. Taking the wet cloak down during rain preserves its moisture and immediately ends its former cover. An absent player sees that actual result; a host pause of the same real duration contributes zero simulated weather/drying.
+**Rain/absence:** as a worked example, finish the structure before 1200 game seconds of the heaviest rain. Its intact outer cloak receives rain and ends at `m = 2/3`; protected exposed fiber remains at zero, while an identical outside lot ends at `2/3`. If one eligible lot has half its footprint uncovered throughout, it ends at `1/3`. After 3600 game seconds of zero incident rain, the fully wetted cloak/fiber at `2/3` is dry under the separate drying rule. Taking the wet cloak down during rain preserves its moisture and immediately ends its former cover. An absent player sees that actual result; a host pause of the same real duration contributes zero simulated weather/drying.
 
 **Destination/custody/receipt failures:** the builder's direct carrying capacity becomes insufficient while lowering is pending → no phase effect; old cover/cords remain installed → choose a valid exposed-ground destination. A cover already lowered by the previous outside event remains at the site if pickup is denied/full, and its ground exposure continues. A visitor's exact-ID pickup of an installed or protected lowered part fails through ordinary object access. Declaring that cloak theirs or accepting an ordinary gift does not supply construction-use permission. A lost completion acknowledgement returns the original item/joint/material receipt on explicit reconciliation, with no new work or model dispatch. Selecting an unsupported bag for active cloth refuses during preview, before lowering.
 
@@ -532,12 +532,12 @@ SH12 must exercise exact material totals, tall posts and actual standing-body wa
 
 **Replaced December 25, 2026.** The daily rain window and its installed definitions are gone. [Weather](weather-tech-design.md) computes rain and snow for any moment from an authored climate, and this section keeps only how they reach materials.
 
-- `SimulationState::weather_at` returns one incident intensity for the interval: the heavier of ordinary rain or snow and an active creator shower. They never add up. [`material_exposure/slice.rs`](../../native/simulation/src/material_exposure/slice.rs) reads it.
-- The time driver ends an interval at a finite shower's edge and at least every 120 game seconds, so rain is constant within one interval. [Limits](../limits/weather.md#wl2) give the reason.
+- `SimulationState::rain_at` returns one intensity for the interval, with snow counted at its authored share. [`material_exposure/slice.rs`](../../native/simulation/src/material_exposure/slice.rs) reads it.
+- The time driver ends an interval at least every 120 game seconds, and rain is read at the start of that step, so it is constant within one interval however time was divided. [Limits](../limits/weather.md#wl2) give the reason.
 - Coverage is unchanged. Each material's real footprint is measured under the real covers, once per interval, including moving footprints. Partial cover wets partially.
 - Drying is unchanged. A material dries while no rain reaches it.
 - Neither current rain nor a countdown is saved. A restored world computes the same weather from its seed and clock.
-- A world without a climate has no ordinary rain. The creator's shower still works there.
+- A world without a climate has no rain.
 
 SH12 qualifies the cost of many exposed lots, neighboring canopies and moving materials in the ordinary world.
 

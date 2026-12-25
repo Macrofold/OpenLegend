@@ -1,10 +1,9 @@
 //! Spill-free rain integration for the finite, cardinal shelter panels.
-use super::{ExposureError, Rectangle, incident_exposure};
+use super::{ExposureError, Rectangle};
 use crate::{
     geometry::FinitePanel,
     host::{ByteBudget, ByteReservation},
     state::Bounds,
-    weather::IncidentRain,
     work::{WorkMeters, WorkUnit},
 };
 
@@ -268,26 +267,25 @@ impl<'a> LocalCovers<'a> {
         self.covers.is_empty()
     }
 
-    /// Return incident rain and horizontal coverage over the exact same cells.
-    /// Weather overlaps by maximum; overlaid cover transmits multiplicatively.
+    /// The share of the sky's rain that gets through and the share of the area under any
+    /// cover, over the exact same cells. Covers above each other let rain through in turn.
     pub(crate) fn measure(
         &self,
         target: Footprint,
         own: Option<&str>,
         ordering_height: f64,
-        sources: &[Option<IncidentRain>; 2],
         budget: &ByteBudget,
         mut work: Option<&mut WorkMeters>,
     ) -> Result<(f64, f64), ExposureError> {
-        let area = target.rectangle;
         if self.covers.is_empty() {
-            return Ok((incident_exposure(area, sources, work)?, 0.0));
+            return Ok((1.0, 0.0));
         }
+        let area = target.rectangle;
         let edges = self
             .covers
             .len()
             .checked_mul(2)
-            .and_then(|v| v.checked_add(6))
+            .and_then(|v| v.checked_add(2))
             .ok_or(ExposureError::Capacity)?;
         let bytes = edges
             .checked_mul(2 * size_of::<f64>())
@@ -326,14 +324,6 @@ impl<'a> LocalCovers<'a> {
                 active.push((shadow, cover.transmission));
             }
         }
-        for source in sources.iter().flatten() {
-            add(Rectangle {
-                min_x: source.min_x,
-                max_x: source.max_x,
-                min_z: source.min_z,
-                max_z: source.max_z,
-            });
-        }
         for axis in [&mut xs, &mut zs] {
             axis.sort_unstable_by(f64::total_cmp);
             axis.dedup_by(|a, b| a == b);
@@ -343,11 +333,10 @@ impl<'a> LocalCovers<'a> {
                 WorkUnit::Candidates,
                 (xs.len() - 1)
                     .saturating_mul(zs.len() - 1)
-                    .saturating_mul(active.len() + sources.iter().flatten().count())
-                    as u64,
+                    .saturating_mul(active.len()) as u64,
             )])?;
         }
-        let mut incident = 0.;
+        let mut through = 0.;
         let mut covered = 0.;
         for x in xs.windows(2) {
             for z in zs.windows(2) {
@@ -367,16 +356,7 @@ impl<'a> LocalCovers<'a> {
                 if under {
                     covered += cell;
                 }
-                let intensity = sources
-                    .iter()
-                    .flatten()
-                    .filter(|source| {
-                        (source.min_x..=source.max_x).contains(&mx)
-                            && (source.min_z..=source.max_z).contains(&mz)
-                    })
-                    .map(|source| source.intensity)
-                    .fold(0., f64::max);
-                incident += cell * transmission * intensity;
+                through += cell * transmission;
             }
         }
         let total = (area.max_x - area.min_x) * (area.max_z - area.min_z);
@@ -390,7 +370,7 @@ impl<'a> LocalCovers<'a> {
                 v
             }
         };
-        Ok((fraction(incident), fraction(covered)))
+        Ok((fraction(through), fraction(covered)))
     }
 
     /// Split where any swept rectangle or shadow edge swaps order. Within
@@ -399,7 +379,6 @@ impl<'a> LocalCovers<'a> {
         &self,
         from: Footprint,
         to: Footprint,
-        sources: &[Option<IncidentRain>; 2],
         budget: &ByteBudget,
         work: &mut WorkMeters,
     ) -> Result<(Vec<f64>, ByteReservation), ExposureError> {
@@ -409,7 +388,7 @@ impl<'a> LocalCovers<'a> {
             self.covers
                 .len()
                 .checked_mul(21)
-                .and_then(|n| n.checked_add(6))
+                .and_then(|n| n.checked_add(2))
                 .ok_or(ExposureError::Capacity)?
         };
         let _edges = budget.reserve(
@@ -429,10 +408,6 @@ impl<'a> LocalCovers<'a> {
         let mut zs = Vec::with_capacity(limit);
         xs.extend([[a.min_x, b.min_x], [a.max_x, b.max_x]]);
         zs.extend([[a.min_z, b.min_z], [a.max_z, b.max_z]]);
-        for source in sources.iter().flatten() {
-            xs.extend([[source.min_x; 2], [source.max_x; 2]]);
-            zs.extend([[source.min_z; 2], [source.max_z; 2]]);
-        }
         let mut add = |start: f64, end: f64| -> Result<(), ExposureError> {
             if start != end {
                 let t = -start / (end - start);

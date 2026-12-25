@@ -56,8 +56,7 @@ impl<'a> Quality<'a> {
 impl SimulationState {
     /// How many times as fast this fire uses its fuel at a moment. The forecast of when it goes
     /// out and the fuel it then uses both ask here. The climate is read at the start of the
-    /// weather step holding that moment and a creator's shower at the moment itself, so the
-    /// answer changes only where a step or a shower begins or ends.
+    /// weather step holding that moment, so the answer changes only where a step begins.
     pub(crate) fn fire_burn(
         &self,
         fire: &Entity,
@@ -68,8 +67,7 @@ impl SimulationState {
         let (Some(climate), Some(place)) = (self.climate(), fire.world_position()) else {
             return Ok(1.0);
         };
-        let step = (at / EFFECT_SECONDS).floor() * EFFECT_SECONDS;
-        let air = self.air_over_at(climate.air_at(step).0, place, at);
+        let air = climate.step_air(at);
         if air.rain == 0.0 && air.snow == 0.0 {
             return Ok(1.0);
         }
@@ -148,7 +146,7 @@ impl CoreMutation<'_> {
                     .min_by(f64::total_cmp),
             };
             let after = climate.weathered(
-                &self.state.air_over(air, place),
+                &air,
                 around,
                 BodyWeather {
                     wetness: wetness.share(wet),

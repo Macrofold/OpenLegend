@@ -64,7 +64,7 @@ pub(crate) fn current_hearing_floor(
             ExposureError::Invalid | ExposureError::Work(_) => SensorError::Geometry,
         })?;
     let still = state.installed.acoustics.value().background_level();
-    let weather = climate.background_db(&state.air_over(air, ears), still, roofed);
+    let weather = climate.background_db(&air, still, roofed);
     Ok(Some(quietest.max(weather)))
 }
 

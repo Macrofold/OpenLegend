@@ -150,7 +150,6 @@ pub struct PreparedSelf {
     pub can_speak: bool,
     pub can_steer: bool,
     pub incapacitated: bool,
-    pub seed: u64,
     pub trade_reader_revision: String,
     pub stop_reference: Option<String>,
     // The retained alias lookup needs only the target from the selected action.
@@ -1045,7 +1044,6 @@ pub fn prepare_self(
         can_steer: facts.can_steer,
         can_speak: facts.speech && !facts.speech_blocked,
         incapacitated: facts.incapacitated,
-        seed: facts.seed,
         trade_reader_revision,
         stop_reference: facts.has_work().then(|| facts.stop_reference()).transpose()?,
         action_target: facts

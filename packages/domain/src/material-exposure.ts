@@ -1,7 +1,6 @@
 import { openContentsProfile, openContentsRoot } from './contents-exposure.js';
 import { entityGet } from './entity-collection.js';
 import {
-  exposureCrossings,
   incidentExposure,
   BoundsIndex,
   type CoverPanel,
@@ -9,7 +8,6 @@ import {
   coverFootprint,
   type ExposureFootprint,
   type SpatialMap,
-  type IncidentRain,
 } from '@open-legend/spatial';
 import { readOnlyDraftView } from './draft.js';
 import { assemblyShapes } from './assembly-geometry.js';
@@ -32,12 +30,12 @@ type MaterialRead = Pick<WorldState, 'entities' | 'itemDefinitions'> & {
   footprints: Map<string, ExposureFootprint>;
 };
 /** An already-drafted parent may still hold live child drafts. Unwrap only records
- * inspected immediately; captured rain/families deliberately retain their live path. */
+ * inspected immediately; families deliberately retain their live path. */
 function readMaterialRecord<T extends object>(record: T | undefined): T | undefined {
   return record && readOnlyDraftView(record);
 }
 /** Immediate queries only: preserve the actual draft for indexes/writes and retain no
- * base record across an interval. Captured rain/family references keep their old path. */
+ * base record across an interval. Family references keep their old path. */
 function materialRead(
   world: WorldState,
   footprints = new Map<string, ExposureFootprint>(),
@@ -183,7 +181,7 @@ function materialFootprintFromRead(
         ? Number(form.height)
         : 0);
   // Equal dimensions at the same current owner's physical point are the same
-  // footprint. This phase-local cache has no moisture/rain/placement lifetime.
+  // footprint. This phase-local cache has no moisture/placement lifetime.
   const key = JSON.stringify([parent.id, point.x, point.z, y, form.width, form.length]);
   const previous = read.footprints.get(key);
   if (previous) {
@@ -201,147 +199,38 @@ function materialFootprintFromRead(
   read.footprints.set(key, footprint);
   return footprint;
 }
-interface MaterialSample {
-  id: string;
-  family: FlexibleBayFamily;
-  footprint: ExposureFootprint;
-}
-export interface MaterialExposureInterval {
-  at: number;
-  panels: CoverPanel[];
-  rain: readonly IncidentRain[];
-  materials: MaterialSample[];
-}
-/** Offline preparation knows only a creator's finite shower. The live climate belongs to the
- * native simulation: docs/projects/weather-tech-design.md#authored-climate */
-function finiteShower(world: WorldState): readonly IncidentRain[] {
-  const shower = world.finiteRain;
-  return shower &&
-    shower.intensity > 0 &&
-    world.simTime >= shower.startsAt &&
-    world.simTime < shower.endsAt
-    ? [shower]
-    : [];
-}
-/** Captured once per native motion slice; changes at its endpoint affect only future time. */
-export function captureMaterialExposure(world: WorldState): MaterialExposureInterval {
-  const materials: MaterialSample[] = [];
-  const rain = finiteShower(world);
-  const raining = rain.length > 0;
-  const read = materialRead(world);
-  for (const id of exposedMaterialIds(world, !raining)) {
-    const item = readMaterialRecord(entityGet(read.entities, id))!,
-      lot = readMaterialRecord(item.item);
-    if (!lot) continue;
-    chargeWork({ candidates: 1 });
-    const definition = readMaterialRecord(read.itemDefinitions[lot.definitionPin.id]),
-      descriptor = readMaterialRecord(definition?.assemblyMaterial);
-    const family = descriptor && world.assemblyFamilies?.[descriptor.familyId];
-    if (family?.implementation !== 'four-corner-flexible-bays') continue;
-    const moisture = readMaterialRecord(item.attributes)?.[family.moistureAttribute];
-    // The native weather boundary ends this interval before any future rain starts.
-    // A dry material has no drying work; movement cannot make it wetter without rain.
-    if (!family || !moisture || (!raining && moisture.value === 0)) continue;
-    const footprint = materialFootprintFromRead(world, item.id, read);
-    if (footprint) materials.push({ id: item.id, family, footprint });
-  }
-  return {
-    at: world.simTime,
-    panels: raining && materials.length ? materialPanels(world) : [],
-    rain,
-    materials,
-  };
-}
-export function weatherBoundary(world: WorldState, maximum: number): number {
-  const rain = world.finiteRain;
-  if (!rain) return maximum;
-  for (const at of [rain.startsAt, rain.endsAt])
-    if (at > world.simTime) maximum = Math.min(maximum, at - world.simTime);
-  return maximum;
-}
-const between = (a: ExposureFootprint, b: ExposureFootprint, t: number): ExposureFootprint => ({
-  minX: a.minX + (b.minX - a.minX) * t,
-  maxX: a.maxX + (b.maxX - a.maxX) * t,
-  minZ: a.minZ + (b.minZ - a.minZ) * t,
-  maxZ: a.maxZ + (b.maxZ - a.maxZ) * t,
-  y: a.y + (b.y - a.y) * t,
-  ...(a.heightPlane ? { heightPlane: a.heightPlane } : {}),
-  ...(a.ownPanelId ? { ownPanelId: a.ownPanelId } : {}),
-});
-export function* integrateMaterialExposure(
+/** Wet materials out in the open dry while an opening is prepared. Rain and wetting belong to
+ * the live native climate: docs/projects/weather-tech-design.md#authored-climate */
+export function* dryExposedMaterials(
   world: WorldState,
-  interval: MaterialExposureInterval,
   seconds: number,
   events: WorldEvent[],
 ): Generator<void> {
   if (!(seconds > 0)) return;
-  const rain = interval.rain;
-  const raining = rain.length > 0;
-  const footprints = new Map<string, ExposureFootprint>();
-  const exposureSegments = new Map<
-    ExposureFootprint,
-    Map<ExposureFootprint, Array<{ seconds: number; incident: number }>>
-  >();
-  for (const sample of interval.materials) {
+  const read = materialRead(world);
+  // Copied first: a material that becomes dry leaves the index.
+  for (const id of [...exposedMaterialIds(world, true)]) {
     yield;
-    const to = materialFootprintFromRead(world, sample.id, materialRead(world, footprints)),
-      definition = attributeDefinition(world, sample.family.moistureAttribute);
-    if (!to || !definition) continue;
-    const state = readState(world, stateAddress(sample.id, definition), 'owner');
-    if (state.status !== 'known' || typeof state.value !== 'number') continue;
-    let value = state.value;
-    let byDestination = exposureSegments.get(sample.footprint);
-    if (!byDestination) exposureSegments.set(sample.footprint, (byDestination = new Map()));
-    let segments = byDestination.get(to);
-    if (!segments) {
-      segments = [];
-      const panels = raining ? nearbyPanels(interval.panels, sample.footprint, to) : [];
-      const exposure = (t: number, layerHeight: number) => {
-        const result = incidentExposure(
-          { ...between(sample.footprint, to, t), orderingY: layerHeight },
-          panels,
-          rain,
-        );
-        chargeWork({ candidates: panels.length + result.clips });
-        return result.fraction;
-      };
-      const crossings = raining ? exposureCrossings(sample.footprint, to, panels, rain) : [0, 1];
-      chargeWork({ candidates: crossings.length });
-      for (let n = 1; n < crossings.length; n++) {
-        const a = crossings[n - 1]!,
-          b = crossings[n]!,
-          duration = seconds * (b - a);
-        // Height crossings change ordering discontinuously; both endpoints use
-        // this segment's midpoint ordering, since the boundary has zero duration.
-        const layerHeight = sample.footprint.y + ((to.y - sample.footprint.y) * (a + b)) / 2;
-        const mid = raining ? exposure((a + b) / 2, layerHeight) : 0;
-        // Keep the original three-point numerator and material arithmetic order.
-        const incident =
-          mid > 0 ? exposure(a, layerHeight) + 4 * mid + exposure(b, layerHeight) : 0;
-        segments.push({ seconds: duration, incident });
-      }
-      byDestination.set(to, segments);
-    }
-    // Equal actual rim footprints share geometry work, never child state or material law.
-    for (const segment of segments)
-      value =
-        segment.incident > 0
-          ? Math.min(
-              1,
-              value + (segment.seconds * segment.incident) / 6 / sample.family.wettingSeconds,
-            )
-          : Math.max(0, value - segment.seconds / sample.family.dryingSeconds);
-    if (value !== state.value)
-      writeState(
-        world,
-        stateAddress(sample.id, definition),
-        state.revision,
-        { kind: 'replace', value },
-        events,
-        'material exposure',
-        'transition',
-        'silent',
-      );
+    chargeWork({ candidates: 1 });
+    const lot = readMaterialRecord(readMaterialRecord(entityGet(read.entities, id))?.item),
+      definition = lot && readMaterialRecord(read.itemDefinitions[lot.definitionPin.id]),
+      descriptor = readMaterialRecord(definition?.assemblyMaterial),
+      family = descriptor && world.assemblyFamilies?.[descriptor.familyId];
+    if (family?.implementation !== 'four-corner-flexible-bays') continue;
+    const moisture = attributeDefinition(world, family.moistureAttribute);
+    if (!moisture || !materialFootprintFromRead(world, id, read)) continue;
+    const state = readState(world, stateAddress(id, moisture), 'owner');
+    if (state.status !== 'known' || typeof state.value !== 'number' || state.value === 0) continue;
+    writeState(
+      world,
+      stateAddress(id, moisture),
+      state.revision,
+      { kind: 'replace', value: Math.max(0, state.value - seconds / family.dryingSeconds) },
+      events,
+      'material exposure',
+      'transition',
+      'silent',
+    );
   }
 }
 export function materialExposureView(
@@ -359,7 +248,7 @@ export function materialExposureView(
     value = family && readMaterialRecord(item?.attributes)?.[family.moistureAttribute]?.value;
   if (!family || !footprint || typeof value !== 'number') return;
   const panels = nearbyPanels(materialPanels(world), footprint);
-  const incident = incidentExposure(footprint, panels, finiteShower(world));
+  const { coveredArea } = incidentExposure(footprint, panels);
   const labels = family.moistureLabels;
   return {
     label:
@@ -370,9 +259,8 @@ export function materialExposureView(
           : value > labels.dryMaximum
             ? labels.damp
             : labels.dry,
-    process: incident.fraction > 0 ? 'wetting' : 'drying',
+    process: 'drying',
     coveredFraction:
-      incident.coveredArea /
-      ((footprint.maxX - footprint.minX) * (footprint.maxZ - footprint.minZ)),
+      coveredArea / ((footprint.maxX - footprint.minX) * (footprint.maxZ - footprint.minZ)),
   };
 }

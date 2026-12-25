@@ -29,17 +29,17 @@ flowchart LR
 
 ### Files
 
-| File                                                                                     | Owns                                                                    |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [climate.yaml](../../packages/domain/src/worlds/base/config/first-playable/climate.yaml) | Every number and word                                                   |
-| [climate.ts](../../packages/domain/src/climate.ts)                                       | The authored shape, and references that must exist                      |
-| [climate.rs](../../native/simulation/src/climate.rs)                                     | Installing one climate and checking its ranges                          |
-| [climate/timeline.rs](../../native/simulation/src/climate/timeline.rs)                   | Which day it is, and the air at any moment                              |
-| [climate/ground.rs](../../native/simulation/src/climate/ground.rs)                       | Ground wetness and snow depth, replayed from recent weather             |
-| [climate/lightning.rs](../../native/simulation/src/climate/lightning.rs)                 | Where and when flashes fall                                             |
-| [climate/effects.rs](../../native/simulation/src/climate/effects.rs)                     | The arithmetic from air to body, fire, ear and eye                      |
-| [climate/span.rs](../../native/simulation/src/climate/span.rs)                           | The stretch sent to players                                             |
-| [weather.rs](../../native/simulation/src/weather.rs)                                     | Joining climate, a creator's local shower and roofs for one world state |
+| File                                                                                     | Owns                                                        |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [climate.yaml](../../packages/domain/src/worlds/base/config/first-playable/climate.yaml) | Every number and word                                       |
+| [climate.ts](../../packages/domain/src/climate.ts)                                       | The authored shape, and references that must exist          |
+| [climate.rs](../../native/simulation/src/climate.rs)                                     | Installing one climate and checking its ranges              |
+| [climate/timeline.rs](../../native/simulation/src/climate/timeline.rs)                   | Which day it is, and the air at any moment                  |
+| [climate/ground.rs](../../native/simulation/src/climate/ground.rs)                       | Ground wetness and snow depth, replayed from recent weather |
+| [climate/lightning.rs](../../native/simulation/src/climate/lightning.rs)                 | Where and when flashes fall                                 |
+| [climate/effects.rs](../../native/simulation/src/climate/effects.rs)                     | The arithmetic from air to body, fire, ear and eye          |
+| [climate/span.rs](../../native/simulation/src/climate/span.rs)                           | The stretch sent to players                                 |
+| [weather.rs](../../native/simulation/src/weather.rs)                                     | Joining climate and roofs for one world state               |
 
 ### Authored climate
 
@@ -51,19 +51,19 @@ The definition names its days as lists of keyframes. Conditions change evenly be
 
 ### Reading the air
 
-`SimulationState::air()` returns the current `Air`. Read it once per batch and pass it down. `air_over(air, place)` adds a creator's local shower. `weather_at(t)` is the time-slice reading and also carries the rain that wets materials and the next exact deadline.
+`SimulationState::air()` returns the current `Air`. Read it once per batch and pass it down. `Climate::step_air(t)` returns the air as it was when the 120-second step holding `t` began, and keeps the latest answer because every pair of eyes, every fire and all stock ask for the same step. `rain_at(t)` is the share of the heaviest rain that wets materials, snow included, and reads the step too.
 
 **Deadlines.** `weather_deadline(t)` is the next 120-second grid point, strike or warning. The time driver includes it beside its other absolute deadlines and lands on it exactly. This is what makes results independent of how the server divided the time between.
 
 ### Ground memory
 
-`ground_at` replays half-hour steps from at most 30 days back, starting from dry ground. The answer depends only on the time asked about. It runs once per stretch, because the finished stretch is cached and shared by every viewer.
+`ground_at` replays half-hour steps from at most 30 days back, starting from dry ground. The answer depends only on the time asked about. One replay serves both ends of a stretch, and the finished stretch is cached and shared by every viewer.
 
 ### Consumers
 
 | Consumer         | Reads                                       | Writes                                                            | Owner to change                                                                                                                                      |
 | ---------------- | ------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Materials        | `weather_at().incident`                     | Existing moisture                                                 | None. Snow wets at the authored share.                                                                                                               |
+| Materials        | `rain_at(t)`                                | Existing moisture                                                 | None. Snow wets at the authored share.                                                                                                               |
 | Bodies           | `weathered(air, surroundings, before, 120)` | Wetness and warmth attributes                                     | New `execution/exposure.rs`, called where the time driver settles material exposure                                                                  |
 | Wading           | Existing ground wetness rate                | The same wetness attribute                                        | `execution/exposure.rs::apply_ground_wetness`. The old `LivingBody.conditions.wetness` is deleted, so there is one wetness.                          |
 | Statuses         | The two attributes                          | —                                                                 | `status-effects.yaml`: Wet, Cold, Freezing                                                                                                           |
@@ -97,7 +97,7 @@ The definition names its days as lists of keyframes. Conditions change evenly be
 
 ### Player view
 
-`clock.weather` is resent only when a stretch or label changes:
+`clock.weather` is resent only when a stretch or label changes. The view's `vision` and `hearing` sections also change with weather, and each is sent whole on its own instead of forcing a full view. The hearing floor shown is rounded up to a whole decibel, so a freshening wind does not resend it every moment:
 
 ```json
 {
@@ -136,7 +136,7 @@ The definition names its days as lists of keyframes. Conditions change evenly be
 }
 ```
 
-Angles are compass degrees, 0 north and 90 east, and `windFrom` may pass 360 so that both ends blend the short way. North is negative z in the world's coordinates; check it against the map's compass before use. `lightning` covers one period before the stretch, for displays that lag, and one warning after it. Lightning positions are public because the whole region sees them.
+Angles are compass degrees, 0 north and 90 east, and `windFrom` may pass 360 so that both ends blend the short way. North is negative z in the world's coordinates; check it against the map's compass before use. `lightning` covers one period before the stretch, for displays that lag, and one warning after it. Lightning positions are public because the whole region sees them. They reach a client up to a stretch early, and `scorches` can hold a strike that has not fallen yet, so a client draws nothing before its `at`. The world seed is never sent, because it would tell a client all future weather. A new world still starts from one default seed in the public source, so an operator who wants unpredictable weather sets another.
 
 ## Unreal client
 
@@ -220,8 +220,8 @@ The time display shows the label and rounded temperature. Settings gain lightnin
 
 | Work                                  | Budget                                   | Why it holds                                                                      |
 | ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
-| Reading the air                       | Under 2 µs, a few times per slice        | Two day lookups and nine interpolations                                           |
-| One shared stretch                    | Under 1 ms, once per half game hour      | 1,440 replay steps plus lightning scan, cached for all viewers                    |
+| Reading the air                       | Under 2 µs, a few times per slice        | Three day lookups and nine interpolations                                         |
+| One shared stretch                    | Under 1 ms, once per half game hour      | At most 1,488 replay steps plus lightning scan, cached for all viewers            |
 | Body step for 100 people              | Under 0.2 ms, once per two real seconds  | One pass, fires collected once, roofs pruned by rectangle                         |
 | Player updates                        | No bytes between stretches               | Ends are sent, not the changing middle                                            |
 | Weather drawing at High, Apple M1 Pro | 2 ms of graphics time beyond a clear day | Existing [60 fps target](../performance.md). One mesh each for rain and splashes. |

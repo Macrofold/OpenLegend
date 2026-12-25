@@ -6,9 +6,10 @@ use crate::geometry::rain::Rectangle;
 use crate::simulation::SimulationState;
 use crate::state::Bounds;
 
-/// Different roofs offered in one decision, so shelter never crowds out other choices.
+/// Different roofs tried in one decision, so shelter never crowds out other choices.
+/// docs/limits/weather.md#wl11
 const MAX_SHELTERS: usize = 2;
-/// Spots tried under one roof before the next: near end, middle and far end of a canopy.
+/// Spots tried under one roof: near end, middle and far end of a canopy.
 const SPOTS_PER_ROOF: usize = 3;
 
 /// Spots still to try with the target they belong to, nearest roof and spot first.
@@ -37,7 +38,7 @@ fn standing_spots(roof: Rectangle) -> [(f64, f64); 3] {
 }
 
 impl NpcCandidateCursor {
-    /// Preview the next spot. False once enough roofs are offered or none is left.
+    /// Preview the next spot. False once none is left.
     pub(super) fn offer_shelter(
         &mut self,
         core: &mut CoreMutation<'_>,
@@ -51,9 +52,6 @@ impl NpcCandidateCursor {
         }
         if self.shelters.is_none() {
             self.shelters = Some(self.find_shelter(core.state)?);
-        }
-        if self.offers.iter().filter_map(sheltered_body).count() == MAX_SHELTERS {
-            return Ok(false);
         }
         let choices = self.shelters.as_mut().ok_or(ExecutionError::Invariant)?;
         let next = choices.spots.find(|(target, _)| {
@@ -146,6 +144,7 @@ impl NpcCandidateCursor {
         });
 
         let mut found = Vec::new();
+        let mut open_roofs = 0;
         for (index, floor) in roofs {
             let covers = state
                 .physical
@@ -198,6 +197,11 @@ impl NpcCandidateCursor {
                 if kept == SPOTS_PER_ROOF {
                     break;
                 }
+            }
+            // A roof with no free place under it does not count.
+            open_roofs += usize::from(kept > 0);
+            if open_roofs == MAX_SHELTERS {
+                break;
             }
         }
         Ok(ShelterChoices {

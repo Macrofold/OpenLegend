@@ -50,7 +50,6 @@ heap_record!(RetainedDefinitions {
     construction_profile,
     camp_blueprints,
     contents_exposure_profiles,
-    climate_row,
     climate,
     participation_policy,
     participation_read,

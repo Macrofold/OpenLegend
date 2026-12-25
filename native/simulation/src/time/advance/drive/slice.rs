@@ -298,8 +298,8 @@ impl AdvanceCursor {
             !steering.routes.is_empty(),
             budget,
         )?;
-        let weather = core.state.weather_at(now);
-        let mut seconds = sensed.seconds.min(weather.seconds_to_edge);
+        let weather = core.state.weather_deadline(now);
+        let mut seconds = sensed.seconds;
         // Only a stored absolute deadline owns an exact landing. A relative
         // duration keeps Source's subtraction residue; zeroing it early changes
         // shared-boundary work and later sampling chronology.
@@ -311,8 +311,10 @@ impl AdvanceCursor {
         } else {
             sensed.ends_at.filter(|at| seconds == *at - now)
         };
-        if seconds >= weather.deadline - now && endpoint.is_none_or(|at| at >= weather.deadline) {
-            endpoint = Some(weather.deadline);
+        // Another deadline may be a rounding step past the same moment. The weather's own
+        // moment then wins, because its effects need the clock exactly on it.
+        if endpoint.map_or(seconds >= weather - now, |at| at >= weather) {
+            endpoint = Some(weather);
         }
         if seconds >= self.end_at - now && endpoint.is_none_or(|at| at >= self.end_at) {
             endpoint = Some(self.end_at);
@@ -332,7 +334,6 @@ impl AdvanceCursor {
         let installed = core.state.installed.clone();
         let participants = self.roster.as_ref().ok_or_else(invalid)?;
         let now = core.state.physical.header.sim_time;
-        let weather = core.state.weather_at(now);
         let (mut seconds, mut endpoint, mut landing) =
             self.ground_endpoint.take().ok_or_else(invalid)?;
         if let Some(limit) = projectile_seconds.filter(|limit| *limit < seconds) {
@@ -352,14 +353,9 @@ impl AdvanceCursor {
         }
         steering.clear_unprepared_waits(&mut self.inputs, &core.state.physical.entities, now);
         let end_at = endpoint.unwrap_or(now + seconds);
-        let end_incident = if end_at >= (now + weather.seconds_to_edge).min(weather.deadline) {
-            core.state.weather_at(end_at).incident
-        } else {
-            weather.incident
-        };
-        self.material = crate::material_exposure::MaterialSlice::capture(
-            core, weather.incident, end_incident, budget,
-        )?;
+        let (rain, end_rain) = (core.state.rain_at(now), core.state.rain_at(end_at));
+        self.material =
+            crate::material_exposure::MaterialSlice::capture(core, rain, end_rain, budget)?;
         self.working.as_mut().ok_or_else(invalid)?.strikes = strikes;
         // Eligibility is reconciled after any command/status work and before
         // the saved countdown receives time. No new decision receives a draw.

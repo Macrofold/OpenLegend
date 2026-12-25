@@ -1280,7 +1280,7 @@ export interface WeatherView {
   from: WeatherMoment;
   to: WeatherMoment;
   lightning: LightningView[];
-  /** Struck ground that still shows its mark. */
+  /** Struck ground that shows its mark from `at`, which can be later in this stretch. */
   scorches: Array<{ id: number; at: number; x: number; y: number; z: number }>;
 }
 
@@ -1397,7 +1397,6 @@ export interface GameView {
   map: {
     width: number;
     height: number;
-    seed: number;
     spatial: SpatialLayout;
     tiles: string[][];
     terrain: import('@open-legend/spatial').SpatialMap['terrain'];
@@ -1626,6 +1625,8 @@ export interface GamePatch {
   evaluationCut: number;
   sightConfirmedThrough?: GameView['sightConfirmedThrough'];
   communicationReferences?: GameView['communicationReferences'];
+  vision?: GameView['vision'];
+  hearing?: GameView['hearing'];
   /** JSON omits undefined. Removed fields are explicit; null remains a meaningful value. */
   remove?: {
     view?: Array<

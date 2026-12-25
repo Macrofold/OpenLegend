@@ -21,7 +21,7 @@ Example mixtures:
 
 - Low cloud, no wind, high fog, 7 °C: a misty dawn on the river.
 - Heavy cloud, strong wind, no rain, rising storm value: the uneasy quarter hour before a thunderstorm.
-- Broken cloud with light rain and a low sun: a sunlit shower with a rainbow.
+- Broken cloud with light rain and a low sun: a sunlit shower.
 - Heavy precipitation, strong wind, −4 °C: a blizzard.
 - Clear sky, no wind, −8 °C over settled snow: a bright, bitter night.
 
@@ -51,7 +51,7 @@ Weather belongs to the world and its clock. Two players, an NPC and a returning 
 
 ### Local differences
 
-One climate covers the whole world. What reaches a particular spot differs because of real shelter and real fires, covered in [Living with weather](living-with-weather.md). A creator can also place a **local shower** over a chosen rectangle for a chosen time. Where a local shower and the general weather overlap, the heavier of the two falls. They never add together.
+One climate covers the whole world. What reaches a particular spot differs because of real shelter and real fires, covered in [Living with weather](living-with-weather.md).
 
 ## Lightning
 

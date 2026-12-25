@@ -329,10 +329,8 @@ impl MechanicalForecast {
             }
         }
         if any_fire {
-            // The rates above hold until the weather's next step or a finite shower's edge.
-            let weather = core.state.weather_at(now);
-            bound.at(weather.deadline);
-            bound.limit(weather.seconds_to_edge);
+            // The rates above hold until the weather's next step.
+            bound.at(core.state.weather_deadline(now));
         }
         let mut next_personal_review = f64::INFINITY;
         let mut personal_review_owner = None;

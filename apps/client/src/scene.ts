@@ -117,6 +117,8 @@ const MOTION_LONG_GAP_SECONDS = 0.6;
 // whole stands of trees outside the view or a fire's reach out of those passes.
 // docs/world-presentation.md#static-landscape
 const sceneryCellMetres = 8;
+/** Any fixed number: it only varies the painted ground. The world's own seed stays private. */
+const GROUND_ART_SEED = 1086;
 
 // Keep the established selection boundary of the recorded view.
 const STUDY_INSPECTION_FOCUS_FRACTION = 0.72;
@@ -773,7 +775,6 @@ export class WildernessScene {
       const key = JSON.stringify([
         view.worldId,
         view.saveTimeline,
-        view.map.seed,
         view.map.width,
         view.map.height,
         this.terrainKey,
@@ -2103,7 +2104,7 @@ export class WildernessScene {
     this.landscape = new pc.Entity('Landscape', this.app);
     this.app.root.addChild(this.landscape);
     this.animations = [];
-    const rng = random(map.seed);
+    const rng = random(GROUND_ART_SEED);
     const tileSize = 32;
     const source = document.createElement('canvas');
     source.width = map.width * tileSize;
@@ -2112,11 +2113,11 @@ export class WildernessScene {
     ctx.imageSmoothingEnabled = false;
     const grouped = this.artSettings.environment !== 'baseline';
     const groundTexture = grouped
-      ? groupedGroundArt(map.seed, false, this.artSettings.groundPalette)
-      : groundArt(map.seed);
+      ? groupedGroundArt(GROUND_ART_SEED, false, this.artSettings.groundPalette)
+      : groundArt(GROUND_ART_SEED);
     const earthTexture = grouped
-      ? groupedGroundArt(map.seed, true, this.artSettings.groundPalette)
-      : earthArt(map.seed);
+      ? groupedGroundArt(GROUND_ART_SEED, true, this.artSettings.groundPalette)
+      : earthArt(GROUND_ART_SEED);
     for (let z = 0; z < map.height; z++)
       for (let x = 0; x < map.width; x++) {
         const terrain = map.terrain[map.tiles[z]![x]!]!.presentation;

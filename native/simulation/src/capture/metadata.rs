@@ -122,8 +122,10 @@ impl<'a> PlayerMetadata<'a> {
             .capability_blocked(Some(actor), "perception")?;
         // What this player can see and hear now, so that their guides match the server.
         let vision = current_vision(&state.installed, actor, state.physical.header.sim_time);
+        // Gusts move this floor at every moment, so the guide follows whole decibels.
         let hearing_floor = current_hearing_floor(state, state.air(), actor, budget)
-            .map_err(crate::native_controller::sensor_error)?;
+            .map_err(crate::native_controller::sensor_error)?
+            .map(f64::ceil);
         Ok(Self {
             senses: OwnSenses {
                 enabled: actor.actively_participates() && !blocked,

@@ -498,6 +498,7 @@
       "scorchHours": 72,
       "strike": {
         "reachMetres": 5,
+        "safeUnderRoof": 0.5,
         "harm": 0.3,
         "leavesHealth": 0.25,
         "struck": "Lightning struck a tall tree.",
@@ -516,6 +517,7 @@
       "windChillMetresPerSecond": 15,
       "coverStopsWind": 0.7,
       "soakedFeelsColder": 10,
+      "fireFullMetres": 1.5,
       "fireReachMetres": 5,
       "fireFeelsWarmer": 18,
       "comfortableFrom": 10,

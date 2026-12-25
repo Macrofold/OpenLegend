@@ -63,7 +63,6 @@ const specimen = await toolSequence(180_000, async () => {
       !saveTimeline ||
       !historyEpoch ||
       view.worldId !== worldId ||
-      view.map.seed !== 1086 ||
       view.ai.allowanceLimitUsd !== 0 ||
       view.ai.jevConfigured ||
       view.ai.llmConfigured

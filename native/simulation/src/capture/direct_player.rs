@@ -131,7 +131,6 @@ pub struct PlayerSelfFacts<'a> {
     pub speech_blocked: bool,
     pub actions_blocked: bool,
     pub can_steer: bool,
-    pub seed: u64,
     pub module_revision: u64,
     pub spatial_revision: u64,
     pub body: Option<&'a LivingBody>,
@@ -651,7 +650,6 @@ impl OwnActorProduct<'_> {
             can_steer: player.can_steer,
             route_quote: self.route_quote,
             movement: self.movement,
-            seed: player.seed,
             module_revision: player.module_revision,
             spatial_revision: player.spatial_revision,
             body: player.body,
@@ -697,7 +695,7 @@ pub struct PlayerPerception<'a> {
     pub sight_confirmed_through: Option<f64>,
     pub current_place_label: Option<&'a JsText>,
     pub trade_terms: &'static str,
-    pub weather: Option<&'a crate::weather::LocalWeather>,
+    pub weather: Option<&'a crate::weather::ShownWeather>,
 }
 
 /// An observed subject and the original permitted facets supporting its

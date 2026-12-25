@@ -262,7 +262,6 @@ const ROOT_CHILDREN: &[(&str, bool)] = &[
     ("constructionProfile", false),
     ("contentsExposureProfiles", false),
     ("climate", false),
-    ("finiteRain", false),
     ("pendingNativeIntegration", false),
     ("sensory", false),
     ("participationPolicy", false),

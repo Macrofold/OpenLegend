@@ -17,16 +17,6 @@ export interface ExposureFootprint {
   ownPanelId?: string;
   /** Actual planar material height; y remains its conservative upper bound. */
   heightPlane?: { slopeX: number; slopeZ: number; intercept: number };
-  /** Only constant-height ordering uses this interval midpoint at zero-duration crossings. */
-  orderingY?: number;
-}
-/** A finite constant incident field. Overlaps use the maximum, never addition. */
-export interface IncidentRain {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-  intensity: number;
 }
 type Plane2 = readonly [number, number, number];
 const EPS = 1e-10;
@@ -146,14 +136,7 @@ function shadowRectangle(p: CoverPanel, f: ExposureFootprint) {
       throw new Error('Rain coverage needs an admitted axis-aligned finite panel.');
     if (Math.abs(a) <= EPS && Math.abs(c) <= EPS) {
       // Coplanar coverings use stable identity order; a body at the top is not underneath.
-      const above =
-        f.orderingY !== undefined &&
-        !f.heightPlane &&
-        (!p.panel || panelGeometry(p.panel).normal.y === 1)
-          ? p.bounds.max.y - f.orderingY
-          : d;
-      if (above < -EPS || (Math.abs(above) <= EPS && (!f.ownPanelId || p.id > f.ownPanelId)))
-        return;
+      if (d < -EPS || (Math.abs(d) <= EPS && (!f.ownPanelId || p.id > f.ownPanelId))) return;
     } else if (Math.abs(a) > EPS) {
       if (a > 0) bounds.maxX = Math.min(bounds.maxX, d / a);
       else bounds.minX = Math.max(bounds.minX, d / a);
@@ -165,12 +148,12 @@ function shadowRectangle(p: CoverPanel, f: ExposureFootprint) {
   return bounds.minX < bounds.maxX && bounds.minZ < bounds.maxZ ? bounds : undefined;
 }
 
-/** Exact rectangular area integration. Boundary lines have zero area, not an inflated dry rim. */
+/** How much of an even rain reaches a footprint, by exact rectangular area. Boundary lines
+ * have zero area, not an inflated dry rim. */
 export function incidentExposure(
   footprint: ExposureFootprint,
   panels: readonly CoverPanel[],
-  sources?: readonly IncidentRain[],
-): { fraction: number; coveredArea: number; clips: number } {
+): { fraction: number; coveredArea: number } {
   const area = (footprint.maxX - footprint.minX) * (footprint.maxZ - footprint.minZ);
   if (!(area > 0)) throw new Error('An exposure footprint needs finite positive area.');
   const relevant = panels.flatMap((p) => {
@@ -186,24 +169,14 @@ export function incidentExposure(
   });
   const xs = new Set([footprint.minX, footprint.maxX]);
   const zs = new Set([footprint.minZ, footprint.maxZ]);
-  const boundaries = [
-    ...relevant.map((p) => ({
-      minX: p.minX,
-      maxX: p.maxX,
-      minZ: p.minZ,
-      maxZ: p.maxZ,
-    })),
-    ...(sources ?? []),
-  ];
-  for (const b of boundaries) {
+  for (const b of relevant) {
     for (const x of [b.minX, b.maxX]) if (x > footprint.minX && x < footprint.maxX) xs.add(x);
     for (const z of [b.minZ, b.maxZ]) if (z > footprint.minZ && z < footprint.maxZ) zs.add(z);
   }
   const x = [...xs].sort((a, b) => a - b),
     z = [...zs].sort((a, b) => a - b);
   let incident = 0,
-    covered = 0,
-    clips = 0;
+    covered = 0;
   for (let i = 1; i < x.length; i++)
     for (let j = 1; j < z.length; j++) {
       const cx = (x[i - 1]! + x[i]!) / 2,
@@ -212,21 +185,9 @@ export function incidentExposure(
       const above = relevant.filter(
         (p) => cx >= p.minX && cx <= p.maxX && cz >= p.minZ && cz <= p.maxZ,
       );
-      clips += relevant.length;
       const transmission = above.reduce((amount, p) => amount * p.transmission, 1);
       if (above.length) covered += cell;
-      const intensity =
-        sources === undefined
-          ? 1
-          : sources.reduce(
-              (maximum, source) =>
-                cx >= source.minX && cx <= source.maxX && cz >= source.minZ && cz <= source.maxZ
-                  ? Math.max(maximum, source.intensity)
-                  : maximum,
-              0,
-            );
-      clips += sources?.length ?? 0;
-      incident += cell * transmission * intensity;
+      incident += cell * transmission;
     }
   const fraction = incident / area;
   // Parallel-plane arithmetic must preserve exact dry/full exposure at machine
@@ -234,70 +195,5 @@ export function incidentExposure(
   return {
     fraction: fraction < 1e-12 ? 0 : fraction > 1 - 1e-12 ? 1 : fraction,
     coveredArea: covered,
-    clips,
   };
-}
-
-/** Moving rectangle overlap is piecewise quadratic. These edge crossings let Simpson
- * integration be exact on each linear motion segment, including narrow covered seams. */
-export function exposureCrossings(
-  from: ExposureFootprint,
-  to: ExposureFootprint,
-  panels: readonly CoverPanel[],
-  sources?: readonly IncidentRain[],
-): number[] {
-  if (
-    ['minX', 'maxX', 'minZ', 'maxZ', 'y'].every(
-      (k) => Reflect.get(from, k) === Reflect.get(to, k),
-    ) &&
-    from.ownPanelId === to.ownPanelId &&
-    (from.heightPlane === to.heightPlane ||
-      ['slopeX', 'slopeZ', 'intercept'].every(
-        (k) =>
-          from.heightPlane &&
-          to.heightPlane &&
-          Reflect.get(from.heightPlane, k) === Reflect.get(to.heightPlane, k),
-      ))
-  )
-    return [0, 1];
-  const times = new Set([0, 1]);
-  const addCrossing = (a: number, b: number) => {
-    if (a === b) return;
-    const t = -a / (b - a);
-    if (t > 0 && t < 1) times.add(t);
-  };
-  const x: Array<[number, number]> = [
-    [from.minX, to.minX],
-    [from.maxX, to.maxX],
-  ];
-  const z: Array<[number, number]> = [
-    [from.minZ, to.minZ],
-    [from.maxZ, to.maxZ],
-  ];
-  for (const source of sources ?? []) {
-    x.push([source.minX, source.minX], [source.maxX, source.maxX]);
-    z.push([source.minZ, source.minZ], [source.maxZ, source.maxZ]);
-  }
-  for (const p of panels) {
-    if (p.id === from.ownPanelId) continue;
-    const a = shadowPlanes(p, from),
-      b = shadowPlanes(p, to);
-    for (let i = 0; i < a.length; i++) {
-      const [nx, nz, d0] = a[i]!,
-        [, , d1] = b[i]!;
-      if (Math.abs(nx) > EPS && Math.abs(nz) > EPS)
-        throw new Error('Unadmitted rain coverage orientation.');
-      if (Math.abs(nx) > EPS) x.push([d0 / nx, d1 / nx]);
-      else if (Math.abs(nz) > EPS) z.push([d0 / nz, d1 / nz]);
-      else addCrossing(d0, d1);
-    }
-  }
-  // Shadow edges move linearly when a material rises through a slope. Split where
-  // ANY two edges exchange order, including a finite rim's active-plane change.
-  // Between these fractions the covered rectangular area is exactly quadratic.
-  for (const edges of [x, z])
-    for (let i = 0; i < edges.length; i++)
-      for (let j = i + 1; j < edges.length; j++)
-        addCrossing(edges[i]![0] - edges[j]![0], edges[i]![1] - edges[j]![1]);
-  return [...times].sort((a, b) => a - b);
 }

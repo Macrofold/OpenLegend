@@ -143,6 +143,8 @@ lightning:
   scorchHours: 72
   strike:
     reachMetres: 5
+    # A person with at least this share of the sky hidden above them is safe.
+    safeUnderRoof: 0.5
     # Shares of maximum health: the harm at the target, and the health always left.
     harm: 0.3
     leavesHealth: 0.25
@@ -162,6 +164,8 @@ body:
   windChillMetresPerSecond: 15
   coverStopsWind: 0.7
   soakedFeelsColder: 10
+  # A fire warms fully within the first distance and not at all beyond the second.
+  fireFullMetres: 1.5
   fireReachMetres: 5
   fireFeelsWarmer: 18
   # Warmth settles at full at or above the first feeling and at empty at or below the second.

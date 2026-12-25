@@ -133,7 +133,6 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
       constructionProfile: one('config_construction_profile'),
       contentsExposureProfiles: map('config_contents_exposure_profiles'),
       climate: one('config_climate'),
-      finiteRain: one('sim_finite_rain'),
       pendingNativeIntegration: one('sim_native_values', {
         bindings: map('sim_native_value_bindings'),
         byEntity: map('sim_native_value_subjects'),

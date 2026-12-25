@@ -72,9 +72,6 @@ impl PreparedPlayerView {
             || before.host.access != after.host.access
             || before.host.checkpoint != after.host.checkpoint
             || before.host.history.epoch != after.host.history.epoch
-            || before.own.seed != after.own.seed
-            || before.own.vision != after.own.vision
-            || before.own.hearing != after.own.hearing
             || raw(before.host.presentation_release.as_ref())
                 != raw(after.host.presentation_release.as_ref())
             || before.host.presentation_release_revision != after.host.presentation_release_revision
@@ -137,6 +134,8 @@ fn same_output(
         && before.contacts.entities == after.contacts.entities
         && before.own.communication_references == after.own.communication_references
         && same_recipes(&before.own, &after.own)
+        && before.own.vision == after.own.vision
+        && before.own.hearing == after.own.hearing
         && before.own.map_markers == after.own.map_markers
         && before.host.history.places_revision == after.host.history.places_revision
         && before.host.history.plots_revision == after.host.history.plots_revision
@@ -295,6 +294,13 @@ impl Serialize for GamePatch<'_> {
                 "sightConfirmedThrough",
                 &after.contacts.sight_confirmed_through,
             )?;
+        }
+        // Weather changes both all day long, so neither may ever cost a full view.
+        if before.own.vision != after.own.vision {
+            map.serialize_entry("vision", &after.own.vision)?;
+        }
+        if before.own.hearing != after.own.hearing {
+            map.serialize_entry("hearing", &after.own.hearing)?;
         }
         if !self.removed.player.is_empty() || !self.removed.clock.is_empty() || !self.removed.ai.is_empty() {
             map.serialize_entry("remove", &self.removed)?;

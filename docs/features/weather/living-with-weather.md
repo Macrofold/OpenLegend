@@ -38,7 +38,7 @@ A person's **warmth** drifts toward what that feeling supports. It falls over se
 
 **Cold never kills and never traps.** Cold stops draining energy while a small reserve remains, so it cannot by itself push anyone into exhaustion. Sleep always restores more energy than cold takes. Cold never touches health. A person who does nothing sensible ends up tired, uncomfortable and slow to recover until the weather or their choices improve.
 
-Both states end only after warmth recovers a little past the point where they began, so they do not flicker.
+Both states end only after warmth recovers a little past the point where they began, so they do not flicker. Anyone who can see a person can see that they are wet, cold or freezing.
 
 These rules apply to people, whether a player or an NPC directs them. Animals keep their own fur and are unaffected. A dead body does not get cold. A sleeping person still gets wet, cold, dry and warm where they lie, so where to sleep matters.
 

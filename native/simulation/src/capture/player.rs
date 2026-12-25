@@ -238,7 +238,6 @@ impl<'a> PlayerReadScope<'a> {
 #[serde(rename_all = "camelCase")]
 pub(super) struct OwnPlayerView<'a> {
     pub can_steer: bool,
-    pub seed: u64,
     pub module_revision: u64,
     pub spatial_revision: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -297,5 +296,5 @@ pub(super) struct CapturedPlayerPerception {
     pub trade_terms: &'static str,
     pub current_place_label: Option<crate::text::JsText>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub weather: Option<crate::weather::LocalWeather>,
+    pub weather: Option<crate::weather::ShownWeather>,
 }

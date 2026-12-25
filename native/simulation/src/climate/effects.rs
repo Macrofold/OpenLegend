@@ -3,6 +3,7 @@
 //! and write the results.
 use super::{Air, Climate};
 use crate::geometry::GeometryMap;
+use std::sync::PoisonError;
 
 /// Every effect of weather advances on this fixed grid of game time, two real seconds at
 /// ordinary speed. Results then never depend on how the work between was divided.
@@ -12,8 +13,6 @@ pub(crate) const EFFECT_SECONDS: f64 = 120.0;
 /// Sight distance changes in steps this large, so drifting mist does not make every
 /// character look again on every step.
 const SIGHT_STEP: f64 = 0.02;
-/// Closer than this share of its reach, a fire warms fully.
-const BESIDE_FIRE: f64 = 0.3;
 /// Warmth this near its goal has arrived. Settled people then cost no writes.
 const SETTLED: f64 = 0.001;
 
@@ -33,6 +32,11 @@ pub(crate) struct BodyWeather {
     pub(crate) warmth: f64,
 }
 
+/// The start of the step holding a moment.
+fn step_of(at: f64) -> f64 {
+    (at / EFFECT_SECONDS).floor() * EFFECT_SECONDS
+}
+
 fn mix(from: f64, to: f64, share: f64) -> f64 {
     from + (to - from) * share
 }
@@ -41,14 +45,31 @@ impl Climate {
     /// The next moment a time slice must land on exactly: a step of weather's effects, a
     /// strike, or the start of a strike's warning.
     pub(crate) fn deadline_after(&self, at: f64, map: &GeometryMap) -> f64 {
-        let step = ((at / EFFECT_SECONDS).floor() + 1.0) * EFFECT_SECONDS;
+        let step = step_of(at) + EFFECT_SECONDS;
         self.strike_edge_before(at, step, map).unwrap_or(step)
     }
 
+    /// The air as it was when the step holding this moment began. Everything whose result must
+    /// not depend on how time was divided reads this one. The latest answer is kept, because
+    /// every pair of eyes, every fire and all stock in the world ask for the same step.
+    pub(crate) fn step_air(&self, at: f64) -> Air {
+        let start = step_of(at);
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        match *kept {
+            Some((step, air)) if step == start => air,
+            _ => {
+                let air = self.air_at(start).0;
+                *kept = Some((start, air));
+                air
+            }
+        }
+    }
+
     fn fire_share(&self, around: Surroundings) -> f64 {
-        let reach = self.body.fire_reach_metres;
+        let body = &self.body;
+        let fading = body.fire_reach_metres - body.fire_full_metres;
         around.fire.map_or(0.0, |metres| {
-            ((reach - metres) / (reach * (1.0 - BESIDE_FIRE))).clamp(0.0, 1.0)
+            ((body.fire_reach_metres - metres) / fading).clamp(0.0, 1.0)
         })
     }
 
@@ -127,8 +148,7 @@ impl Climate {
 
     /// The same share as every character's eyes use it at this moment.
     pub(crate) fn sight_share(&self, at: f64) -> f64 {
-        let (air, _) = self.air_at((at / EFFECT_SECONDS).floor() * EFFECT_SECONDS);
-        (self.sight_through(&air) / SIGHT_STEP).round() * SIGHT_STEP
+        (self.sight_through(&self.step_air(at)) / SIGHT_STEP).round() * SIGHT_STEP
     }
 
     /// Share of maximum health a strike takes from an unroofed body this far away.

@@ -24,16 +24,6 @@ export interface ConstructionProfile {
     siteLabels: Record<string, string>;
   };
   suggested: SurfacePoint;
-  shower?: {
-    site: { minX: number; maxX: number; minZ: number; maxZ: number };
-    seconds: number;
-    intensity: number;
-    startText: string;
-    resultText: string;
-    actionLabel: string;
-    remainingText: string;
-    endedText: string;
-  };
 }
 
 /** A selected opening's suggested layout. Actual geometry uses the two installed families. */
@@ -283,16 +273,6 @@ export interface FlexibleBayPhase {
   binding3?: string;
   binding4?: string;
   destinationId?: string;
-}
-export interface FiniteRain {
-  family: DefinitionPin;
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-  startsAt: number;
-  endsAt: number;
-  intensity: number;
 }
 export interface AssemblyAttachment {
   portId: 'assembly';

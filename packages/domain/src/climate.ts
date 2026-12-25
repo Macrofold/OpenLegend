@@ -48,6 +48,7 @@ export interface ClimateDefinition {
     scorchHours: number;
     strike: {
       reachMetres: number;
+      safeUnderRoof: number;
       harm: number;
       leavesHealth: number;
       struck: string;
@@ -66,6 +67,7 @@ export interface ClimateDefinition {
     windChillMetresPerSecond: number;
     coverStopsWind: number;
     soakedFeelsColder: number;
+    fireFullMetres: number;
     fireReachMetres: number;
     fireFeelsWarmer: number;
     comfortableFrom: number;
@@ -187,6 +189,7 @@ export function validateClimate(value: unknown): asserts value is ClimateDefinit
     !lightning.targets.appearances.every((entry) => typeof entry === 'string') ||
     !hasRecordFields(lightning.strike, [
       'reachMetres',
+      'safeUnderRoof',
       'harm',
       'leavesHealth',
       'struck',
@@ -215,6 +218,7 @@ export function validateClimate(value: unknown): asserts value is ClimateDefinit
     'windChillMetresPerSecond',
     'coverStopsWind',
     'soakedFeelsColder',
+    'fireFullMetres',
     'fireReachMetres',
     'fireFeelsWarmer',
     'comfortableFrom',

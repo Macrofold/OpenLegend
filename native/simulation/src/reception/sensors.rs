@@ -89,8 +89,7 @@ pub(crate) fn vision_parameters(installed: &InstalledWorld, observer: &Entity) -
 }
 
 /// Share of clear-air sight distance left at this game time, the same for every body in the
-/// world. It changes only on the climate's own step, so one time slice has one value. Each
-/// call reads the sky again: call it once per batch, never once per candidate.
+/// world. It changes only on the climate's own step, so one time slice has one value.
 pub(crate) fn sight_share(installed: &InstalledWorld, at: f64) -> f64 {
     installed
         .retained

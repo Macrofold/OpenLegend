@@ -112,7 +112,6 @@ pub(crate) struct RetainedDefinitions {
     pub construction_profile: Option<RetainedOne>,
     pub camp_blueprints: Option<crate::assembly::build::CampBlueprints>,
     pub contents_exposure_profiles: Option<RetainedMap>,
-    pub climate_row: Option<RetainedOne>,
     pub climate: Option<crate::climate::Climate>,
     pub participation_policy: Option<RetainedOne>,
     pub participation_read: Option<ParticipationReadPolicy>,
@@ -457,9 +456,8 @@ pub(crate) fn install_retained(
     maximum_extent: f64,
     clock_offset: f64,
     seed: u64,
-    finite_rain: Option<&crate::weather::FiniteRainInput>,
     budget: &crate::host::ByteBudget,
-) -> Result<(RetainedDefinitions, Option<crate::weather::FiniteRain>), InstallError> {
+) -> Result<RetainedDefinitions, InstallError> {
     let mut r = Reader {
         import,
         children,
@@ -651,22 +649,13 @@ pub(crate) fn install_retained(
         .as_ref()
         .map(|(rows, input)| canonical_entries(rows, input, budget))
         .transpose()?;
-    let (structures, _construction_families_preparation, finite_rain) =
+    let (structures, _construction_families_preparation) =
         if let Some((_, canonical)) = &assembly_canonical {
-            let (families, preparation) =
-                crate::assembly::family::prepare(canonical, budget)?;
-            let cue = finite_rain
-                .map(|cue| cue.verify(canonical, budget))
-                .transpose()?;
-            (families, preparation, cue)
+            crate::assembly::family::prepare(canonical, budget)?
         } else {
-            if finite_rain.is_some() {
-                return Err(InstallError::DefinitionBody);
-            }
             (
                 IndexMap::new(),
                 budget.reserve(0).map_err(|_| InstallError::Capacity)?,
-                None,
             )
         };
     let contents_exposure_input = r.verified_map(
@@ -847,8 +836,8 @@ pub(crate) fn install_retained(
     let camp_blueprints = crate::assembly::build::CampBlueprints::install(
         construction_profile.as_ref().map(RetainedOne::payload), &structures, &items, budget,
     )?;
-    let climate_row = r.one("climate", "config_climate", input.climate)?;
-    let climate = climate_row.as_ref()
+    let climate = r.one("climate", "config_climate", input.climate)?
+        .as_ref()
         .map(|row| crate::climate::Climate::install(row.payload(), seed, clock_offset, budget))
         .transpose()?;
     let mut installed = RetainedDefinitions {
@@ -874,7 +863,6 @@ pub(crate) fn install_retained(
         construction_profile,
         camp_blueprints,
         contents_exposure_profiles,
-        climate_row,
         climate,
         participation_policy,
         participation_read,
@@ -908,7 +896,7 @@ pub(crate) fn install_retained(
             .map_err(|_| InstallError::Capacity)?,
     );
     installed.places_read.finish_install();
-    Ok((installed, finite_rain))
+    Ok(installed)
 }
 
 /// Read each exact installed definition once, alongside its canonical pin.

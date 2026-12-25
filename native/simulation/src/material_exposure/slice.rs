@@ -4,12 +4,11 @@ use super::{ExposedMaterial, ExposureRole};
 use crate::{
     assembly::scene::StructureScene,
     execution::{CoreMutation, ExecutionError},
-    geometry::rain::{Footprint, LocalCovers, Rectangle, exposure_crossings},
+    geometry::rain::{Footprint, LocalCovers, Rectangle},
     host::{ByteBudget, ByteReservation, retained_size::map_storage},
     simulation::SimulationState,
     state::{Entity, EntityHandle, Placement},
     values::AttributeValue,
-    weather::IncidentRain,
     work::{WorkMeters, WorkUnit},
 };
 use indexmap::IndexMap;
@@ -63,8 +62,8 @@ enum RateSegments {
 }
 
 pub(crate) struct MaterialSlice {
-    incident: [Option<IncidentRain>; 2],
-    end_incident: [Option<IncidentRain>; 2],
+    rain: f64,
+    end_rain: f64,
     areas: IndexMap<Site, Area>,
     structures: Option<Arc<StructureScene>>,
     items: Vec<ItemSample>,
@@ -76,13 +75,13 @@ impl MaterialSlice {
     /// an open basket use the same rim regardless of their individual laws.
     pub(crate) fn capture(
         core: &mut CoreMutation<'_>,
-        incident: [Option<IncidentRain>; 2],
-        end_incident: [Option<IncidentRain>; 2],
+        rain: f64,
+        end_rain: f64,
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         // Dry stock has no elapsed drying work. Include it at the first rain
         // edge so a stationary open inventory also receives the new process.
-        let wet_only = incident.iter().chain(&end_incident).all(Option::is_none);
+        let wet_only = rain == 0.0 && end_rain == 0.0;
         let state = &core.state;
         let structures = (!wet_only)
             .then(|| state.physical.structures.clone())
@@ -158,8 +157,8 @@ impl MaterialSlice {
             })
         });
         Ok((!samples.is_empty()).then_some(Self {
-            incident,
-            end_incident,
+            rain,
+            end_rain,
             areas,
             structures,
             items: samples,
@@ -219,8 +218,8 @@ impl MaterialSlice {
                         before,
                         after,
                         seconds,
-                        &self.incident,
-                        &self.end_incident,
+                        self.rain,
+                        self.end_rain,
                         self.structures.as_deref(),
                         current_site.cover_id(core.state),
                         &mut core.journal.meters,
@@ -240,8 +239,8 @@ impl MaterialSlice {
                     before,
                     after,
                     seconds,
-                    &self.incident,
-                    &self.end_incident,
+                    self.rain,
+                    self.end_rain,
                     self.structures.as_deref(),
                     current_site.cover_id(core.state),
                     &mut core.journal.meters,
@@ -300,7 +299,6 @@ pub(crate) fn material_condition<'a>(
     let Some(AttributeValue::Number(value)) = value.map(|state| &state.value) else {
         return Err(ExecutionError::Invariant);
     };
-    let weather = state.weather_at(state.physical.header.sim_time);
     let own = site.cover_id(state);
     let covers = LocalCovers::prepare(
         structures.into_iter().flat_map(StructureScene::covers),
@@ -310,18 +308,12 @@ pub(crate) fn material_condition<'a>(
         budget,
         None,
     )?;
-    let (incident, covered_fraction) = covers
-        .measure(
-            footprint,
-            own,
-            footprint.height,
-            &weather.incident,
-            budget,
-            None,
-        )?;
+    let (open, covered_fraction) =
+        covers.measure(footprint, own, footprint.height, budget, None)?;
+    let rain = state.rain_at(state.physical.header.sim_time);
     Ok(Some(crate::install::MaterialCondition {
         label: material.law.label(*value),
-        process: if incident > 0.0 { "wetting" } else { "drying" },
+        process: if open * rain > 0.0 { "wetting" } else { "drying" },
         covered_fraction,
     }))
 }
@@ -466,8 +458,8 @@ fn area_change(
     before: Footprint,
     after: Footprint,
     seconds: f64,
-    incident: &[Option<IncidentRain>; 2],
-    end_incident: &[Option<IncidentRain>; 2],
+    rain: f64,
+    end_rain: f64,
     structures: Option<&StructureScene>,
     own: Option<&str>,
     work: &mut WorkMeters,
@@ -481,16 +473,15 @@ fn area_change(
         budget,
         Some(work),
     )?;
-    let process_changed = if before == after && incident == end_incident {
+    let process_changed = if before == after && (rain > 0.0) == (end_rain > 0.0) {
         false
     } else {
-        let (started, from_cover) = covers
-            .measure(before, own, before.height, incident, budget, Some(work))?;
-        let (ended, to_cover) = covers
-            .measure(after, own, after.height, end_incident, budget, Some(work))?;
-        (started > 0.0) != (ended > 0.0) || from_cover != to_cover
+        let (from_open, from_cover) =
+            covers.measure(before, own, before.height, budget, Some(work))?;
+        let (to_open, to_cover) = covers.measure(after, own, after.height, budget, Some(work))?;
+        (from_open * rain > 0.0) != (to_open * end_rain > 0.0) || from_cover != to_cover
     };
-    let rates = integrate(before, after, seconds, incident, &covers, own, work, budget)?;
+    let rates = integrate(before, after, seconds, rain, &covers, own, work, budget)?;
     Ok(AreaChange {
         rates,
         process_changed,
@@ -501,23 +492,21 @@ fn integrate(
     before: Footprint,
     after: Footprint,
     seconds: f64,
-    incident: &[Option<IncidentRain>; 2],
+    rain: f64,
     covers: &LocalCovers<'_>,
     own: Option<&str>,
     work: &mut WorkMeters,
     budget: &ByteBudget,
 ) -> Result<RateSegments, ExecutionError> {
-    if incident.iter().all(Option::is_none) {
+    if rain == 0.0 {
         return Ok(RateSegments::Dry);
     }
-    let bare_cuts;
+    // In the open every moment is alike, so the whole slice is one segment.
     let cover_cuts;
     let cuts: &[f64] = if covers.is_empty() {
-        bare_cuts = exposure_crossings(before.rectangle, after.rectangle, incident, work)?;
-        bare_cuts.as_ref()
+        &[0.0, 1.0]
     } else {
-        cover_cuts = covers
-            .crossings(before, after, incident, budget, work)?;
+        cover_cuts = covers.crossings(before, after, budget, work)?;
         &cover_cuts.0
     };
     let count = cuts.len().saturating_sub(1);
@@ -539,11 +528,10 @@ fn integrate(
                     before.between(after, t),
                     own,
                     ordering_height,
-                    incident,
                     budget,
                     Some(work),
                 )
-                .map(|(incident, _)| incident)
+                .map(|(open, _)| open * rain)
                 .map_err(ExecutionError::from)
         };
         let middle = exposure((from + to) / 2.0)?;

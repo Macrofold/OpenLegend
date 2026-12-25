@@ -252,14 +252,12 @@ export type ConstructionView =
       ok: false;
       revision: number;
       authorized: false;
-      canCueShower: false;
       message: string;
     }
   | {
       ok: true;
       revision: number;
       authorized: boolean;
-      canCueShower: boolean;
       family: {
         id: string;
         name: string;
@@ -286,7 +284,6 @@ export type ConstructionView =
       suggested: SurfacePoint;
       sites: Array<{ id: string; label: string; description: string; point: SurfacePoint }>;
       boundary?: BoundaryConstructionChoices;
-      shower?: { actionLabel: string; remainingText: string; endedText: string };
       materials: {
         id: string;
         name: string;

@@ -337,27 +337,17 @@ fn assemble_selected_core(
         budget,
     )?;
     content.fund(budget)?;
-    let has_finite_rain = child(&mut children, "finiteRain", false)?;
-    let finite_rain_row = rows::take_one_row(
-        &mut import, "sim_finite_rain", "[\"world\"]", "finiteRain", has_finite_rain,
-    )?;
-    let _finite_rain_preparation = finite_rain_row.as_ref().map(|row| {
-        reserve_typed_parse::<crate::weather::FiniteRainInput>(&row.payload, 0, None, budget)
-    }).transpose()?;
-    let finite_rain_input = finite_rain_row.as_ref().map(|row| serde_json::from_str(&row.payload))
-        .transpose().map_err(|_| InstallError::CurrentFormat)?;
-    let (retained, finite_rain) = install_retained(
+    let retained = install_retained(
         &mut import, &mut children, retained, &schema, &activity, (&content.profile.id, content.profile.version),
         &meanings.manifest.recipe_families, &meanings.attributes, spatial.max_extent,
         meanings.status_policy.clock_offset_hours, physical.header.seed,
-        finite_rain_input.as_ref(), budget,
+        budget,
     )?;
     meanings.manifest.validate_fitted_equipment(&retained.items)?;
     if crate::contact::regional::care(meanings.body_policy.as_ref().map(VerifiedDefinition::value))
         .is_some_and(|rules| !retained.items.get(&rules.material).is_some_and(|item| item.portable)) {
         return Err(InstallError::DefinitionBody.into());
     }
-    drop((_finite_rain_preparation, finite_rain_input, finite_rain_row));
     if !speech_action.value().valid(&retained) {
         return Err(InstallError::DefinitionBody.into());
     }
@@ -648,7 +638,6 @@ fn assemble_selected_core(
         durable_revision: import.durable_revision(),
         installed,
         physical,
-        finite_rain,
         reception,
         experience: personal_install.experience,
         temporal,

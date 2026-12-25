@@ -6,6 +6,7 @@ use super::{
 };
 use crate::geometry::GeometryMap;
 use crate::state::Point;
+use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum FlashPlace {
@@ -34,11 +35,16 @@ impl Climate {
         &self,
         timeline: &mut Timeline<'_>,
         period: u64,
+        within: Range<f64>,
         map: &GeometryMap,
     ) -> Option<Flash> {
         let rules = &self.lightning;
         let chance = |purpose| roll(self.seed, purpose, period);
         let at = (period as f64 + chance(Roll::FlashMoment)) * rules.period_seconds;
+        // Choosing a target reads all scenery, so first ask whether anyone wants this flash.
+        if at <= within.start || at > within.end {
+            return None;
+        }
         let storm = timeline.air(at).storm;
         if chance(Roll::FlashChance) >= storm * rules.chance {
             return None;
@@ -106,7 +112,7 @@ impl Climate {
         if to < 0.0 || from >= to {
             return found;
         }
-        let mut timeline = Timeline::new(self);
+        let mut timeline = Timeline::at(self, from);
         let mut period = self.period_of(from);
         let mut stormy_day = None;
         while period <= self.period_of(to) {
@@ -117,10 +123,7 @@ impl Climate {
                 stormy_day = Some((day, self.storms_on(day) || self.storms_on(day + 1)));
             }
             if stormy_day.is_some_and(|(_, stormy)| stormy) {
-                found.extend(
-                    self.flash_in(&mut timeline, period, map)
-                        .filter(|flash| from < flash.at && flash.at <= to),
-                );
+                found.extend(self.flash_in(&mut timeline, period, from..to, map));
             }
             period += 1;
         }

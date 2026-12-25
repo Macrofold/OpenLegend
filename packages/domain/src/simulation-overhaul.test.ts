@@ -31,7 +31,6 @@ import {
   nextTerritorialReview,
 } from './territorial-threat.js';
 import { setSpatialPosition, worldPosition } from './spatial-state.js';
-import { captureMaterialExposure, integrateMaterialExposure } from './material-exposure.js';
 import {
   createItemLot,
   directChildIds,
@@ -386,7 +385,6 @@ describe('simulation overhaul ownership and continuation', () => {
       world = draftWorld(base);
     expect(exposedMaterialIds(world)).toContain(id);
     expect(exposedMaterialIds(world, true)).not.toContain(id);
-    captureMaterialExposure(world);
     const family = flexibleAssemblyFamily(
       world,
       world.itemDefinitions.weather_cloth!.assemblyMaterial!.familyId,
@@ -411,43 +409,6 @@ describe('simulation overhaul ownership and continuation', () => {
     retireItem(transferred, fiber, 'test retirement');
     expect(exposedMaterialIds(transferred)).not.toContain(fiber);
     expect(exposedMaterialIds(published)).toContain(id);
-  });
-
-  it('shares only equal material footprints and keeps clock-only rain/drying current', () => {
-    const world = createWorld();
-    const first = createItemLot(world, PLAYER_ID, 'weather_cloth', 1);
-    const second = createItemLot(world, PLAYER_ID, 'weather_cloth', 1);
-    world.finiteRain = {
-      family: world.constructionProfile!.family,
-      minX: -1000,
-      maxX: 1000,
-      minZ: -1000,
-      maxZ: 1000,
-      startsAt: 1,
-      endsAt: 5,
-      intensity: 1,
-    };
-    expect(captureMaterialExposure(world).materials.some((sample) => sample.id === first)).toBe(
-      false,
-    );
-    world.simTime = 1;
-    const raining = captureMaterialExposure(world);
-    const left = raining.materials.find((sample) => sample.id === first)!;
-    const right = raining.materials.find((sample) => sample.id === second)!;
-    expect(left.footprint).toBe(right.footprint);
-    result(integrateMaterialExposure(world, raining, 2, []));
-    const moisture = attributeDefinition(world, left.family.moistureAttribute)!;
-    const wet = entityGet(world.entities, first)!.attributes![moisture.id]!.value as number;
-    expect(wet).toBeGreaterThan(0);
-    expect(entityGet(world.entities, second)!.attributes![moisture.id]!.value).toBe(wet);
-    world.simTime = 5;
-    const drying = captureMaterialExposure(world);
-    expect(drying.materials.some((sample) => sample.id === first)).toBe(true);
-    result(integrateMaterialExposure(world, drying, left.family.dryingSeconds * 2, []));
-    expect(entityGet(world.entities, first)!.attributes![moisture.id]!.value).toBe(0);
-    expect(captureMaterialExposure(world).materials.some((sample) => sample.id === first)).toBe(
-      false,
-    );
   });
 
   it('keeps former observers in a changed target departure and rebuilds a moved observer', () => {

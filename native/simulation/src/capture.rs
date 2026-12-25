@@ -719,7 +719,7 @@ fn capture_perception(
                     None
                 },
                 current_place_label: nearest.map(|place| place.label.clone()),
-                weather: player.actor.world_position().and_then(|point| state.local_weather(point)),
+                weather: state.shown_weather(),
             })
         })
         .transpose()?;
@@ -1136,7 +1136,6 @@ pub(crate) fn with_actor_self<T>(
         } else {
             Some(OwnPlayerView {
                 can_steer: crate::time::can_steer(state, entity)?,
-                seed: state.physical.header.seed,
                 module_revision: state.installed.manifest.revision,
                 spatial_revision: state.geometry_revision(),
                 body: actor.body.as_ref(),

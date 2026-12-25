@@ -99,6 +99,8 @@ struct LightningTargets {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct StrikeRules {
     pub(crate) reach_metres: f64,
+    /// A person with at least this share of the sky hidden above them is safe.
+    pub(crate) safe_under_roof: f64,
     /// Share of maximum health lost at the target, falling to nothing at the reach.
     pub(crate) harm: f64,
     /// Share of maximum health a strike can never take a person below.
@@ -123,6 +125,8 @@ pub(crate) struct BodyRules {
     pub(crate) wind_chill_metres_per_second: f64,
     pub(crate) cover_stops_wind: f64,
     pub(crate) soaked_feels_colder: f64,
+    /// Closer than this a fire warms fully. Its warmth fades to nothing at the reach.
+    pub(crate) fire_full_metres: f64,
     pub(crate) fire_reach_metres: f64,
     pub(crate) fire_feels_warmer: f64,
     pub(crate) comfortable_from: f64,
@@ -223,6 +227,8 @@ pub(crate) struct Climate {
     /// The stretch every player is currently shown. Purely derived: losing it only means
     /// computing it again, so it never enters a save, a comparison or a decision.
     shown: Mutex<Option<Arc<WeatherSpan>>>,
+    /// The latest step's start and its air, on the same terms.
+    kept: Mutex<Option<(f64, Air)>>,
 }
 
 heap_record!(LightningTargets { appearances });
@@ -238,6 +244,7 @@ impl HeapBytes for Label {
         self.text.len().checked_add(2 * size_of::<usize>())
     }
 }
+// `shown` is one short stretch of numbers, too small and too short-lived to fund.
 heap_record!(Climate {
     opening,
     cycle,
@@ -308,7 +315,7 @@ impl Climate {
                 b.wind_chill_per_metre_per_second,
                 b.wind_chill_metres_per_second,
                 b.soaked_feels_colder,
-                b.fire_reach_metres,
+                b.fire_full_metres,
                 b.fire_feels_warmer,
                 input.hearing.cover_quiets_db,
             ]
@@ -326,6 +333,7 @@ impl Climate {
                 l.strike_share,
                 l.strike.harm,
                 l.strike.leaves_health,
+                l.strike.safe_under_roof,
                 b.snow_wetting,
                 b.cover_stops_wind,
                 input.sight.fog,
@@ -348,6 +356,8 @@ impl Climate {
             .into_iter()
             .all(positive)
             && b.empty_below < b.comfortable_from
+            && b.fire_reach_metres.is_finite()
+            && b.fire_full_metres < b.fire_reach_metres
             // Weather never makes a fire last longer than it would in the dry.
             && input.fires.rain >= 1.0
             && input.fires.snow >= 1.0
@@ -383,12 +393,13 @@ impl Climate {
                 })
                 .collect(),
             shown: Mutex::new(None),
+            kept: Mutex::new(None),
         })
     }
 
     /// Conditions at one moment and the seconds until their next change of direction.
     pub(crate) fn air_at(&self, at: f64) -> (Air, f64) {
-        let mut timeline = Timeline::new(self);
+        let mut timeline = Timeline::at(self, at);
         (timeline.air(at), timeline.edge_after(at) - at)
     }
 

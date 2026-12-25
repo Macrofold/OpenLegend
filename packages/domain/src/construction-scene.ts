@@ -154,7 +154,7 @@ export function validateConstructionProfile(world: WorldState): void {
   const boundary = boundaryConstructionProfile(world);
   const camp = selected.profile.campDraft;
   if (camp !== undefined) validateCampDraft(world, selected, boundary, camp);
-  const { suggested, shower } = selected.profile;
+  const { suggested } = selected.profile;
   const placeIds = selected.profile.suggestionPlaceIds;
   if (
     placeIds !== undefined &&
@@ -171,29 +171,4 @@ export function validateConstructionProfile(world: WorldState): void {
     !resolveSupport(spatialMap(world), suggested, suggested.surfaceId)
   )
     throw new Error('The suggested construction place has no supported surface.');
-  if (
-    shower &&
-    (!shower.site ||
-      ![
-        shower.site.minX,
-        shower.site.maxX,
-        shower.site.minZ,
-        shower.site.maxZ,
-        shower.seconds,
-        shower.intensity,
-      ].every(Number.isFinite) ||
-      shower.site.minX >= shower.site.maxX ||
-      shower.site.minZ >= shower.site.maxZ ||
-      shower.seconds <= 0 ||
-      shower.intensity < 0 ||
-      shower.intensity > 1 ||
-      [
-        shower.startText,
-        shower.resultText,
-        shower.actionLabel,
-        shower.remainingText,
-        shower.endedText,
-      ].some((text) => typeof text !== 'string' || !text.trim() || text.length > 2000))
-  )
-    throw new Error('The selected construction shower is invalid.');
 }

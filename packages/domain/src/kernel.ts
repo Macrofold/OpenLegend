@@ -192,11 +192,7 @@ import {
   projectileBoundary,
 } from './ranged.js';
 import { evaluateAssemblyRest, reconcileConstructionAuthority } from './assembly-use.js';
-import {
-  captureMaterialExposure,
-  integrateMaterialExposure,
-  weatherBoundary,
-} from './material-exposure.js';
+import { dryExposedMaterials } from './material-exposure.js';
 import {
   evaluateAssemblyPhase,
   materialAuthorized,
@@ -7175,7 +7171,7 @@ function* advanceWorldNative(
       seconds = localPoseBoundary(
         world,
         participants.projectileBodies,
-        Math.min(weatherBoundary(world, seconds), contributionAt - world.simTime),
+        Math.min(seconds, contributionAt - world.simTime),
       );
       const projectileBodies = projectileIds.length
         ? captureProjectileBodies(world, participants.projectileBodies)
@@ -7227,7 +7223,6 @@ function* advanceWorldNative(
         seconds,
         movementAt(seconds),
       );
-      const materialExposure = captureMaterialExposure(world);
       // Fixed contributions become ineffective at the endpoint. Their release grants only
       // future movement, never movement over the interval they restricted.
       // docs/simulation-time.md#native-interval-contract
@@ -7471,7 +7466,7 @@ function* advanceWorldNative(
         }
         trackOccupancy(entity);
       }
-      yield* integrateMaterialExposure(world, materialExposure, seconds, events);
+      yield* dryExposedMaterials(world, seconds, events);
       const flightSources = flushFlight();
       const movedWithOccurrences = flightSources.length > 0;
       observeAimMotion(world, aimMotion);

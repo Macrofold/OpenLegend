@@ -197,7 +197,6 @@ export const CANOPY_ITEMS: Record<string, ItemDefinition> = {
 };
 export const BASE_CANOPY_SCENE = {
   builderId: 'entity-0001',
-  site: { surfaceId: 'terrain', minX: 8, maxX: 18, minZ: 8, maxZ: 18 },
   suggested: { x: 14, y: 0, z: 14, surfaceId: 'terrain' },
   kit: [
     { definitionId: 'travel_cloak', quantity: 1 },
@@ -207,8 +206,6 @@ export const BASE_CANOPY_SCENE = {
   ],
   // A finite new-scene grant, separate from and never replenishing the original kit.
   variantStock: [{ definitionId: 'canopy_tall_post', quantity: 2 }],
-  rainSeconds: 1200,
-  rainDelay: 1800,
 };
 
 export const BASE_CANOPY_ACTIVITY_HOST = {

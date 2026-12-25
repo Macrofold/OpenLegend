@@ -98,7 +98,7 @@ struct Scorch {
     z: f64,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct WeatherSpan {
     from: Moment,
     to: Moment,
@@ -107,22 +107,7 @@ pub struct WeatherSpan {
     scorches: Vec<Scorch>,
 }
 
-impl WeatherSpan {
-    /// The same stretch under a creator's local shower.
-    pub(crate) fn with_rain(&self, intensity: f64) -> Self {
-        let mut span = self.clone();
-        for moment in [&mut span.from, &mut span.to] {
-            moment.rain = moment.rain.max(intensity);
-        }
-        span
-    }
-}
-
 impl Climate {
-    fn moment(&self, at: f64, air: Air) -> Moment {
-        Moment::new(at, air, self.sight_through(&air), self.ground_at(at))
-    }
-
     fn span(&self, at: f64, map: &GeometryMap) -> WeatherSpan {
         let (air, seconds) = self.air_at(at);
         let step = ((at / STEP_SECONDS).floor() + 1.0) * STEP_SECONDS;
@@ -173,16 +158,18 @@ impl Climate {
                 FlashPlace::Distant { .. } => None,
             })
             .collect();
+        let moment = |at, air, ground| Moment::new(at, air, self.sight_through(&air), ground);
+        let [ground, later_ground] = self.ground_at([at, end]);
         WeatherSpan {
-            from: self.moment(at, air),
-            to: self.moment(end, self.air_at(end).0),
+            from: moment(at, air, ground),
+            to: moment(end, self.air_at(end).0, later_ground),
             lightning,
             scorches,
         }
     }
 
-    /// One shared stretch for every viewer. Replaying the ground costs tens of microseconds,
-    /// so it runs once per stretch rather than once per player and frame.
+    /// One shared stretch for every viewer. Working out the ground replays up to 30 days of
+    /// weather, so it runs once per stretch rather than once per player and frame.
     pub(crate) fn shown(&self, at: f64, map: &GeometryMap) -> Arc<WeatherSpan> {
         let mut shown = self.shown.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(span) = shown

@@ -25,9 +25,6 @@ const STRUCK: &str = "lightning-struck";
 const WARNING: &str = "lightning-warning";
 const HURT: &str = "lightning-hurt";
 
-/// Someone with at least this share of the sky hidden above them is indoors.
-const INDOORS: f64 = 0.5;
-
 /// One moment of a flash that reaches the world.
 struct Moment {
     at: f64,
@@ -472,6 +469,6 @@ impl Lightning {
             budget,
             Some(&mut core.journal.meters),
         )?;
-        Ok((roofed < INDOORS).then(|| (entity.id.clone(), loss)))
+        Ok((roofed < strike.safe_under_roof).then(|| (entity.id.clone(), loss)))
     }
 }

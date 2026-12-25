@@ -30,7 +30,7 @@ pub(crate) mod profile;
 pub(crate) use host::{ViewHostInput, capture_host, recovery_identity};
 pub(crate) use patch::{PreviousView, ViewSelection};
 pub use policy::PlayerViewPolicy;
-use openlegend_simulation::weather::LocalWeather;
+use openlegend_simulation::weather::ShownWeather;
 use policy::{CartographyPolicy, Daylight, MapPolicy, PublicWorld};
 
 const EVENT_WINDOW: usize = 512;
@@ -286,7 +286,7 @@ pub struct ViewHostFacts {
     pub inventory: InventoryReadRevision,
     pub history: HistoryViewFacts,
     pub paused_stop: Option<PausedStop>,
-    pub weather: Option<LocalWeather>,
+    pub weather: Option<ShownWeather>,
     pub maintenance: Option<Arc<crate::operator_maintenance::Window>>,
     pub presentation_release: Option<Arc<RawValue>>,
     pub presentation_release_revision: Option<u64>,
@@ -859,7 +859,7 @@ struct CalendarView<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     daylight: Option<&'a Daylight>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    weather: Option<&'a LocalWeather>,
+    weather: Option<&'a ShownWeather>,
 }
 #[derive(Serialize)]
 struct MapView<'a> {
@@ -868,17 +868,15 @@ struct MapView<'a> {
     spatial: &'a RawValue,
     tiles: &'a RawValue,
     terrain: &'a RawValue,
-    seed: u64,
 }
 impl MapPolicy {
-    fn wire(&self, seed: u64) -> MapView<'_> {
+    fn wire(&self) -> MapView<'_> {
         MapView {
             width: self.width,
             height: self.height,
             spatial: &self.spatial,
             tiles: &self.tiles,
             terrain: &self.terrain,
-            seed,
         }
     }
 }
@@ -986,7 +984,7 @@ impl Serialize for FullView<'_> {
         wire.serialize_entry("clock", &data.calendar())?;
         wire.serialize_entry("vision", &data.own.vision)?;
         wire.serialize_entry("hearing", &data.own.hearing)?;
-        wire.serialize_entry("map", &world.map.wire(data.own.seed))?;
+        wire.serialize_entry("map", &world.map.wire())?;
         if let Some(cartography) = &world.cartography {
             wire.serialize_entry("cartography", &data.cartography(cartography))?;
         }
