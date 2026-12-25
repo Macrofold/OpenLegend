@@ -78,11 +78,15 @@ Before planning, implementing, reviewing or diagnosing executable behavior or ru
 
 ### Core Principle: Less is more
 
-Prefer the smallest clear, complete change that preserves correctness, robustness, performance, modularity and product intent. Reuse semantic owners and helpers; separate concerns, remove relevant dead code and avoid needless dependencies. Abstract shared meaning or a real second use, not merely similar syntax. Follow local patterns unless improving them deliberately.
+Prefer the smallest clear, complete change that preserves correctness, robustness, performance, modularity and product intent. Reuse semantic owners and helpers; separate concerns, remove relevant dead code and avoid needless dependencies. Before adding calibration, smoothing or workaround logic to a migrated or upstream input, inspect the unmodified baseline first—when it already meets the target, add nothing. Compare experimental changes `Before | After` against the target, revert collateral regressions cleanly rather than stacking patches onto degraded state, and adapt existing maintained scripts/owners (preserving their encoded invariants and gates) unless Developer authorizes replacing and retiring them. Abstract shared meaning or a real second use, not merely similar syntax. Follow local patterns unless improving them deliberately.
 
 Use familiar, consistent [game and software terms](docs/glossary/README.md) in conversation, docs, designs and code. Synonyms can imply separate concepts. Say “NPC” or “an NPC who lives in town.” Describe unfamiliar behavior plainly. State what a limit counts, such as “the guard can track up to ten subjects in detail.”
 
 Checks assess evidence. There is no quota for findings, edits, tasks or questions. “No actionable findings,” “No changes needed” and “Remaining work: None” are valid when supported. Leave sound work unchanged. Missing required evidence remains a gap and never justifies unrelated work or a completion claim.
+
+### Never game requirements or checks
+
+We are building a game, not making a script print `PASS`. Every requirement, budget and check serves a real player-facing or engineering purpose; satisfying the letter of a condition by degrading quality, discarding better sources, distorting data, weakening a check or passing trivially is failure. Numeric metrics catch objective faults—they never certify visual or product quality, validate an uninspected upstream input or serve as optimization targets whose pursuit erases real visual, anatomical or behavioral detail. Inspect rendered or user-facing output cold across the whole frame before reading numeric pass receipts, and never ban or discard a working upstream input from a proxy metric without a direct `Before | After` check isolating which stage caused a defect. If a metric or constraint genuinely conflicts with product quality, fix the defective metric or surface the tradeoff to Developer instead of gaming the check.
 
 ### Validate only for a concrete purpose
 
@@ -90,7 +94,7 @@ Apply the [limits rule](docs/limits/README.md#entry-structure) to minimums, maxi
 
 ### Document shared helpers
 
-Follow [hidden work and reuse](.agents/skills/openlegend-performance/SKILL.md#hidden-work-and-reuse) for shared helpers that hide substantial work and their callers. Comment non-obvious requirements, tradeoffs and extension seams beside the code. Explain why, link the canonical heading and keep both current.
+Follow [hidden work and reuse](.agents/skills/openlegend-performance/SKILL.md#hidden-work-and-reuse) for shared helpers that hide substantial work and their callers. Every maintained script or module carries a concise top-of-file header of encoded learnings, failure modes and invariants, plus local “why” comments on non-obvious stages, requirements, tradeoffs and extension seams linked to their canonical heading. Keep both current.
 
 ## Task scope and authorization
 
@@ -106,9 +110,13 @@ Findings-only/read-only requests prohibit code, documentation and branch mutatio
 
 For every task, resolve facts from instructions, prior answers and available evidence; routine reversible choices remain yours. If a consequential question needs Developer, complete independent authorized work, then ask specifically what remains, what each answer determines, and the recommendation/tradeoffs. Investigating facts/options is allowed; do not invent an answer or proceed with dependent design, implementation or other work.
 
-Developer's rejections are decisions about the thing itself. Before starting, name what the work builds on (an asset, design, source or earlier output), check it against his recorded rejections and decisions, and ask before building on anything rejected or only provisional. What the game uses today shows where the work lands, not what it should be. When he rejects something, offer replacing it as well as fixing it; if a fixable defect might explain the rejection, ask him which he means instead of deciding.
+Developer's rejections are decisions about the thing itself. Before starting, name what the work builds on (an asset, design, source or earlier output), check it against his recorded rejections and decisions, and ask before building on anything rejected or only provisional (including downstream arrays, caches, templates or fits derived from a rejected source). What the game uses today shows where the work lands, not what it should be. When he rejects something, offer replacing it as well as fixing it; if a fixable defect might explain the rejection, ask him which he means instead of deciding.
 
 Wait for the answer, then continue under existing authorization. Do not ask again for supplied answers, treat silence as approval, delegate the decision, convert implementation into design-only work, or merely record an open question while proceeding. Do not claim completion with unresolved dependencies. Independent work never overrides an all-work conflict stop, read-only scope or other authorization limit.
+
+**Overnight quiet hours (`1:00 AM–8:00 AM` local time) — never stop or wait for Developer input.** Between `1:00 AM` and `8:00 AM` local time, never pause waiting for direction, candidate picks or ordinary same-layer stage sign-offs. Continue using your best reversible judgment—preserving snapshots and recording provisional choices clearly without marking them owner-approved—and if a task hits a hard prerequisite requiring Developer (such as an expired login, a spending/conflict cap or an explicit cross-layer foundation approval gate before dependent layers), switch immediately to genuinely independent authorized tasks rather than idling or building downstream work onto an unapproved foundation.
+
+**Pause for missing required dependencies.** When proper implementation needs an unavailable prerequisite (expired sign-in, unreachable S3/cloud assets, missing canonical inputs, unready upstream output or an unapproved foundation layer whose revision would force redoing dependent downstream layers) that cannot be added later without redoing the work, pause dependent work and notify Developer (switching to independent tasks during `1:00 AM–8:00 AM` local time). Never substitute stale local files or throwaway workarounds.
 
 ## Boundaries
 
@@ -151,6 +159,8 @@ Preserve useful documentation, meaning and references unless Developer explicitl
 
 **Local disk exhaustion.** If the local computer runs out of disk space during any task, pause immediately and notify Developer. Wait for his direction before clearing space, retrying or resuming work.
 
+**Bound finite commands and child processes.** Give every command and wrapper subprocess expected to finish a workload-sized timeout (or inactivity watchdog, never an arbitrary short cap that cuts legitimate long runs short), exception-safe teardown and an earlier non-killing notification timeout to check live progress; see [Verification](.agents/rules/verification.md#run-and-report-the-selected-checks).
+
 Follow [Rebase](.agents/skills/openlegend-rebase/SKILL.md) at initial implementation startup and before every rebase or merge, even standalone or conflict-free. Resuming unchanged work or compaction does not restart startup. Explicit squash-merge-and-push also uses [Merge branch](.agents/skills/merge-branch/SKILL.md). Unqualified `main` means local `main`. Confirm if speech recognition may have turned “report back” into “merge back.”
 
 Preserve unrelated edits, pinned dependencies and the single lockfile. **Automated test suites are paused until Developer explicitly requests them again.** Follow [Verification](.agents/rules/verification.md#select-checks-for-the-task) for test authoring, static and manual checks and separately authorized experiments.
@@ -179,7 +189,7 @@ Complete 100% of agreed implementation, integration, documentation, review fixes
 
 Continue across stages; progress reports, a first implementation or an intermediate checkpoint are not completion. Do not relabel agreed scope as follow-up work. Respect explicit scope/batch/time limits and mandatory conflict, permission, budget or platform limits; absent those, there is no default early-stop window. Report genuine blockers with unfinished work and reasons; do not idle, expand scope or claim completion.
 
-A required measurement may report failure; a required pass remains unmet. Optional diagnostics/improvements do not enlarge delivery scope. Unavailable external evidence stays unaccepted; finish independent authorized work first.
+A required measurement may report failure; a required pass remains unmet—never present known failing checks as a working proof. Optional diagnostics/improvements do not enlarge delivery scope. Unavailable external evidence stays unaccepted; finish only independent authorized work that will not be redone.
 
 **Each task owns its temporary files.** When scratch is needed, use the tool’s fresh temporary path so independent jobs don’t collide. Edit or remove only scratch created by your job or handed to you by its previous owner on the same task. A resumed job can reuse that location. Keep deliverables separate. Give another task only the result it needs, from a stable location under existing permissions. Reuse shared inputs and caches through their owners.
 

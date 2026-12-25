@@ -8,6 +8,7 @@
 #include "Net/OpenLegendSession.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "Widgets/SWindow.h"
 #include "OpenLegendPreferences.h"
 #include "Styling/CoreStyle.h"
@@ -26,6 +27,49 @@
 using namespace OpenLegend;
 namespace
 {
+void SetGraphicsCVar(const TCHAR* Name, int32 Value)
+{
+    if (auto* CVar = IConsoleManager::Get().FindConsoleVariable(Name))
+    {
+        // Use GameOverride priority so the player's explicit High (Lumen) choice
+        // cleanly overrides DefaultEngine.ini's economical ProjectSetting defaults.
+        CVar->Set(Value, ECVF_SetByGameOverride);
+    }
+}
+FSimpleMulticastDelegate& GraphicsTierDelegate()
+{
+    static FSimpleMulticastDelegate Delegate;
+    return Delegate;
+}
+void ApplyTierSetting(bool bHighLumen, bool bFromStartup)
+{
+    // Leave main's Economy defaults (TAA, CSM, and user-saved scalability) untouched
+    // at startup unless the player explicitly opted into High (Lumen).
+    if (bFromStartup && !bHighLumen)
+    {
+        GraphicsTierDelegate().Broadcast();
+        return;
+    }
+    if (auto* G = UGameUserSettings::GetGameUserSettings())
+    {
+        const int32 Level = bHighLumen ? 3 : 1;
+        G->SetGlobalIlluminationQuality(Level);
+        G->SetReflectionQuality(Level);
+        G->SetVisualEffectQuality(Level);
+        G->ApplyNonResolutionSettings();
+        G->SaveSettings();
+    }
+    SetGraphicsCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.Lumen.DiffuseIndirect.Allow"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.Lumen.Reflections.Allow"), bHighLumen ? 1 : 0);
+    // Enable Temporal Super Resolution (TSR) in High (Lumen) mode so HairStrands and Lumen GI
+    // resolve cleanly without sub-pixel dropouts; restore main's TAA baseline in Economy mode.
+    SetGraphicsCVar(TEXT("r.AntiAliasingMethod"), bHighLumen ? 4 : 2);
+    // Per-component Groom Strands <-> Hair Cards switching is handled cleanly via GraphicsTierDelegate
+    // without toggling r.HairStrands.Strands mid-session (which invalidates HairStrands RestResources).
+    GraphicsTierDelegate().Broadcast();
+}
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)
 {
     const auto& S=FMenuStyle::Get();
@@ -278,6 +322,10 @@ private:
         {
             if(Camera)Add(Camera.ToSharedRef());
             Add(Words(TEXT("Graphics"),true));
+            Add(Options(TEXT("Rendering quality"),{{TEXT("Economy"),0.f},{TEXT("High (Lumen)"),1.f}},
+                []{return OpenLegendHighLumenTier()?1.f:0.f;},
+                [](float V){SetOpenLegendGraphicsTier(V>0.5f);}));
+            Add(Words(TEXT("High (Lumen) turns on dynamic lighting and detailed hair for close inspection; Economy stays the default.")));
             Add(Options(TEXT("Shadow quality"),{{TEXT("Economy"),1},{TEXT("Detailed"),3}},
                 []{const auto* G=UGameUserSettings::GetGameUserSettings();return G&&G->GetShadowQuality()>=2?3.f:1.f;},
                 [](float V){if(auto* G=UGameUserSettings::GetGameUserSettings()){G->SetShadowQuality(FMath::RoundToInt(V));G->ApplyNonResolutionSettings();G->SaveSettings();}}));
@@ -376,6 +424,14 @@ bool OpenLegendCaptionTimersPaused(){return OpenLegendPreferences::Boolean(TEXT(
 float OpenLegendVoiceVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Voices"), .7), 0., 1.);}
 float OpenLegendCaptionReadingScale(){return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);}
 bool OpenLegendShowFrameRate(){return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);}
+bool OpenLegendHighLumenTier(){return OpenLegendPreferences::Boolean(TEXT("Graphics.HighLumenTier"), false);}
+void SetOpenLegendGraphicsTier(bool bHighLumen)
+{
+    OpenLegendPreferences::SetBoolean(TEXT("Graphics.HighLumenTier"), bHighLumen);
+    ApplyTierSetting(bHighLumen, false);
+}
+void ApplyOpenLegendGraphicsTier(){ApplyTierSetting(OpenLegendHighLumenTier(), true);}
+FSimpleMulticastDelegate& OnOpenLegendGraphicsTierChanged(){return GraphicsTierDelegate();}
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, OpenLegendSpeech::FVoices& Voices, TSharedRef<SWidget> Controls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal, FSimpleDelegate OpenActions)
 {

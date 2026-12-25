@@ -23,6 +23,10 @@ bool OpenLegendCaptionTimersPaused();
 bool OpenLegendShowFrameRate();
 float OpenLegendCaptionReadingScale();
 float OpenLegendVoiceVolume();
+bool OpenLegendHighLumenTier();
+void SetOpenLegendGraphicsTier(bool bHighLumen);
+void ApplyOpenLegendGraphicsTier();
+FSimpleMulticastDelegate& OnOpenLegendGraphicsTierChanged();
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, OpenLegendSpeech::FVoices& Voices, TSharedRef<SWidget> CameraControls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal, FSimpleDelegate OpenActions);
 void SetOpenLegendSettingsPage(SWidget& Settings, bool bControls);

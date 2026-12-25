@@ -368,6 +368,44 @@ AOpenLegendScene::AOpenLegendScene()
     }
 }
 
+void AOpenLegendScene::BeginPlay()
+{
+    Super::BeginPlay();
+    GraphicsTierHandle = OnOpenLegendGraphicsTierChanged().AddUObject(
+        this, &AOpenLegendScene::RefreshMutableGraphicsTier);
+}
+
+void AOpenLegendScene::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (GraphicsTierHandle.IsValid())
+    {
+        OnOpenLegendGraphicsTierChanged().Remove(GraphicsTierHandle);
+        GraphicsTierHandle.Reset();
+    }
+#if !UE_BUILD_SHIPPING
+    ClearDevCrowd();
+    if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
+    DevHearthLight.Reset();
+    if (DevHearthFillLight.IsValid()) DevHearthFillLight->DestroyComponent();
+    DevHearthFillLight.Reset();
+#endif
+    Clear();
+    MutableAssets.Reset();
+    Super::EndPlay(Reason);
+}
+
+void AOpenLegendScene::RefreshMutableGraphicsTier()
+{
+    const bool bHighLumen = OpenLegendHighLumenTier();
+    if (OwnArt.Mutable) OwnArt.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+    for (auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable) Entry.Value.Art.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+#if !UE_BUILD_SHIPPING
+    for (auto& Extra : DevCrowd)
+        if (Extra.Mutable) Extra.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+#endif
+}
+
 double AOpenLegendScene::FSurface::DiagonalGap(const FVector& P) const
 {
     return DiagonalNormal.X * (P.X - MinX) + DiagonalNormal.Y * (P.Z - MaxZ);
@@ -640,16 +678,22 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
     RefreshCombatMounts(Art, false);
     RefreshCombatMount(Art, nullptr, Art.WornAttachment);
+    if (Art.Mutable)
+    {
+        Art.Mutable->Destroy();
+        Art.Mutable.Reset();
+    }
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
     if (Art.FireVolume.IsValid()) Art.FireVolume->DestroyComponent();
     if (Art.Illustration.IsValid()) Art.Illustration->DestroyComponent();
-    Art = {};
+    Art = FBodyArt{};
 }
 
 void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
 {
+    if (Art.Mutable) Art.Mutable->SetAnimationPaused(bPictureAnimationPaused);
     if (!Art.IdleTimer.IsValid()) return;
     if (bPictureAnimationPaused)
     {
@@ -667,6 +711,62 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 {
     const FString BodyState = String(Row, TEXT("bodyState"));
     const FString Kind = String(Row, TEXT("kind"));
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (bUseArt && BodyState.IsEmpty() && MutableReg.IsConfigured())
+    {
+        const FString AppearanceKey = String(Row, TEXT("appearance"));
+        if (const auto* Profile = MutableReg.Profiles.Find(AppearanceKey))
+        {
+            FMutableWardrobeState Desired = ResolveMutableWardrobeState(MutableReg, *Profile, Row, Height);
+#if !UE_BUILD_SHIPPING
+            if (&Art == &OwnArt && DevOwnMutableOverride.IsSet())
+                Desired = *DevOwnMutableOverride;
+#endif
+            const bool bAlreadyMutable = Art.Mutable && SameWireText(Art.MutableAppearanceKey, AppearanceKey);
+            if (!bAlreadyMutable)
+            {
+                ClearArt(Art);
+                auto NewRuntime = MakeUnique<FMutableCharacterRuntime>();
+                const bool bIsOwn = (&Art == &OwnArt);
+                const bool bReady = NewRuntime->Initialize(
+                    this, GetRootComponent(), MutableReg, MutableAssets, Desired, Art.Parts,
+                    [Weak = TWeakObjectPtr(this), bIsOwn]()
+                    {
+                        if (auto* Self = Weak.Get())
+                        {
+                            if (bIsOwn) Self->RefreshReveal(Self->OwnArt, Self->OwnBody, nullptr);
+                            else
+                            {
+                                for (auto& Pair : Self->Contacts)
+                                    Self->RefreshReveal(Pair.Value.Art, Pair.Value.Mesh.Get(), &Pair.Value.Foot, Pair.Key == Self->HoveredContact);
+                            }
+                        }
+                    });
+                if (bReady)
+                {
+                    Art.Mutable = MoveTemp(NewRuntime);
+                    Art.MutableAppearanceKey = AppearanceKey;
+                    Art.Paths = TEXT("mutable|") + AppearanceKey;
+                    Art.Model = nullptr;
+                    Art.ModelYaw = MutableReg.ModelYaw;
+                    Art.Height = Desired.StatureMetres;
+                    Art.Offset = FVector::ZeroVector;
+                    Art.bLying = false;
+                    Art.Mutable->SetAnimationPaused(bPictureAnimationPaused);
+                    Body.SetVisibility(false);
+                    Body.SetCastShadow(false);
+                    return true;
+                }
+            }
+            else
+            {
+                const bool bHeightChanged = !FMath::IsNearlyEqual(Art.Height, double(Desired.StatureMetres), 1e-4);
+                Art.Mutable->UpdateState(MutableReg, MutableAssets, Desired, Art.Parts);
+                Art.Height = Desired.StatureMetres;
+                return bHeightChanged;
+            }
+        }
+    }
     const bool bAnimalRemains = (BodyState == TEXT("dead") || BodyState == TEXT("rotting"))
         && (Kind == TEXT("animal") || (Kind == TEXT("remains") && String(Row, TEXT("bodyPlan")) == TEXT("quadruped")));
     const bool bDowned = BodyState == TEXT("incapacitated");
@@ -896,6 +996,11 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 
 void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, bool bForce)
 {
+    if (Art.Mutable)
+    {
+        AnimateBodyGait(Art, bMoving ? EMotionGait::Walk : EMotionGait::Idle, bHoldGait, bForce);
+        return;
+    }
     if (Art.bLying || (!bForce && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
     const bool bChangedClip = bForce || Art.bMoving != bMoving;
     if (!bMoving)
@@ -914,6 +1019,44 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, 
             if (bChangedClip) Skeletal->PlayAnimation(Clip, true);
             if (auto* Instance = Skeletal->GetSingleNodeInstance()) Instance->SetPlaying(Art.PlaysFreely());
         }
+}
+
+void AOpenLegendScene::AnimateBodyGait(FBodyArt& Art, EMotionGait Gait, bool bHoldGait, bool bForce)
+{
+#if !UE_BUILD_SHIPPING
+    if (&Art == &OwnArt && DevGaitOverride.IsSet())
+    {
+        Gait = *DevGaitOverride;
+        bHoldGait = DevGaitPausePhase >= 0.f;
+    }
+#endif
+    const bool bMoving = Gait != EMotionGait::Idle;
+    if (Art.bLying || (!bForce && Art.MutableGait == Gait && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
+    Art.MutableGait = Gait;
+    Art.bMoving = bMoving;
+    Art.bGaitHeld = bHoldGait;
+    if (Art.FittedPhase || Art.StrikePhase) return;
+    if (Art.Mutable)
+    {
+        Art.Mutable->SetGait(Gait, bHoldGait, bForce, MutableAssets);
+#if !UE_BUILD_SHIPPING
+        if (&Art == &OwnArt && DevGaitOverride.IsSet() && DevGaitPausePhase >= 0.f)
+        {
+            if (auto* BodySkel = Art.Mutable->GetBodyComponent())
+            {
+                if (auto* Clip = MutableAssets.GetBodyAnim(Gait))
+                {
+                    const float Len = Clip->GetPlayLength();
+                    if (Len > 0.f)
+                    {
+                        const float TimePos = FMath::Clamp(DevGaitPausePhase, 0.f, 1.f) * Len;
+                        Art.Mutable->SetAnimationTime(TimePos);
+                    }
+                }
+            }
+        }
+#endif
+    }
 }
 
 void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
@@ -940,11 +1083,17 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
         const FQuat VisualRotation = Art.bLying
             ? FRotator(0, Yaw, 0).Quaternion() * RestingArtRotation(Art.ModelYaw)
             : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
-        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
+        const double RunGroundLift = (Art.Mutable && Art.Mutable->GetCurrentGait() == EMotionGait::Run) ? 4.0 : 0.0;
+        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift);
         for (const auto& Part : Art.Parts)
+        {
+            // Mutable Head, Groom, and ChaosCloth attach hierarchically to BodyComp so
+            // stature scale and world transforms apply strictly once without drift.
+            if (Art.Mutable && Part.Get() != Art.Mutable->GetBodyComponent()) continue;
             if (Part.IsValid() && (Part->GetComponentLocation() != Origin
                 || !Part->GetComponentQuat().Equals(VisualRotation)))
                 Part->SetWorldLocationAndRotation(Origin, VisualRotation);
+        }
     }
 }
 
@@ -982,6 +1131,10 @@ void AOpenLegendScene::ClearActors()
     if (OwnBody) OwnBody->DestroyComponent();
     OwnBody = nullptr;
     OwnHeight = OwnWidth = 0;
+    bHasLastOwnFoot = false;
+#if !UE_BUILD_SHIPPING
+    ClearDevCrowd();
+#endif
     Sight.Reset();
     SoundBarriers.Reset();
     Hearing.Reset();
@@ -1048,11 +1201,17 @@ static void SetCloudWind(UMaterialInstanceDynamic& Material, bool bStill)
 
 void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
 {
+#if !UE_BUILD_SHIPPING
+    if (Clock) LastClockView = Clock;
+#endif
     const auto Policy = Object(Clock, TEXT("daylight"));
-    double Hour, Start, End, Elevation;
+    double Hour = 0.0, Start = 0.0, End = 0.0, Elevation = 0.0;
     const bool bHasSun = Number(Clock, TEXT("hour"), Hour) && Number(Policy, TEXT("startHour"), Start)
         && Number(Policy, TEXT("endHour"), End) && Number(Policy, TEXT("noonElevationDegrees"), Elevation)
         && Start != End;
+#if !UE_BUILD_SHIPPING
+    if (bHasSun && DevHourOverride.IsSet()) Hour = *DevHourOverride;
+#endif
     Sky->SetVisibility(bHasSun);
     const bool bLandscapeArt = bUseArt && bLandscapeHorizon;
     const bool bShowClouds = bHasSun && bLandscapeArt;
@@ -1381,11 +1540,11 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
     if (!Definitions) return false;
     TMap<FString, FColor> Palette;
     TMap<FString, FColor> Treatments;
-    TArray<FColor> Pixels, Layers;
+    TArray<FColor> Pixels, TerrainLayers;
     if (TerrainMaterial)
     {
         Pixels.SetNumUninitialized(MapWidth * MapHeight);
-        if (bUseArt) Layers.SetNumUninitialized(MapWidth * MapHeight);
+        if (bUseArt) TerrainLayers.SetNumUninitialized(MapWidth * MapHeight);
         for (const auto& Entry : Definitions->Values)
         {
             const auto Definition = Record(Entry.Value);
@@ -1427,7 +1586,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
             TilePace.Add(Factor);
             MaxPaceFactor = FMath::Max(MaxPaceFactor, Factor);
             if (!Pixels.IsEmpty()) Pixels[X * MapHeight + Z] = Palette.FindChecked(TerrainId);
-            if (!Layers.IsEmpty()) Layers[X * MapHeight + Z] = Treatments.FindChecked(TerrainId);
+            if (!TerrainLayers.IsEmpty()) TerrainLayers[X * MapHeight + Z] = Treatments.FindChecked(TerrainId);
             const auto Solid = Object(Terrain, TEXT("solid"));
             if (!Solid) continue;
             TileSolids.Emplace(FVector2D(X - .5, Z - .5), FVector2D(X + .5, Z + .5));
@@ -1520,7 +1679,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
             auto& Placement = Dressing.AddDefaulted_GetRef();
             Placement = {String(Row, TEXT("appearance")), Foot, WidthMetres, HeightMetres, Seed,
                 Bool(Row, TEXT("castShadows"))};
-            if (Layers.IsEmpty() || !CanopyKeys.Contains(Placement.Key)) continue;
+            if (TerrainLayers.IsEmpty() || !CanopyKeys.Contains(Placement.Key)) continue;
             // Litter spreads beyond a crown. Overlapping edges can close
             // the canopy even where neither tree dominates the ground.
             const double Radius = .69 * WidthMetres;
@@ -1529,13 +1688,13 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
             for (int32 Z = FMath::Max(0, FMath::CeilToInt(Foot.Z - Radius)); Z < MapHeight && Z <= Foot.Z + Radius; ++Z)
             {
                 const double Distance = FMath::Square(X - Foot.X) + FMath::Square(Z - Foot.Z);
-                auto& Cover = Layers[X * MapHeight + Z].A;
+                auto& Cover = TerrainLayers[X * MapHeight + Z].A;
                 const double OpenSky = FMath::SmoothStep(.025, 1., Distance / FMath::Square(Radius));
                 Cover = uint8(255 - FMath::RoundToInt((255 - Cover) * OpenSky));
             }
         }
     }
-    if (bLandscapeHorizon && !Layers.IsEmpty())
+    if (bLandscapeHorizon && !TerrainLayers.IsEmpty())
     {
         // Let the wider river mouth on each public edge cut a distant saddle.
         const auto ValleyAt = [&](int32 Z)
@@ -1544,7 +1703,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
             int32 Longest = 0, Run = 0;
             for (int32 X = 0; X < MapWidth; ++X)
             {
-                Run = Layers[X * MapHeight + Z].G == 255 ? Run + 1 : 0;
+                Run = TerrainLayers[X * MapHeight + Z].G == 255 ? Run + 1 : 0;
                 if (Run <= Longest) continue;
                 Longest = Run;
                 Center = X - .5 * (Run - 1);
@@ -1558,7 +1717,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
     // placement pass, including all its authored camera and picking wood.
     Built.Append(TileSolids);
     FordCentre.Reset();
-    if (!Layers.IsEmpty())
+    if (!TerrainLayers.IsEmpty())
     {
         // Filter grades once per map revision. The footprint straddles joins,
         // including corners, without moving any vertices or collision planes.
@@ -1604,7 +1763,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
             Pixels[I].A = Scree;
         }
     }
-    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels, Layers, Dressing, Built);
+    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels, TerrainLayers, Dressing, Built);
     IndexSupportSeams(Authored.Num());
     return true;
 }
@@ -1614,11 +1773,11 @@ AOpenLegendScene::EFinish AOpenLegendScene::SurfaceFinish(const FObject& Definit
     return bUseArt ? SurfaceFinishes.FindRef(String(Definition, TEXT("material"))) : EFinish::Plain;
 }
 
-UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const FObject& Definition)
+UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* StructureRole, const FObject& Definition)
 {
     if (!TerrainMaterial) return nullptr;
     const auto* Authored = bUseArt
-        ? StructureColors.Find(FString(Role) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
+        ? StructureColors.Find(FString(StructureRole) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
     return SolidMaterial(Authored ? *Authored : FColor(128, 128, 128), SurfaceFinish(Definition));
 }
 
@@ -1635,7 +1794,7 @@ UMaterialInterface* AOpenLegendScene::SolidMaterial(FColor Color, EFinish Finish
     return Paint;
 }
 
-void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Layers,
+void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& TerrainLayers,
     TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built)
 {
     // Each map is uploaded once. Materials retain their transient textures.
@@ -1657,9 +1816,9 @@ void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TA
     if (!Texture) return;
     auto* Ground = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
     Ground->SetTextureParameterValue(TEXT("TileColors"), Texture);
-    if (!Layers.IsEmpty())
+    if (!TerrainLayers.IsEmpty())
     {
-        auto* Coverage = Upload(Layers, MapHeight, TF_Bilinear);
+        auto* Coverage = Upload(TerrainLayers, MapHeight, TF_Bilinear);
         if (!Coverage) return;
         Ground->SetTextureParameterValue(TEXT("SurfaceLayers"), Coverage);
     }
@@ -1668,7 +1827,7 @@ void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TA
     Ground->SetScalarParameterValue(TEXT("PaintGround"), bUseArt ? 1 : 0);
     for (const auto& Surface : Surfaces)
         if (Surface.bTerrain && Surface.Mesh.IsValid()) Surface.Mesh->SetMaterial(0, Ground);
-    if (RiverMaterial && !Layers.IsEmpty()) BuildRiver(Ground, Layers, Dressing, Built);
+    if (RiverMaterial && !TerrainLayers.IsEmpty()) BuildRiver(Ground, TerrainLayers, Dressing, Built);
 }
 
 void AOpenLegendScene::Apply(const FObject& View)
@@ -2079,13 +2238,27 @@ void AOpenLegendScene::UpdateWalkBlocker(FContact& Contact, const FObject& Row, 
 void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
 {
     if (!OwnBody) return;
-    const FVector Location = ToScene(Foot) + FVector(0, 0, OwnHeight * 50);
+    const FVector SceneFoot = ToScene(Foot);
+    OwnSceneLocation = SceneFoot;
+    OwnSceneYaw = Yaw;
+    const FVector Location = SceneFoot + FVector(0, 0, OwnHeight * 50);
     const FRotator Rotation(0, Yaw, 0);
     const bool bMoved = !OwnBody->GetComponentLocation().Equals(Location, UE_DOUBLE_KINDA_SMALL_NUMBER);
+    const double Now = FPlatformTime::Seconds();
+    EMotionGait SelfGait = EMotionGait::Idle;
+    if (bMoved)
+    {
+        const double Dt = bHasLastOwnFoot ? FMath::Max(Now - LastOwnMoveTime, 1e-3) : 0.05;
+        const double SpeedMps = bHasLastOwnFoot ? FVector::Dist(LastOwnFoot, Foot) / Dt : 2.0;
+        SelfGait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
+    }
+    LastOwnFoot = Foot;
+    LastOwnMoveTime = Now;
+    bHasLastOwnFoot = true;
     if (bMoved || !OwnBody->GetComponentRotation().Equals(Rotation))
         PlaceBody(*OwnBody, OwnArt, Foot, OwnHeight, Yaw);
     else if (!OwnArt.Parts.IsEmpty())
-        PlaceBodyArt(OwnArt, ToScene(Foot), Yaw);
+        PlaceBodyArt(OwnArt, SceneFoot, Yaw);
     if (bMoved && !bSceneryStill && RiverPaint.IsValid())
     {
         const int32 X = TerrainCell(Foot.X), Z = TerrainCell(Foot.Z);
@@ -2096,14 +2269,15 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
             if (!LastWaterStep || FVector::DistSquared(*LastWaterStep, Foot) > .36 * .36)
             {
                 LastWaterStep = Foot;
-                const FVector At = ToScene(Foot) * .01;
+                const FVector At = SceneFoot * .01;
                 RiverPaint->SetVectorParameterValue(TEXT("StepAt"),
                     FLinearColor(At.X, At.Y, At.Z, GetWorld()->GetTimeSeconds() + RippleOffset));
             }
         }
         else LastWaterStep.Reset();
     }
-    AnimateBody(OwnArt, bMoved);
+    if (OwnArt.Mutable) AnimateBodyGait(OwnArt, SelfGait);
+    else AnimateBody(OwnArt, bMoved);
     TickOwnCombatAnimation();
 }
 
@@ -2735,3 +2909,213 @@ FString AOpenLegendScene::BlockerAt(const FHitResult& Hit) const
     if (const auto* Id = PickableBlockers.Find(Hit.GetComponent())) return *Id;
     return {};
 }
+
+#if !UE_BUILD_SHIPPING
+void AOpenLegendScene::SetDevMutableOverride(const TOptional<FMutableWardrobeState>& Override)
+{
+    DevOwnMutableOverride = Override;
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (!OwnArt.Mutable || !MutableReg.IsConfigured()) return;
+    if (Override.IsSet())
+    {
+        OwnArt.Mutable->UpdateState(MutableReg, MutableAssets, *Override, OwnArt.Parts, true);
+        OwnArt.Height = Override->StatureMetres;
+    }
+}
+
+void AOpenLegendScene::SetDevGaitOverride(TOptional<EMotionGait> Override, float PausePhase)
+{
+    DevGaitOverride = Override;
+    DevGaitPausePhase = PausePhase;
+    AnimateBodyGait(OwnArt, Override.Get(EMotionGait::Idle), PausePhase >= 0.f, true);
+    for (auto& Extra : DevCrowd)
+        AnimateBodyGait(Extra, Override.Get(EMotionGait::Idle), PausePhase >= 0.f, true);
+}
+
+void AOpenLegendScene::SetDevTimeOfDayOverride(TOptional<double> HourOverride, bool bForceHearthLight)
+{
+    DevHourOverride = HourOverride;
+    bDevForceHearthLight = bForceHearthLight;
+    if (LastClockView) UpdateDaylight(LastClockView);
+    RefreshDevHearthLight();
+}
+
+void AOpenLegendScene::RefreshDevHearthLight()
+{
+    if (!bDevForceHearthLight)
+    {
+        if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
+        DevHearthLight.Reset();
+        if (DevHearthFillLight.IsValid()) DevHearthFillLight->DestroyComponent();
+        DevHearthFillLight.Reset();
+        return;
+    }
+    FVector HearthScenePos = OwnSceneLocation + FVector(120.0, 90.0, 48.0);
+    // Prefer the real wayside hearth contact location when present in the scene.
+    for (const auto& Entry : Contacts)
+    {
+        const FString Kind = String(Entry.Value.Projection, TEXT("kind"));
+        const FString Sub = String(Entry.Value.Projection, TEXT("subtype"));
+        if (Kind == TEXT("station") && Sub == TEXT("campfire"))
+        {
+            HearthScenePos = ToScene(Entry.Value.Foot) + FVector(0.0, 0.0, 48.0);
+            break;
+        }
+    }
+    auto* Light = DevHearthLight.Get();
+    if (!Light)
+    {
+        Light = NewObject<UPointLightComponent>(this);
+        Light->SetMobility(EComponentMobility::Movable);
+        Light->SetupAttachment(GetRootComponent());
+        Light->SetLightColor(FLinearColor(1.f, 0.46f, 0.16f));
+        Light->SetUseInverseSquaredFalloff(false);
+        Light->SetIntensityUnits(ELightUnits::Unitless);
+        Light->SetLightFalloffExponent(3.0f);
+        Light->SetIntensity(1.35f);
+        Light->SetAttenuationRadius(850.f);
+        Light->SetSourceRadius(36.f);
+        Light->SpecularScale = 0.10f;
+        Light->ShadowBias = 0.45f;
+        Light->ShadowSlopeBias = 0.85f;
+        Light->SetCastShadows(true);
+        Light->RegisterComponent();
+        DevHearthLight = Light;
+    }
+    Light->SetWorldLocation(HearthScenePos);
+
+    const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
+    const FVector FillPos = OwnSceneLocation + HeadingQ.RotateVector(FVector(245.0, -135.0, 168.0));
+    auto* Fill = DevHearthFillLight.Get();
+    if (!Fill)
+    {
+        Fill = NewObject<UPointLightComponent>(this);
+        Fill->SetMobility(EComponentMobility::Movable);
+        Fill->SetupAttachment(GetRootComponent());
+        Fill->SetLightColor(FLinearColor(1.f, 0.56f, 0.25f));
+        Fill->SetUseInverseSquaredFalloff(false);
+        Fill->SetIntensityUnits(ELightUnits::Unitless);
+        Fill->SetLightFalloffExponent(2.0f);
+        Fill->SetIntensity(2.15f);
+        Fill->SetAttenuationRadius(900.f);
+        Fill->SetSourceRadius(42.f);
+        Fill->SpecularScale = 0.24f;
+        Fill->ShadowBias = 0.50f;
+        Fill->ShadowSlopeBias = 0.90f;
+        Fill->SetCastShadows(true);
+        Fill->RegisterComponent();
+        DevHearthFillLight = Fill;
+    }
+    Fill->SetWorldLocation(FillPos);
+}
+
+void AOpenLegendScene::ClearDevCrowd()
+{
+    for (auto& Extra : DevCrowd) ClearArt(Extra);
+    DevCrowd.Reset();
+}
+
+void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
+{
+    ClearDevCrowd();
+    const int32 Count = FMath::Clamp(ExtraCount, 0, 3);
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (Count <= 0 || !MutableReg.IsConfigured() || !OwnBody) return;
+
+    struct FCrowdSpec
+    {
+        FVector OffsetCm;
+        float Muscle, Fullness, Stature;
+        const TCHAR* Dye;
+        TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
+    };
+    const FCrowdSpec Specs[3] = {
+        {FVector(20.0, -110.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+            {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
+            {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
+            {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
+            {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
+            {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
+        }},
+        {FVector(25.0, -225.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+            {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
+            {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
+            {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
+            {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
+            {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
+        }},
+        {FVector(25.0, -335.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+            {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
+            {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
+            {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},
+            {TEXT("Wardrobe_Legs"), TEXT("p01_LegPlateSabatons")},
+            {TEXT("Wardrobe_Hands"), TEXT("p01_Gauntlets30")},
+            {TEXT("Wardrobe_Head"), TEXT("p01_HelmClosed")},
+        }},
+    };
+
+    const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
+    for (int32 I = 0; I < Count; ++I)
+    {
+        const auto& Spec = Specs[I];
+        FMutableWardrobeState State;
+        State.MuscleMass = Spec.Muscle;
+        State.Fullness = Spec.Fullness;
+        State.StatureMetres = Spec.Stature;
+        State.bShowHair = true;
+        State.WearAmount = 0.25f;
+        if (const FLinearColor* Dye = MutableReg.DyePresets.Find(Spec.Dye))
+            State.PrimaryDyeTint = *Dye;
+        for (const auto& Pair : Spec.Slots)
+            State.Wardrobe.Add(Pair.Key, Pair.Value);
+
+        FBodyArt& Extra = DevCrowd.Emplace_GetRef();
+        auto Runtime = MakeUnique<FMutableCharacterRuntime>();
+        if (Runtime->Initialize(this, GetRootComponent(), MutableReg, MutableAssets, State, Extra.Parts, {}))
+        {
+            Extra.Mutable = MoveTemp(Runtime);
+            Extra.ModelYaw = MutableReg.ModelYaw;
+            Extra.Height = State.StatureMetres;
+            const FVector WorldFoot = OwnSceneLocation + HeadingQ.RotateVector(Spec.OffsetCm);
+            PlaceBodyArt(Extra, WorldFoot, OwnSceneYaw);
+            for (const auto& Part : Extra.Parts)
+            {
+                if (auto* Prim = Part.Get())
+                {
+                    Prim->SetRenderCustomDepth(true);
+                    Prim->SetCustomDepthStencilValue(0);
+                }
+            }
+        }
+    }
+}
+
+bool AOpenLegendScene::AreAllMutableCharactersReady() const
+{
+    if (OwnArt.Mutable && (!OwnArt.Mutable->HasCompletedFirstUpdate() || OwnArt.Mutable->IsUpdateInFlight()))
+        return false;
+    for (const auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable && (!Entry.Value.Art.Mutable->HasCompletedFirstUpdate() || Entry.Value.Art.Mutable->IsUpdateInFlight()))
+            return false;
+    for (const auto& Extra : DevCrowd)
+        if (Extra.Mutable && (!Extra.Mutable->HasCompletedFirstUpdate() || Extra.Mutable->IsUpdateInFlight()))
+            return false;
+    return true;
+}
+
+int32 AOpenLegendScene::ActiveMutableCharacterCount() const
+{
+    int32 Total = OwnArt.Mutable ? 1 : 0;
+    for (const auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable) ++Total;
+    for (const auto& Extra : DevCrowd)
+        if (Extra.Mutable) ++Total;
+    return Total;
+}
+
+TOptional<FMutableWardrobeState> AOpenLegendScene::CurrentOwnMutableState() const
+{
+    if (OwnArt.Mutable) return OwnArt.Mutable->CurrentState();
+    return {};
+}
+#endif

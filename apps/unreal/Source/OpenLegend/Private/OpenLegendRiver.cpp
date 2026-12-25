@@ -383,15 +383,15 @@ namespace
 
 // Only rebuild on a public layout change. The original support meshes remain
 // the sole trace and travel surfaces. The submerged bed has no physical body.
-void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayView<FColor> Layers,
+void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayView<FColor> TerrainLayers,
     TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built)
 {
-    if (!Layers.ContainsByPredicate([](FColor Sample) { return Sample.G != 0; })) return;
-    const FRiverField Field(MapWidth, MapHeight, Layers);
+    if (!TerrainLayers.ContainsByPredicate([](FColor Sample) { return Sample.G != 0; })) return;
+    const FRiverField Field(MapWidth, MapHeight, TerrainLayers);
     auto* Water = UMaterialInstanceDynamic::Create(RiverMaterial, this);
     RiverPaint = Water;
-    WadingCells.Init(false, Layers.Num());
-    for (int32 I = 0; I < Layers.Num(); ++I) WadingCells[I] = Layers[I].B != 0;
+    WadingCells.Init(false, TerrainLayers.Num());
+    for (int32 I = 0; I < TerrainLayers.Num(); ++I) WadingCells[I] = TerrainLayers[I].B != 0;
     Water->SetScalarParameterValue(TEXT("WaterDaylight"), WaterDaylight);
     Water->SetScalarParameterValue(TEXT("RippleMotion"), bSceneryStill ? 0.f : 1.f);
     Water->SetScalarParameterValue(TEXT("RippleOffset"), RippleOffset);
@@ -421,7 +421,7 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
         const double Depth = Shore.Distance > 0. ? WaterLevel - Relief : FMath::Min(Shore.Distance * .1, WaterLevel - Relief);
         return FVector2D(Depth, (Floor ? Floor->HeightAt(Foot) : 0.) + Relief);
     };
-    const double FadeFrom = DressRiverMargins(Dressing, Built, Layers, Field.Current, Field.NearPool, Sample);
+    const double FadeFrom = DressRiverMargins(Dressing, Built, TerrainLayers, Field.Current, Field.NearPool, Sample);
     if (FordCentre)
     {
         // Both sides of the mesh seam must use the same path as the planting.
@@ -445,8 +445,8 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
     for (int32 X = Field.WetSpan[Z].X; X <= Field.WetSpan[Z].Y; ++X)
     {
         const int32 Cell = X * MapHeight + Z;
-        if (!Layers[Cell].G) continue;
-        if (Layers[Cell].B)
+        if (!TerrainLayers[Cell].G) continue;
+        if (TerrainLayers[Cell].B)
         {
             // Submerged patches of small, flat stone interrupt long pale
             // stretches without suggesting stepping stones into deep water.
@@ -484,11 +484,11 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
         {
             const int32 Next = X + Side;
             const bool bOffMap = Next < 0 || Next > LastX;
-            if (!bOffMap && Layers[Next * MapHeight + Z].G) continue;
+            if (!bOffMap && TerrainLayers[Next * MapHeight + Z].G) continue;
             bool bApproach = false;
             for (int32 I = FMath::Max(0, X - 2); I <= FMath::Min(LastX, X + 2); ++I)
             for (int32 J = Z - 1; J <= Z + 1; ++J)
-                bApproach |= Layers[I * MapHeight + J].B != 0;
+                bApproach |= TerrainLayers[I * MapHeight + J].B != 0;
             if (bApproach) continue;
 
             const int32 Column = X * 2 + Side;
@@ -531,7 +531,7 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
                     const FVector2D Site(Across, Along);
                     const double Drift = FMath::PerlinNoise2D(Site * .41) + .5 * FMath::PerlinNoise2D(Site * .96);
                     const double Cover = bBroadBank ? .19 + .58 * Growth : .48;
-                    if (Margin.FRand() > Cover + Drift || Layers[Field.Nearest(Across, Along)].R > 150) continue;
+                    if (Margin.FRand() > Cover + Drift || TerrainLayers[Field.Nearest(Across, Along)].R > 150) continue;
                     const auto GroundSample = Sample(Across, Along);
                     if (GroundSample.X > -.026 || Built.ContainsByPredicate([&](const FBox2D& Box)
                         { return Box.ComputeSquaredDistanceToPoint(Site) < .16; })) continue;
@@ -543,7 +543,7 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
                 }
             }
 
-            if (bOffMap && Field.Flowing(X, Z) && Layers[(X - Side) * MapHeight + Z].G && Patch > .48)
+            if (bOffMap && Field.Flowing(X, Z) && TerrainLayers[(X - Side) * MapHeight + Z].G && Patch > .48)
             {
                 // A sapling stands on the dry apron. Leave open views between
                 // crowns and keep the flare of its roots outside the stream.
@@ -625,8 +625,8 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
                     if (Across < 0. || Across > LastX || Along < 0. || Along > LastZ || Shore.Distance < -1.14) continue;
                     const int32 Root = Field.Nearest(Across, Along);
                     const int32 WaterCell = Root - Side * MapHeight;
-                    if (Layers[Root].G || !Layers.IsValidIndex(WaterCell) ||
-                        !Field.Current[WaterCell] || Layers[WaterCell].B) continue;
+                    if (TerrainLayers[Root].G || !TerrainLayers.IsValidIndex(WaterCell) ||
+                        !Field.Current[WaterCell] || TerrainLayers[WaterCell].B) continue;
                     W = .39 + .20 * Growth + .13 * Size;
                 }
                 else if (bBroadBank)

@@ -144,7 +144,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldHover()
 FString AOpenLegendPlayer::PrimaryMeaning(const FObject& Body) const
 {
     if (!Body || !Session()) return {};
-    const auto View=Session()->GetView(), Player=Object(View,TEXT("player"));
+    const auto View=Session()->GetView(), PlayerView=Object(View,TEXT("player"));
     TArray<TSharedPtr<FJsonValue>> Fields;
     const auto Add=[&Fields](const FObject& Row,std::initializer_list<const TCHAR*> Names)
     {
@@ -160,9 +160,9 @@ FString AOpenLegendPlayer::PrimaryMeaning(const FObject& Body) const
     for (const auto& Entry : Array(Body,TEXT("controls"))) Add(Record(Entry),{TEXT("id"),TEXT("command"),TEXT("enabled")});
     for (const auto& Entry : Array(Body,TEXT("statusEffects"))) Add(Record(Entry),{TEXT("id")});
     Add(View,{TEXT("worldId"),TEXT("saveTimeline")});
-    Add(Player,{TEXT("id"),TEXT("life"),TEXT("alive"),TEXT("participation"),TEXT("canUseInventory"),TEXT("inventoryRevision"),TEXT("statusEffects")});
-    Add(Object(Player,TEXT("equippedTargetItem")),{TEXT("id")});
-    Add(Object(Player,TEXT("action")),{TEXT("id")});
+    Add(PlayerView,{TEXT("id"),TEXT("life"),TEXT("alive"),TEXT("participation"),TEXT("canUseInventory"),TEXT("inventoryRevision"),TEXT("statusEffects")});
+    Add(Object(PlayerView,TEXT("equippedTargetItem")),{TEXT("id")});
+    Add(Object(PlayerView,TEXT("action")),{TEXT("id")});
     Add(Object(View,TEXT("clock")),{TEXT("paused")});
     Add(Object(View,TEXT("access")),{TEXT("scope"),TEXT("controlling")});
     FString Key;

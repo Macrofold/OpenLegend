@@ -28,7 +28,13 @@ class UInputMappingContext;
 class ULineBatchComponent;
 struct FCollisionQueryParams;
 struct FInputActionInstance;
-namespace OpenLegend { class SMenuReadRegion; }
+namespace OpenLegend
+{
+class SMenuReadRegion;
+#if !UE_BUILD_SHIPPING
+class FOpenLegendShowcase;
+#endif
+}
 
 UCLASS()
 class AOpenLegendPlayer final : public APlayerController
@@ -450,6 +456,9 @@ private:
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
     void OpenContextForHit(const FSelectionHit& Hit, bool bSelf, const FVector2D& Cursor,
         const FVector2D& ScreenPosition, bool bFromList);
+#if !UE_BUILD_SHIPPING
+    TSharedPtr<OpenLegend::FOpenLegendShowcase> Showcase;
+#endif
 #if UE_BUILD_DEVELOPMENT
     struct FPointerCheck
     {

@@ -56,8 +56,8 @@ void AOpenLegendScene::UpdateAssembly(FContact& Contact, const FString& Id, cons
     for (const auto& Value : Shapes)
     {
         const auto Shape = Record(Value);
-        const FString Role = String(Shape, TEXT("role"));
-        const bool bDecoration = bShelter && Role == TEXT("binding");
+        const FString ShapeRole = String(Shape, TEXT("role"));
+        const bool bDecoration = bShelter && ShapeRole == TEXT("binding");
         UPrimitiveComponent* Mesh = nullptr;
         if (const auto Panel = Object(Shape, TEXT("panel")))
         {
@@ -70,8 +70,8 @@ void AOpenLegendScene::UpdateAssembly(FContact& Contact, const FString& Id, cons
             FVector Min, Max;
             if (ShapeBounds(Shape, Min, Max))
             {
-                const bool bRoof = bShelter && Role == TEXT("cover");
-                const bool bPanel = bRoof || Role == TEXT("panel") || Role == TEXT("access-panel") || Role == TEXT("gate");
+                const bool bRoof = bShelter && ShapeRole == TEXT("cover");
+                const bool bPanel = bRoof || ShapeRole == TEXT("panel") || ShapeRole == TEXT("access-panel") || ShapeRole == TEXT("gate");
                 Mesh = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), !bDecoration, !bDecoration && !bRoof,
                     bPanel ? Cover : Posts, false);
             }

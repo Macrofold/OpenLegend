@@ -56,23 +56,23 @@ public:
 private:
     void Reflow(double Width)
     {
-        const int32 Columns = Width > 680 ? 3 : Width > 360 ? 2 : 1;
-        if (Columns == CurrentColumns) return;
-        CurrentColumns = Columns;
-        const bool bWide = Columns == 3;
-        const bool bStacked = Columns == 1;
+        const int32 ColumnCount = Width > 680 ? 3 : Width > 360 ? 2 : 1;
+        if (ColumnCount == CurrentColumns) return;
+        CurrentColumns = ColumnCount;
+        const bool bWide = ColumnCount == 3;
+        const bool bStacked = ColumnCount == 1;
         SetColumnFill(0, bWide ? 0.f : 1.f);
         SetColumnFill(1, bWide ? 1.f : 0.f);
         Recipient->SetRowSpan(bWide ? 2 : 1);
         Recipient->SetPadding(bStacked ? FMargin(0) : FMargin(0, 0, 12, 0));
-        Volumes->SetColumn(Columns - 1);
+        Volumes->SetColumn(ColumnCount - 1);
         Volumes->SetRow(bStacked ? 1 : 0);
         Volumes->SetPadding(bWide ? FMargin(0, 0, 0, 8) : bStacked ? FMargin(0, 8, 0, 0) : FMargin(0));
         Draft->SetColumn(bWide ? 1 : 0);
         Draft->SetRow(bWide ? 0 : bStacked ? 2 : 1);
         Draft->SetRowSpan(bWide ? 2 : 1);
         Draft->SetPadding(bWide ? FMargin(0, 0, 12, 0) : FMargin(0, 8, bStacked ? 0 : 12, 0));
-        Submit->SetColumn(Columns - 1);
+        Submit->SetColumn(ColumnCount - 1);
         Submit->SetRow(bStacked ? 3 : 1);
         Submit->SetPadding(bWide ? FMargin(0) : FMargin(0, 8, 0, 0));
     }
@@ -204,30 +204,30 @@ void AOpenLegendPlayer::ShowComposerDraft(const TSharedPtr<FComposerDraft>& Draf
 
 void AOpenLegendPlayer::SaveComposerDraft()
 {
-    if (auto* Owner = Session(); Owner && Composer && bComposerOpen && !bUnaddressedSpeechDraft)
-        Owner->RetainPrivateDraft(ComposerDraftKey(), ComposerOwner, CaptureComposerDraft());
+    if (auto* SessionOwner = Session(); SessionOwner && Composer && bComposerOpen && !bUnaddressedSpeechDraft)
+        SessionOwner->RetainPrivateDraft(ComposerDraftKey(), ComposerOwner, CaptureComposerDraft());
 }
 
 void AOpenLegendPlayer::RememberSubmittedDraft()
 {
-    if (auto* Owner = Session(); Owner && bComposerOpen && !bUnaddressedSpeechDraft)
+    if (auto* SessionOwner = Session(); SessionOwner && bComposerOpen && !bUnaddressedSpeechDraft)
     {
         auto Draft = MakeShared<FSubmittedComposerDraft>();
         Draft->Key = ComposerDraftKey();
         Draft->RequestId = DraftRequestId(Receipt);
         Draft->Draft = CaptureComposerDraft();
-        Owner->RetainPrivateDraft(Draft->Key, ComposerOwner, Draft->Draft);
-        Owner->RetainPrivateDraft(TEXT("composer.submitted"), ComposerOwner, MoveTemp(Draft));
+        SessionOwner->RetainPrivateDraft(Draft->Key, ComposerOwner, Draft->Draft);
+        SessionOwner->RetainPrivateDraft(TEXT("composer.submitted"), ComposerOwner, MoveTemp(Draft));
     }
 }
 
 void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
 {
-    auto* Owner = Session();
-    const auto Submitted = Owner ? StaticCastSharedPtr<FSubmittedComposerDraft>(
-        Owner->LoadPrivateDraft(TEXT("composer.submitted"))) : nullptr;
+    auto* SessionOwner = Session();
+    const auto Submitted = SessionOwner ? StaticCastSharedPtr<FSubmittedComposerDraft>(
+        SessionOwner->LoadPrivateDraft(TEXT("composer.submitted"))) : nullptr;
     if (!Submitted || !SameWireText(Submitted->RequestId, DraftRequestId(Receipt))) return;
-    Owner->RetainPrivateDraft(TEXT("composer.submitted"), Owner->GetPrivateDraftOwner(), nullptr);
+    SessionOwner->RetainPrivateDraft(TEXT("composer.submitted"), SessionOwner->GetPrivateDraftOwner(), nullptr);
     if (!Submitted->Draft) return;
     if (!bAccepted)
     {
@@ -237,8 +237,8 @@ void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
     }
     // The snapshot survives closing the editor. A later edit gets its own identity,
     // including when the player happens to type the same words again.
-    if (Owner->LoadPrivateDraft(Submitted->Key) == Submitted->Draft)
-        Owner->RetainPrivateDraft(Submitted->Key, Owner->GetPrivateDraftOwner(), nullptr);
+    if (SessionOwner->LoadPrivateDraft(Submitted->Key) == Submitted->Draft)
+        SessionOwner->RetainPrivateDraft(Submitted->Key, SessionOwner->GetPrivateDraftOwner(), nullptr);
     if (SuspendedSpeechDraft && SuspendedSpeechDraft->Draft == Submitted->Draft)
         SuspendedSpeechDraft.Reset();
     if (Composer && CurrentComposerDraft == Submitted->Draft)
@@ -269,8 +269,8 @@ void AOpenLegendPlayer::ScheduleSpeechPreview()
 
 void AOpenLegendPlayer::ReadSpeechPreview()
 {
-    auto* Owner = Session();
-    if (!Owner || !bComposerOpen || !Composer || ComposerMode != EComposerMode::Speak || MapReading) return;
+    auto* SessionOwner = Session();
+    if (!SessionOwner || !bComposerOpen || !Composer || ComposerMode != EComposerMode::Speak || MapReading) return;
     const FString Text = Composer->GetText().ToString().TrimStartAndEnd();
     if (Text.IsEmpty()) return;
     const auto Draft = MakeShared<FJsonObject>();
@@ -281,7 +281,7 @@ void AOpenLegendPlayer::ReadSpeechPreview()
     if (!MapClarifications.IsEmpty()) Draft->SetArrayField(TEXT("mapChoices"),MapClarifications);
     const auto Failure = TEXT("Could not check directions. Try sending again.");
     MapReading = ++MapDraft;
-    if (!Owner->Read(EOpenLegendRead::SpeechPreview, Draft,
+    if (!SessionOwner->Read(EOpenLegendRead::SpeechPreview, Draft,
         [Weak=TWeakObjectPtr(this), Request=MapReading, Draft, Failure](int32 Code, FObject Reply)
         {
             auto* Self = Weak.Get();
@@ -611,8 +611,8 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, FString Contact)
 
 void AOpenLegendPlayer::SubmitTypedWords(const FString& Words)
 {
-    const auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    const auto* SessionOwner = Session();
+    const auto View = SessionOwner ? SessionOwner->GetView() : nullptr;
     ExpireReceipt();
     if (!View || !CanSubmitWords()) return;
     const bool bExpression = ComposerMode == EComposerMode::Act;

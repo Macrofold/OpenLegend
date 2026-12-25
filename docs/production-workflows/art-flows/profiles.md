@@ -33,7 +33,7 @@ These checks judge whether art helps the game, independently of style. Run the o
 
 ## UI style
 
-**Scope:** the interface's materials and construction language: surfaces, frames, edges and ornament, plus the parts the brief lists. The accepted interface direction is named in [current direction at a glance](../../../art-direction/decisions.md#current-direction-at-a-glance); new interface art extends it unless Mike asks to explore a new direction. A new direction study is the only case that compares contenders.
+**Scope:** the interface's materials and construction language: surfaces, frames, edges and ornament, plus the parts the brief lists. The accepted interface direction is named in [current direction at a glance](../../../art-direction/decisions.md#current-direction-at-a-glance); new interface art extends it unless the Human Developer asks to explore a new direction. A new direction study is the only case that compares contenders.
 
 For each contender, or for an extension of the accepted direction, cover:
 
@@ -51,7 +51,7 @@ Use a few well-organized sheets with legible labels from a real text layer. Pres
 
 ## General style
 
-Produce a few coherent directions using the same representative subjects and viewing conditions. State shape, proportion, palette and value, material, edge and lighting rules, and show one meaningful variation that tests consistency. Explain the intended emotional effect and how it relates to the [current direction](../../../art-direction/decisions.md#current-direction-at-a-glance), or why it departs from it when Mike asked for that.
+Produce a few coherent directions using the same representative subjects and viewing conditions. State shape, proportion, palette and value, material, edge and lighting rules, and show one meaningful variation that tests consistency. Explain the intended emotional effect and how it relates to the [current direction](../../../art-direction/decisions.md#current-direction-at-a-glance), or why it departs from it when the Human Developer asked for that.
 
 Avoid replacing practical comparison with unrelated polished hero images. A concept's medium may differ from the game's finished look; the art direction says how. Production requires the specific reusable files requested: "a style" alone is not an asset family or a renderer specification. Route each requested asset through its [production recipe](production.md#3-finish-the-relevant-asset-types) or [3D models](3d-models.md).
 
@@ -93,9 +93,9 @@ A humanoid auto-rigger is not an animal pipeline: nonhuman bodies need their own
 
 ## Materials and environments
 
-For a material, specify intended scale, surface type, tiling and lighting context, and show it on the intended shape, not only as a flat swatch. Keep painted appearance separate from actual normal, roughness and height maps.
+For a material, specify intended scale, surface type, tiling, Unreal shading setup (**Substrate** / Material Layers, Subsurface Profile, Cloth Fuzz, Anisotropic Metal, Masked/POM Chainmail, Eye, Groom, or standard PBR), Master Material Detail Normal layering, optional RGB Material/Wear/Dye/Wetness Masks, and lighting context, and show it on the intended shape under Lumen daylight, shade, and warm local light (plus the active `apps/unreal` renderer profile), not only as a flat swatch. Keep painted appearance separate from actual normal, roughness, and height maps.
 
-For a place or lighting study, preserve useful paths, human and object scale, focal points, readable value groups and the requested atmosphere. Compose around large forms first, then features that come from the place's use and ecology, then a few accents, keeping quieter regions. Compare relevant views and light conditions. A still does not establish moving-camera stability.
+For a place or lighting study, preserve useful paths, human and object scale, focal points, readable value groups, and the requested atmosphere (leveraging Nanite static detail, Lumen bounced light, volumetric fog, PCG scatter rules, and World Partition where applicable). Compose around large forms first, then features that come from the place's use and ecology, then a few accents, keeping quieter regions. Compare relevant views and light conditions. A still does not establish moving-camera stability.
 
 Production follows the [material](production.md#materials-and-textures) or [environment](production.md#environment-and-scene-packages) recipe. A lighting concept does not require reconstructing geometry or building an engine.
 
@@ -123,7 +123,7 @@ Read current product tasks, the [UI brief](../../ui-design-brief.md), the accept
 
 A design study delivers a component and state specimen and enough representative compositions to show the system working with real permitted content. Distinguish complete coverage from illustrative examples. Shared values have one proposed owner; separate world art from reusable interaction machinery.
 
-Production delivers the requested specifications and reusable artwork through the [UI artwork recipe](production.md#ui-artwork). Only an integration request continues through the existing React and React Aria owners, real actions and live state, keyboard and focus, responsive layout and browser verification, following [working interfaces](../scenes-and-interfaces.md#art-directed-working-interfaces) and the [UI verification matrix](../../ui-ux/verification.md). A giant background image or static imitation does not complete implementation.
+Production delivers the requested specifications and reusable artwork through the [UI artwork recipe](production.md#ui-artwork). Only an integration request continues through the target UI owners (native **Unreal Engine 5** desktop UI for the playable client, or React/React Aria for retained web operator/lab tools), real actions and live state, keyboard and focus, responsive layout, and verification, following [working interfaces](../scenes-and-interfaces.md#art-directed-working-interfaces) and the [UI verification matrix](../../ui-ux/verification.md). A giant background image or static imitation does not complete implementation.
 
 ### Editable composition
 

@@ -7,7 +7,16 @@
   ],
   "Plugins": [
     { "Name": "EnhancedInput", "Enabled": true },
-    { "Name": "ProceduralMeshComponent", "Enabled": true }
+    { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "RigLogic", "Enabled": true },
+    { "Name": "ChaosCloth", "Enabled": true },
+    { "Name": "ChaosClothAsset", "Enabled": true },
+    { "Name": "Mutable", "Enabled": true },
+    { "Name": "MutableClothing", "Enabled": true },
+    { "Name": "HairStrands", "Enabled": true },
+    { "Name": "HairStrandsMutable", "Enabled": true },
+    { "Name": "IKRig", "Enabled": true },
+    { "Name": "ControlRig", "Enabled": true }
   ],
   "TargetPlatforms": ["Windows", "Mac"]
 }

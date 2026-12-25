@@ -95,9 +95,9 @@ FText AOpenLegendPlayer::TripSummary() const
 
 void AOpenLegendPlayer::CompareRoutes(TSharedPtr<FJsonObject> Destination)
 {
-    auto* Owner = Session();
+    auto* SessionOwner = Session();
     auto* Client = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
-    if (!Owner || !Client || !Hud || !Steering.CanControl()) return;
+    if (!SessionOwner || !Client || !Hud || !Steering.CanControl()) return;
     const auto Trip = CurrentTrip();
     const bool bActiveTrip = !Destination;
     const auto ActionId = bActiveTrip ? String(Trip, TEXT("actionId")) : FString();
@@ -109,7 +109,7 @@ void AOpenLegendPlayer::CompareRoutes(TSharedPtr<FJsonObject> Destination)
     }
     const auto Attempt = Object(Destination, TEXT("storageApproach")) ? Storage : nullptr;
     const double Revision = NumberOr(Trip, TEXT("revision"), 0.);
-    const auto InitialView = Owner->GetView();
+    const auto InitialView = SessionOwner->GetView();
     const auto InitialScope = Object(Object(InitialView, TEXT("player")), TEXT("inputScope"));
     const auto Intent = Steering.CurrentIntent();
     // A lost walk or Stop can expire without ever advancing Rust's counter.
@@ -214,7 +214,7 @@ void AOpenLegendPlayer::CompareRoutes(TSharedPtr<FJsonObject> Destination)
     };
     if (!Current()) return;
     State->WaitingSince = FPlatformTime::Seconds();
-    if (!Owner->Read(EOpenLegendRead::NavigationCompare, Destination,
+    if (!SessionOwner->Read(EOpenLegendRead::NavigationCompare, Destination,
         [State, Current, Select, Attempt, bActiveTrip](int32 Code, FObject Reply) {
             const auto Region = State->Rows.Pin();
             const double Started = State->WaitingSince;

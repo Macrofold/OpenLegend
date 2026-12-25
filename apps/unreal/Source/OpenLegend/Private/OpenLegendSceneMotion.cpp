@@ -290,19 +290,29 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
                                     Node->SetPosition(Time, false);
                     }
                 }
+                else if (Art.Mutable)
+                {
+                    const double Distance = FVector::Distance(PreviousFoot, Foot);
+                    const double SpeedMps = DeltaSeconds > 1e-4 ? Distance / DeltaSeconds : 0.0;
+                    const EMotionGait ContactGait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
+                    AnimateBodyGait(Art, ContactGait);
+                }
                 else AnimateBody(Art, true);
                 if (TravelYaw) TurnBodyArt(Body, *TravelYaw);
             }
             else if (Path->At > PreviousAt || !Body.bObservedMoving)
             {
-                AnimateBody(Body.Art, false);
+                if (Body.Art.Mutable) AnimateBodyGait(Body.Art, EMotionGait::Idle);
+                else AnimateBody(Body.Art, false);
                 TurnBodyArt(Body, ToSceneYaw(Body.Heading));
             }
             else if (!bHasTravel && Body.Art.bMoving)
             {
                 // The stream has not confirmed a stop. Hold the last gait
                 // pose without starting the run loop over on the next leg.
-                AnimateBody(Body.Art, true, true);
+                if (Body.Art.Mutable)
+                    AnimateBodyGait(Body.Art, Body.Art.MutableGait == EMotionGait::Idle ? EMotionGait::Walk : Body.Art.MutableGait, true);
+                else AnimateBody(Body.Art, true, true);
             }
         }
         if (Body.bArtOnlyTurn)

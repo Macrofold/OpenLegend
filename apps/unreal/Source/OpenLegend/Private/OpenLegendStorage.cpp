@@ -84,9 +84,9 @@ bool AOpenLegendPlayer::StorageCurrent(const TSharedPtr<FStorageOpen>& Attempt, 
         return false;
     }
     const auto View = Session() ? Session()->GetView() : nullptr;
-    const auto Player = Object(View, TEXT("player"));
-    const auto Input = Object(Player, TEXT("inputScope"));
-    const FString Action = String(Object(Player, TEXT("action")), TEXT("id"));
+    const auto PlayerView = Object(View, TEXT("player"));
+    const auto Input = Object(PlayerView, TEXT("inputScope"));
+    const FString Action = String(Object(PlayerView, TEXT("action")), TEXT("id"));
     const auto Walk = Object(Input, TEXT("walk"));
     const double Seen = NumberOr(Input, TEXT("movementIntent"), 0.);
     const bool bWaiting = Phase == EStoragePhase::Walking
@@ -116,7 +116,7 @@ bool AOpenLegendPlayer::StorageCurrent(const TSharedPtr<FStorageOpen>& Attempt, 
     }
     // The inspection itself can publish after its receipt. Invalidate
     // pending and parked pages alike. Repeat only the authorized read, once.
-    if (Phase == EStoragePhase::Page && !SameWireText(Attempt->PageDisclosure, InventoryDisclosure(Player)))
+    if (Phase == EStoragePhase::Page && !SameWireText(Attempt->PageDisclosure, InventoryDisclosure(PlayerView)))
     {
         if (Attempt->bRecheckedPage) EndStorage(StorageChanged);
         else

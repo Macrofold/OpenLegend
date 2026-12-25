@@ -140,8 +140,8 @@ void AOpenLegendPlayer::ReadBoundaryBuildChoices()
     if (!BoundaryBuildChoices) return;
     auto* Connection = Session();
     const auto View = Connection ? Connection->GetView() : nullptr;
-    const auto Owner = BuildOwner(View);
-    if (!SameWireText(Owner, BoundaryBuild.Owner))
+    const auto BuildOwnerId = BuildOwner(View);
+    if (!SameWireText(BuildOwnerId, BoundaryBuild.Owner))
     {
         ClearBoundaryBuildPresentation();
         BoundaryBuild.Root.Reset();
@@ -150,11 +150,11 @@ void AOpenLegendPlayer::ReadBoundaryBuildChoices()
         BoundaryBuild.Site.Reset();
         BoundaryBuild.Orientation = 0;
         BoundaryBuild.bOpen = BoundaryBuild.bChooseMaterials = false;
-        BoundaryBuild.Owner = Owner;
+        BoundaryBuild.Owner = BuildOwnerId;
     }
     BoundaryBuild.bPickingSite = false;
     ClearBoundaryBuildReview();
-    if (!Connection || Owner.IsEmpty()) return;
+    if (!Connection || BuildOwnerId.IsEmpty()) return;
     const auto Read = ++BoundaryBuild.Read;
     BoundaryBuild.ReadKey = BuildReadKey(View);
     BoundaryBuild.bReading = true;
@@ -443,15 +443,15 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
         return Selected;
     };
     TArray<FMaterialField> Materials;
-    const auto AddMaterial = [&](const TCHAR* Field, const FString& MaterialLabel, const TCHAR* Role,
+    const auto AddMaterial = [&](const TCHAR* Field, const FString& MaterialLabel, const TCHAR* MaterialRole,
         const TCHAR* Other = TEXT(""), int32 Ordinal = INDEX_NONE)
     {
-        Materials.Add({Field, MaterialLabel, Role, Other, FString(), Ordinal, {}});
+        Materials.Add({Field, MaterialLabel, MaterialRole, Other, FString(), Ordinal, {}});
     };
-    const auto AddUnits = [&](const TCHAR* Field, const FString& MaterialLabel, const TCHAR* Role, int32 Count)
+    const auto AddUnits = [&](const TCHAR* Field, const FString& MaterialLabel, const TCHAR* MaterialRole, int32 Count)
     {
         for (int32 Index = 0; Index < Count; ++Index)
-            AddMaterial(Field, ListPosition(MaterialLabel, Index, Count), Role, TEXT(""), Index);
+            AddMaterial(Field, ListPosition(MaterialLabel, Index, Count), MaterialRole, TEXT(""), Index);
     };
     if (bPost)
     {
@@ -524,8 +524,8 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
         for (const auto& Value : Stock)
         {
             const auto Row = Record(Value);
-            const auto Role = String(Row, TEXT("role"));
-            if (!Bool(Row, TEXT("eligible")) || (Role != Field.Role && Role != Field.OtherRole)) continue;
+            const auto RowRole = String(Row, TEXT("role"));
+            if (!Bool(Row, TEXT("eligible")) || (RowRole != Field.Role && RowRole != Field.OtherRole)) continue;
             const auto Id = String(Row, TEXT("id"));
             const auto Free = NumberOr(Row, TEXT("availableAfterReplacing"), 0.);
             const auto FreeNow = NumberOr(Row, TEXT("availableQuantity"), 0.);

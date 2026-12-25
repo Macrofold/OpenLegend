@@ -231,57 +231,37 @@ The optional [motion reference](../../../art-direction/research/ai-asset-prompti
 
 ### Materials and textures
 
-1. Pin the intended geometry/surface, physical texture scale, UV or procedural mapping,
-   tiling axes and supported material model. Whether lighting belongs in the artwork or is
-   supplied by the renderer comes from the look's [production notes](../../../art-direction/decisions.md#how-the-current-look-changes-production).
-   When changing UVs, inspect a check pattern for stretching and seams; preserve asymmetric
-   marks instead of mirroring them, and set island padding for the actual filtering and mip levels.
-2. Finish editable paint/graphs and required maps. Remove unintended baked light from maps
-   used as surface data; derive or author meaningful normal, roughness, height and other
-   channels instead of relabeling a color image.
-3. Repair repeated boundaries and test a multi-tile assembly where repetition is required.
-   For decals/atlases, define coverage, edge behavior and padding.
-4. Export supported channels with recorded color spaces, normal-map orientation, channel
-   packing, alpha use, dimensions and compression. Preserve graph inputs and parameters;
-   a swatch alone does not reproduce a material.
-5. Load exported maps on the intended shapes under relevant lighting and view distances.
-   Inspect seams, shading direction, highlights, scale and filtering. Deliver maps, material
-   assignments and recipe/settings through [scene/material production](../scenes-and-interfaces.md#places-materials-and-lighting).
+1. **Plan Unreal Master Materials, UV panels, and resolution before painting or baking.** Pin the intended surface, physical texture scale, tiling axes, and Unreal shading model; read lighting rules from the look's [production notes](../../../art-direction/decisions.md#how-the-current-look-changes-production).
+   - **Shared Unreal Master Material, Substrate & Tiling Detail Normal architecture:** Route hero assets to shared Unreal **Master Materials** / **UE 5.9 Substrate** instances (`MM_CharacterSkin`, `MM_Eye`, `MM_Cloth`, `MM_Leather`, `MM_Metal`, `MM_Chainmail`, wood, stone)—never forcing distinct physical surfaces through one shader or one global Detail Normal. Unique **`2048×2048`** maps (`4096²` for hero faces/bodies) carry macro folds, seams, wear, and color breakup; per-material **tiling Detail Normals and Detail Roughness** (extracted via `50%`-shifted cosine toroidal crossfade from pure unobstructed flat-lit `Set B` macro interiors—never kaleidoscope mirror-tiling or Gaussian white noise) carry micro-pores, fabric weave, leather grain, wood grain, and brushed steel, optionally driven by **`2048²` RGB Material / Wear / Dye / Wetness Masks** (`16 px` `EXTEND` dilation).
+   - **Native Unreal shading models (`UE 5.9` Substrate default):**
+     - _Human skin (`MM_CharacterSkin`):_ Subsurface Profile / Substrate SSS with dielectric **`Specular = 0.50`**, matched Head/Body dual-lobe sebum sheen, physiological Burley SSS (`~0.18–0.30` torso/limbs vs. thin ear/nostril scatter), balanced anatomical `Cavity` (`~[0.52, 1.0]`), and cellular micro-pore Detail Normals ([Character anatomy §1](character-anatomy.md#1-universal-principles-for-all-human-bodies-any-sex-frame-age-or-build)).
+     - _Fabrics (`MM_Cloth`) & Chainmail (`MM_Chainmail`):_ **Cloth / Fuzz** for wool/linen and **Opacity-Masked / POM** + anisotropic 4-in-1 ring normals for mail over continuous cloth backing, both with **Used with Clothing** enabled on Chaos Cloth assets.
+     - _Leather (`MM_Leather`) & Metal (`MM_Metal`):_ single-lobe natural satin roughness (`0` plastic clear-coat) for leather (`metallic = 0.0` on all organic dielectrics), and **`Anisotropy = 0.0` default** for forged/tempered steel (enabling tangent anisotropy only on brush-aligned UVs). Clamp dynamic wetness darkening (`≥ 0.55×` base albedo on cloth/leather; `Roughness ≥ 0.18–0.22` on wet metal).
+     - _Eyes (`MM_Eye`) & Hair:_ corneal refraction over recessed iris (`(1, 1, 1)` default tint) and **Groom** strands / **Anisotropic Hair** cards.
+   - **Contiguous panel-and-part-proportional UV charts, split-normal cleanup, hard-edge = UV-seam rule & `MikkTSpace` tangents:** Follow [Meshy-to-UE5 Step 1.4](meshy-to-ue5-transfer.md#step-14--clean-target-topology--contiguous-panel-proportional-uvs-0-ai-confetti)—clear custom split normals (`customdata_custom_splitnormals_clear()`), unwrap clean contiguous topological UV charts proportional to physical panels and disconnected sub-parts (`1–3` charts per panel or disconnected rigid sub-part, `0` `Smart UV Project` or `1,000+`-island decimation confetti, every hard bevel edge and material border marked as a UV seam, `0` collapsed bevel slivers, `0` overlaps, proportion-preserving low stretch, `8–16 px` padding), isolate distinct materials onto separate slots or dilated RGB masks, and export `MikkTSpace` tangents (`use_tspace=True` after triangulating only `>4`-gons).
+2. **Bake once from `4K` donors via direct-socket `EMIT` in native `0 mm` overlap space, and calibrate color accurately:**
+   - Follow [Meshy-to-UE5 Step 1.5](meshy-to-ue5-transfer.md#step-15--native-space-0-mm-direct-socket-4k--2k4k-cycles-emit--mikktspace-bake): bake `BaseColor`, `Roughness`, and `Metallic` once via direct-socket Cycles **`EMIT`** (`0` `DIFFUSE` metallic blackout, `0` resampling of `2K` maps, `0` low-frequency blur division) plus `MikkTSpace` `NORMAL` and `AO` (`≥ 0.55–0.60` floor, `16 px` `EXTEND` dilation) in native `0 mm` overlap before deformation, healing generator scars across **`AO` + `BaseColor` + `NORMAL`** together and keeping 3D fold relief identical after baking.
+   - Convert `sRGB` vs. linear shader/Material Instance inputs accurately (never passing raw `sRGB` triples into linear `LinearColor` inputs), verify median rendered `sRGB` swatches directly against `Set A`, and inspect raw `2048²`/`4096²` texture sheets visually.
+3. **Export Unreal-ready textures and channel packing:** Cook via Unreal Interchange into **`BC7`** (`BaseColor` `sRGB=True`; packed linear **`ORM`** `R=AO, G=Roughness, B=Metallic` and masks with `sRGB=False`, `TC_MASKS`) and **`BC5`** (`TC_NORMALMAP`, `sRGB=False`, DirectX `-Y` green polarity or `Flip Green Channel`), streamed via **Texture Streaming / Virtual Textures**.
+4. **Verify tiling and dual-tier UE 5.9 look-dev:** Check multi-tile seams where applicable, then inspect on target geometry inside **Unreal Engine 5** (`L_CharacterStudio`, `12°–16°` telephoto FOV) beside the Blender Cycles baseline under **both Lumen (daylight, shade, firelight) and the active economical `DefaultEngine.ini` client profile**. Deliver maps, Material Instance assignments, and recipes via [places and materials](../scenes-and-interfaces.md#places-materials-and-lighting).
 
 ### Environment and scene packages
 
 For playable landscapes, see the [site and build workflow](../unreal/landscapes.md) for the affected step, including edits to generators, presets and converters.
 
-1. Choose the requested representation: layered background, modular kit, assembled scene or
-   lighting setup. Reuse the corresponding image/model/material recipes instead of rebuilding
-   every place as a complete 3D scene.
-2. Establish common scale, orientation, pivots, join/grid rules where applicable and boundaries
-   between modules. Keep placement, seeds, lighting and assembly inputs editable.
-3. Assemble a representative portion using real exported pieces. Check joins, silhouettes,
-   paths, object/human scale, relevant camera views and moving-view stability. Authoritative
-   terrain, collision, navigation and visibility remain with their existing owners.
-4. Export only the requested kit/layout/lighting data and its exact dependencies. Inspect
-   whether instancing, foliage, transparency, material assignments and baked lighting survive;
-   an efficient authoring scene can expand into repeated geometry on export.
-5. Reopen the assembled export and verify missing dependencies, joins, relevant lighting
-   conditions and applicable resource budgets. Deliver modules or layers, assembly inputs,
-   source scenes and exported dependencies. Follow [places and lighting](../scenes-and-interfaces.md#places-materials-and-lighting)
-   for the subsequent game work.
+1. Choose the requested representation: modular kit, Nanite prop/foliage family, PCG placement rule, assembled level, or lighting setup. Reuse the corresponding image/model/material recipes instead of rebuilding every place as a monolithic scene.
+2. Establish common scale, orientation, pivots, join/grid rules where applicable, and boundaries between modules. Author static architecture, rocks, and hero environmental props as **Nanite**-ready manifold meshes with clean silhouettes, keeping a conventional LOD/foliage fallback for masked leaves and lower desktop quality tiers. Keep **PCG** placement graphs, seeds, **World Partition** boundaries, and lighting inputs editable.
+3. Assemble a representative portion in **Unreal Engine 5** using real imported pieces. Check joins, silhouettes, paths, object/human scale, **Lumen** bounce light/interiors, camera views, and moving-view stability. Authoritative terrain, collision, navigation, and visibility remain with their existing server owners.
+4. Export and package only the requested kit/layout/lighting data and its exact dependencies, checking that instancing, Nanite flags, foliage wind/alpha, material assignments, and dynamic lighting survive cooking.
+5. Reopen the assembled package in Unreal and verify missing dependencies, joins, daylight/dusk/night/firelight conditions, and target hardware frame time (`Unreal Insights`). Follow [places and lighting](../scenes-and-interfaces.md#places-materials-and-lighting) for subsequent game integration.
 
 ### Visual effects
 
-1. Define the effect's presentation purpose, trigger, attachment/coordinate space, duration,
-   start/stop behavior and supported rendering method from the consuming system.
-2. Author reusable emitters, meshes, materials or sprite sequences with exposed parameters
-   only where useful. Create and finish their dependencies through the relevant recipes.
-3. Set bounds, sorting/blending, timing, looping, interruption and cleanup behavior. Prepare
-   reduced-cost variants only where required by the current consumer.
-4. Export the supported reusable setup, dependencies and parameter/binding instructions;
-   a demonstration movie alone does not provide an effect.
-5. Exercise the final setup starting, repeating, moving with attachments, stopping and
-   finishing in a compatible preview. Check readability, clipping, transparency and applicable
-   resource usage under representative overlap. Runtime event wiring, cancellation, resource
-   lifetime and gameplay truth remain [feedback integration](../audio-and-feedback.md).
+1. Define the effect's presentation purpose, trigger, attachment/coordinate space, duration, start/stop behavior, and **Unreal Niagara** / shader rendering method from the consuming system.
+2. Author reusable **Niagara** emitters, meshes, flipbooks, or materials with exposed parameters only where useful. Create and finish their dependencies through the relevant recipes.
+3. Set bounds, sorting/blending, timing, looping, interruption, scalability tiers (desktop high vs. modest laptop/Apple Silicon), and cleanup behavior.
+4. Export and preserve the reusable Niagara/material setup, dependencies, and parameter/binding instructions; a demonstration movie alone does not provide an effect.
+5. Exercise the final setup starting, repeating, moving with attachments, stopping, and finishing in **Unreal Engine 5**. Check readability, clipping, transparency, overdraw, and frame cost under representative overlap. Runtime event wiring, cancellation, resource lifetime, and gameplay truth remain [feedback integration](../audio-and-feedback.md).
 
 ### Audio
 
@@ -323,8 +303,8 @@ difference before reporting fidelity.
 
 Preserve useful previews and the exact settings or recipe needed to reproduce inspection.
 Record the inspected export revision, tool/consumer, conditions, outcomes and concrete gaps
-in the study record. Follow the [independent critique settings](README.md#independent-critique).
-A viewer check establishes the demonstrated conditions, not game
+in the study record. Apply the [independent critique](README.md#independent-critique)
+to substantial packages. A viewer check establishes the demonstrated conditions, not game
 performance, gameplay correctness or broad device qualification. An unavailable required
 check stays unverified; do not label its dependent deliverable production-ready.
 

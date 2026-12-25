@@ -69,12 +69,12 @@ const FButtonStyle& FMenuStyle::ItemSlot(bool bOccupied, bool bSelected) const
 
 void SMenuCrestButton::Construct(const FArguments& Args)
 {
-    const auto& Style = FMenuStyle::Get();
+    const auto& MenuStyle = FMenuStyle::Get();
     SButton::Construct(SButton::FArguments()
-        .ButtonStyle(Style.CrestDesignHeight > 0 ? &Style.CrestContent : &Style.Button)
+        .ButtonStyle(MenuStyle.CrestDesignHeight > 0 ? &MenuStyle.CrestContent : &MenuStyle.Button)
         .ContentPadding(FMargin(12, 4)).HAlign(HAlign_Center).VAlign(VAlign_Center)
         .OnClicked(Args._OnClicked)[
-            SAssignNew(Caption, STextBlock).TextStyle(&Style.ControlLabel).Text(Args._Text)
+            SAssignNew(Caption, STextBlock).TextStyle(&MenuStyle.ControlLabel).Text(Args._Text)
                 .AutoWrapText(true).Justification(ETextJustify::Center)]);
     SetCanTick(false);
 }
@@ -87,9 +87,9 @@ FVector2D SMenuCrestButton::ComputeDesiredSize(float LayoutScaleMultiplier) cons
 
 void SMenuToggleButton::Construct(const FArguments& Args)
 {
-    const auto& Style = FMenuStyle::Get();
-    bPrimary = Args._ButtonStyle == &Style.Primary;
-    bSelectionGlow = Args._ButtonStyle == &Style.Tile || Args._ButtonStyle == &Style.SelectedTile;
+    const auto& MenuStyle = FMenuStyle::Get();
+    bPrimary = Args._ButtonStyle == &MenuStyle.Primary;
+    bSelectionGlow = Args._ButtonStyle == &MenuStyle.Tile || Args._ButtonStyle == &MenuStyle.SelectedTile;
     SButton::Construct(Args);
     SetCanTick(false);
 }
@@ -117,12 +117,12 @@ const FSlateBrush* SMenuToggleButton::GetFocusBrush() const
 int32 SMenuCrestButton::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& CullingRect,
     FSlateWindowElementList& Draws, int32 Layer, const FWidgetStyle& WidgetStyle, bool bParentEnabled) const
 {
-    const auto& Style = FMenuStyle::Get();
+    const auto& MenuStyle = FMenuStyle::Get();
     const FVector2f Size(Geometry.GetLocalSize());
-    if (Style.CrestDesignHeight > 0 && Size.X > 0 && Size.Y > 0)
+    if (MenuStyle.CrestDesignHeight > 0 && Size.X > 0 && Size.Y > 0)
     {
-        const auto& Face = Style.CrestFaces[!ShouldBeEnabled(bParentEnabled) ? 3 : IsPressed() ? 2 : IsHovered() ? 1 : 0];
-        const float FaceScale = Size.Y / Style.CrestDesignHeight;
+        const auto& Face = MenuStyle.CrestFaces[!ShouldBeEnabled(bParentEnabled) ? 3 : IsPressed() ? 2 : IsHovered() ? 1 : 0];
+        const float FaceScale = Size.Y / MenuStyle.CrestDesignHeight;
         const FVector2f Origin(Face.Outset.Left, Face.Outset.Top);
         const FVector2f Outsets = Face.Outset.GetDesiredSize2f();
         const auto Tint = WidgetStyle.GetColorAndOpacityTint();
@@ -134,7 +134,7 @@ int32 SMenuCrestButton::OnPaint(const FPaintArgs& Args, const FGeometry& Geometr
             2.f * (Size / FaceScale + Outsets), FSlateLayoutTransform(FaceScale * .5f, -Origin * FaceScale)),
             &Face.Brush, ESlateDrawEffect::None, Tint);
 
-        const FVector2f OrnamentSize = FVector2f(Style.CrestOrnament.GetImageSize()) * FaceScale;
+        const FVector2f OrnamentSize = FVector2f(MenuStyle.CrestOrnament.GetImageSize()) * FaceScale;
         const float HalfCaption = Caption->GetDesiredSize().X * .5f;
         const float Side = HalfCaption + 6.f;
         if (Side + OrnamentSize.X + 2.f <= Size.X * .5f)
@@ -144,7 +144,7 @@ int32 SMenuCrestButton::OnPaint(const FPaintArgs& Args, const FGeometry& Geometr
             {
                 FSlateDrawElement::MakeBox(Draws, Layer, Geometry.ToPaintGeometry(
                     OrnamentSize, FSlateLayoutTransform(FVector2f(Left, Top))),
-                    &Style.CrestOrnament, ESlateDrawEffect::None, Tint);
+                    &MenuStyle.CrestOrnament, ESlateDrawEffect::None, Tint);
             }
             ++Layer;
         }

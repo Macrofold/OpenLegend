@@ -32,12 +32,33 @@ ENGINE_VERSION_TEXT = ".".join(map(str, ENGINE_VERSION))
 PLUGINS = (
     "EnhancedInput/EnhancedInput.uplugin",
     "Runtime/ProceduralMeshComponent/ProceduralMeshComponent.uplugin",
+    "Animation/RigLogic/RigLogic.uplugin",
+    "ChaosCloth/ChaosCloth.uplugin",
+    "ChaosClothAsset/ChaosClothAsset.uplugin",
+    "Mutable/Mutable.uplugin",
+    "Experimental/MutableClothing/MutableClothing.uplugin",
+    "Runtime/HairStrands/HairStrands.uplugin",
+    "Experimental/HairStrandsMutable/HairStrandsMutable.uplugin",
+    "Animation/IKRig/IKRig.uplugin",
+    "Animation/ControlRig/ControlRig.uplugin",
 )
 ART_PLUGINS = (
     "Experimental/PythonScriptPlugin/PythonScriptPlugin.uplugin",
     "Interchange/Runtime/Interchange.uplugin",
     "Interchange/Editor/InterchangeEditor.uplugin",
     "Interchange/Assets/InterchangeAssets.uplugin",
+    "Interchange/Extensions/OpenUSD/InterchangeOpenUSD.uplugin",
+)
+STUDIO_EDITOR_PLUGINS = (
+    "MetaHuman/MetaHumanCharacter/MetaHumanCharacter.uplugin",
+    "MetaHuman/MetaHumanAnimator/MetaHuman.uplugin",
+    "MetaHuman/MetaHumanSDK/MetaHumanSDK.uplugin",
+    "Animation/DNACalib/DNACalib.uplugin",
+    "ChaosClothAssetDataflowNodes/ChaosClothAssetDataflowNodes.uplugin",
+    "ChaosClothAssetUsdDataflowNodes/ChaosClothAssetUsdDataflowNodes.uplugin",
+    "ChaosOutfitAsset/ChaosOutfitAsset.uplugin",
+    "Experimental/MutableDataflow/MutableDataflow.uplugin",
+    "MovieScene/MovieRenderPipeline/MovieRenderPipeline.uplugin",
 )
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
@@ -48,11 +69,12 @@ WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
 MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
 COMBAT_ART = "tools/prepare_combat_art.py"
+STAGE_RUNTIME_CHARACTERS = "tools/stage_runtime_characters.py"
 COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment"))
 SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
                 "tools/prepare_relief.py",
                 "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/grizzly.py", *WORLD_SHADERS,
-                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
+                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART, STAGE_RUNTIME_CHARACTERS)
 
 
 def capture(*command, env):
@@ -138,7 +160,7 @@ def tool_environment():
         "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "SYSTEMDRIVE",
         "SYSTEMROOT", "WINDIR", "COMSPEC", "NUMBER_OF_PROCESSORS",
         "DEVELOPER_DIR", "VISUALSTUDIOVERSION", "VCTOOLSVERSION", "WINDOWSSDKVERSION", "INCLUDE",
-        "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR",
+        "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR", "OPEN_LEGEND_ASSET_WORKSPACE",
         # Unreal replaces the hyphen in UE-ZenDataPath with an underscore on Apple platforms.
         "UE_ZENDATAPATH", "UE-ZENDATAPATH",
         "UNREALBUILDTOOL_BUILDCONFIGURATION__MAXPARALLELACTIONS",
@@ -865,6 +887,105 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     }, notices
 
 
+def prepare_mutable_characters(work, project, editor, env, log, studio_content):
+    """Stage and sanitize UE 5.9 Mutable character & modular wardrobe assets into /Game/."""
+    recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
+    cfg = recipe.get("mutableCharacters")
+    if not cfg:
+        return None
+    art_tools = REPO / "apps" / "unreal" / "Plugins" / "OpenLegendArtTools"
+    if not art_tools.is_dir():
+        raise ValueError(f"Missing OpenLegendArtTools plugin required for offline Mutable staging: {art_tools}")
+    sys.path.insert(0, str(project / "tools"))
+    import stage_runtime_characters
+
+    stage_receipt = stage_runtime_characters.stage_and_sanitize(
+        engine_editor_cmd=editor,
+        studio_content=studio_content,
+        target_content=project / "Content",
+        art_tools_plugin=art_tools,
+        work_dir=work,
+        log_path=log,
+        env=env,
+    )
+
+    config = project / "Config" / "DefaultGame.ini"
+    contents = config.read_text(encoding="utf-8")
+    cook = "[/Script/UnrealEd.ProjectPackagingSettings]\n"
+    for folder in ("/Game/Characters", "/Game/Wardrobe"):
+        entry = f'+DirectoriesToAlwaysCook=(Path="{folder}")\n'
+        if entry not in contents:
+            contents = contents.replace(cook, cook + entry, 1)
+
+    lines = [contents.rstrip()]
+    if "[OpenLegend.Art]" not in contents:
+        lines.extend(["", "[OpenLegend.Art]"])
+
+    scalar_map = (
+        ("MutableCharacterObject", "characterObject"),
+        ("MutableFallbackObject", "fallbackObject"),
+        ("MutableBodyDriverMesh", "bodyDriverMesh"),
+        ("MutableHeadDriverMesh", "headDriverMesh"),
+        ("MutableIdleAnim", "idleAnim"),
+        ("MutableWalkAnim", "walkAnim"),
+        ("MutableRunAnim", "runAnim"),
+        ("MutableHeadIdleAnim", "headIdleAnim"),
+        ("MutableHeadWalkAnim", "headWalkAnim"),
+        ("MutableHeadRunAnim", "headRunAnim"),
+        ("MutableHeadSyncAnimBP", "headSyncAnimBP"),
+        ("MutablePlateRbanAnimBP", "plateRbanAnimBP"),
+        ("MutablePlateRbanPhysics", "plateRbanPhysics"),
+        ("MutableBodyPhysics", "bodyPhysics"),
+        ("MutableClothCollisionPhysics", "clothCollisionPhysics"),
+        ("MutableWetStatusId", "wetStatusId"),
+    )
+    for ini_key, json_key in scalar_map:
+        val = cfg.get(json_key)
+        if val:
+            lines.append(f"{ini_key}={json.dumps(val)}")
+    if "referenceHeightCm" in cfg:
+        lines.append(f"MutableReferenceHeightCm={cfg['referenceHeightCm']}")
+    if "modelYaw" in cfg:
+        lines.append(f"MutableModelYaw={cfg['modelYaw']}")
+
+    groom_map = (
+        ("MutableGroomEyebrows", "eyebrows"),
+        ("MutableGroomEyelashes", "eyelashes"),
+        ("MutableGroomHair", "hair"),
+        ("MutableGroomHairHatFlat", "hairHatFlat"),
+    )
+    grooms = cfg.get("grooms", {})
+    for ini_key, gkey in groom_map:
+        parts = grooms.get(gkey)
+        if parts:
+            lines.append(f"{ini_key}={json.dumps('|'.join(parts))}")
+
+    for slot_opt, asset_path in cfg.get("chaosCloth", {}).items():
+        lines.append(f"+MutableChaosCloth={json.dumps(f'{slot_opt}|{asset_path}')}")
+    for dye_name, rgba in cfg.get("dyes", {}).items():
+        csv = ",".join(f"{float(c):.4f}" for c in rgba)
+        lines.append(f"+MutableDye={json.dumps(f'{dye_name}|{csv}')}")
+    for appearance, prof in cfg.get("profiles", {}).items():
+        wardrobe_csv = ",".join(f"{slot}:{opt}" for slot, opt in prof.get("wardrobe", {}).items())
+        fields = [
+            appearance,
+            f"{float(prof.get('muscleMass', 0.5)):.4f}",
+            f"{float(prof.get('fullness', 0.0)):.4f}",
+            f"{float(prof.get('statureMetres', 1.78)):.4f}",
+            "1" if prof.get("showHair", True) else "0",
+            str(prof.get("dye", "")),
+            f"{float(prof.get('wear', 0.0)):.4f}",
+            wardrobe_csv,
+        ]
+        lines.append(f"+MutableProfile={json.dumps('|'.join(fields))}")
+    for def_id, pair in cfg.get("equipment", {}).items():
+        if len(pair) == 2:
+            lines.append(f"+MutableEquipment={json.dumps(f'{def_id}|{pair[0]}|{pair[1]}')}")
+
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return stage_receipt
+
+
 def enable_mac_backing_scale(project, engine):
     # The modern Xcode build consumes this project template before signing.
     # Preserve the pinned engine's product fields while enabling Retina backing.
@@ -951,7 +1072,13 @@ def build(options):
         "recipeSha256": digest(Path(__file__)),
         "plugins": {
             plugin: digest(engine / "Plugins" / plugin)
-            for plugin in (*PLUGINS, *(() if options.without_art else ART_PLUGINS))
+            for plugin in (
+                *PLUGINS,
+                *(() if options.without_art else (
+                    *ART_PLUGINS,
+                    *(p for p in STUDIO_EDITOR_PLUGINS if options.ue5_character_studio and (engine / "Plugins" / p).is_file()),
+                )),
+            )
         },
     }
     output.mkdir(mode=0o700)
@@ -971,6 +1098,12 @@ def build(options):
                     env, output / "art-import.log", options.combat_fit_plan, options.outdoor_source,
                     options.woodland_source, options.wildlife_source, options.relief_source,
                 )
+                if options.ue5_character_studio is not None:
+                    editor_cmd = platform_directory / ("UnrealEditor-Cmd.exe" if target == "Win64" else editor_path)
+                    receipt["mutableCharacters"] = prepare_mutable_characters(
+                        work, project, editor_cmd, env,
+                        output / "mutable-stage.log", options.ue5_character_studio.expanduser().resolve(strict=True),
+                    )
             receipt["projectFiles"] = files(project)
             package = work / "archive"
             status = run_uat(
@@ -1019,6 +1152,8 @@ def main():
     parser.add_argument("--woodland-source", type=Path, help="Development workspace with the exact prepared tree and ground set.")
     parser.add_argument("--wildlife-source", type=Path, help="Development directory containing the pinned grizzly.glb.")
     parser.add_argument("--combat-fit-plan", type=Path, help="Authored fit plan for selected imported appearances.")
+    parser.add_argument("--ue5-character-studio", type=Path,
+                        help=f"Optional external UE {ENGINE_VERSION_TEXT} studio Content directory to stage & sanitize /Game/Characters and /Game/Wardrobe.")
     parser.add_argument("--development", action="store_true", help="Cook a Development build that can reach explicit local play")
     parser.add_argument("--revision", default="HEAD", help="Commit containing the Unreal project")
     try:

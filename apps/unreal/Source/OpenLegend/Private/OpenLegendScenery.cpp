@@ -30,7 +30,7 @@ void AOpenLegendScene::ClearScenery()
 // Dress a crossing from its public, traversable water cells. The interval of
 // short turf through the taller sedges lines up with the actual way across.
 double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built,
-    TConstArrayView<FColor> Layers, const TBitArray<>& Flowing, const TBitArray<>& NearPool,
+    TConstArrayView<FColor> TerrainLayers, const TBitArray<>& Flowing, const TBitArray<>& NearPool,
     TFunctionRef<FVector2D(double, double)> Sample)
 {
     if (!bLandscapeHorizon || !Dressing.ContainsByPredicate([&](const FSceneryPlacement& D)
@@ -50,7 +50,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
                 const double Z = Cell % MapHeight - .5 + (I / 6 + Rng.FRand()) / 6.;
                 if (X < 0. || Z < 0. || X > MapWidth - 1 || Z > MapHeight - 1) continue;
                 const FVector2D Bed = Sample(X, Z);
-                const double Reach = Layers[Cell].R ? .071 : .136;
+                const double Reach = TerrainLayers[Cell].R ? .071 : .136;
                 if (Bed.X > .012 || Bed.X < -Reach) continue;
                 const double Patch = FMath::PerlinNoise2D(FVector2D(X, Z) * 1.61 + FVector2D(.7, 3.2));
                 if (Built.ContainsByPredicate([&](const FBox2D& B)
@@ -79,7 +79,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
     for (int32 X = 0; X < MapWidth; ++X)
     for (int32 Z = 0; Z < MapHeight; ++Z)
     {
-        const auto Cell = Layers[X * MapHeight + Z];
+        const auto Cell = TerrainLayers[X * MapHeight + Z];
         if (!Cell.B || !Flowing[X * MapHeight + Z]) continue;
         if (Count && FMath::Abs(Z - Cross.Y / Count) > 2.) continue;
         Cross += FVector2D(X, Z);
@@ -113,7 +113,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
     const auto LandAt = [&](int32 X, int32 Z)
     {
         if (X < 0 || X >= MapWidth || Z < 0 || Z >= MapHeight) return FVector2D::ZeroVector;
-        const FColor Cell = Layers[X * MapHeight + Z];
+        const FColor Cell = TerrainLayers[X * MapHeight + Z];
         return FVector2D(Cell.R, Cell.A) / 255.;
     };
     const auto GroundCover = [&](double X, double Z)
@@ -143,8 +143,8 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
     for (int32 X = FMath::CeilToInt(Cross.X + FadeFrom); X < VergeEnd; ++X)
     {
         const int32 Z = FMath::RoundToInt(TrackZ(X - Cross.X));
-        if (Z < 0 || Z >= MapHeight || Layers[X * MapHeight + Z].G) break;
-        if (Layers[X * MapHeight + Z].R && Layers[(X + 1) * MapHeight + Z].R)
+        if (Z < 0 || Z >= MapHeight || TerrainLayers[X * MapHeight + Z].G) break;
+        if (TerrainLayers[X * MapHeight + Z].R && TerrainLayers[(X + 1) * MapHeight + Z].R)
         {
             FadeFrom = X - Cross.X;
             break;
@@ -170,7 +170,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
         {
             const auto& Patch = Dressing[Index];
             if (CanopyKeys.Contains(Patch.Key))
-                Stems.Add({FMath::RoundToInt(Patch.Foot.X), FMath::RoundToInt(Patch.Foot.Z)});
+                Stems.Add({FMath::RoundToInt32(Patch.Foot.X), FMath::RoundToInt32(Patch.Foot.Z)});
             if (Patch.Key != RiverGrass) continue;
             const double Outside = FMath::SmoothStep(12., 18.,
                 FMath::Sqrt(FMath::Square((Patch.Foot.X - Cross.X) * .66) + FMath::Square(Patch.Foot.Z - Cross.Y)));
@@ -206,7 +206,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
                     bClear = !Stems.Contains({X, Z}) && LandAt(X, Z).X < .1;
                 if (bClear)
                 {
-                    Stems.Add({FMath::RoundToInt(U), FMath::RoundToInt(V)});
+                    Stems.Add({FMath::RoundToInt32(U), FMath::RoundToInt32(V)});
                     Dressing.Add({FloorForms[bLog ? FallenTrunk : OldStump], Patch.Foot, Span,
                         Span * (bLog ? .095 : .36), double(Litter % 360), true});
                 }
@@ -257,7 +257,7 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
                 // fit the rotated scan within the remaining radius.
                 if ((I == 3 || I == 8) && Wear < .08 && Bed.X < -.2 &&
                     Copse + .23 * Pocket > .37 - .26 * Shade && Kind < .54 &&
-                    !Stems.Contains({FMath::RoundToInt(X), FMath::RoundToInt(Z)}))
+                    !Stems.Contains({FMath::RoundToInt32(X), FMath::RoundToInt32(Z)}))
                 {
                     const bool bFern = Shade > .37 || I == 8;
                     const double Room = .5 * Patch.Width - Radius;
