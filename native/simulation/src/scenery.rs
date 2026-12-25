@@ -421,22 +421,6 @@ fn current<'w, 's>(
     };
     Some(SceneryObject { original, kind_id, kind, change })
 }
-/// Every object with work left within `reach` of a point. Reads the whole public list.
-pub(crate) fn near<'a>(
-    installed: &'a InstalledWorld,
-    physical: &'a PhysicalState,
-    at: Point,
-    reach: f64,
-) -> impl Iterator<Item = SceneryObject<'a, 'a>> {
-    rules(installed).into_iter().flat_map(move |rules| {
-        installed.geometry.spatial.scenery.iter().flatten()
-            .filter(move |object| {
-                (object.position.x - at.x).hypot(object.position.z - at.z) <= reach
-            })
-            .filter_map(move |object| current(rules, physical, object))
-            .filter(|object| object.kind.work.is_some())
-    })
-}
 
 impl<'w> SceneryObject<'w, '_> {
     /// Height and width as drawn now.
