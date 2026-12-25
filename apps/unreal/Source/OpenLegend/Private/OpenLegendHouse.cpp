@@ -27,7 +27,8 @@ constexpr double BusyDelay = 1.;
 constexpr double DragMeters = 1.;
 constexpr double StartTimeout = 12.;
 // How long a finished part may take to come into view before the work counts as interrupted.
-constexpr double ResultDelay = 3.;
+// It usually takes under a second. A busy server has taken nearly three.
+constexpr double ResultDelay = 6.;
 
 double Snap(double Meters) { return FMath::GridSnap(Meters, Grid); }
 

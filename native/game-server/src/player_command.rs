@@ -1568,7 +1568,7 @@ impl PlayerCommands {
                                     world, &begin_scope.scope, &begin_references, plan.clone(),
                                 )? else {
                                     return Ok(ApplicationStart::Existing(ResultOwner::Refused(
-                                        "stale-contact", "Choose work from a current view of the structure.",
+                                        "stale-contact", "You can't see that from here. Move closer.",
                                     )));
                                 };
                                 return Ok(ApplicationStart::Candidate(world.begin_player_command_with_materials(

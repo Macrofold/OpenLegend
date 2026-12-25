@@ -252,6 +252,8 @@ Automated test suites are [paused](../../.agents/rules/verification.md#select-ch
 6. Save, stop the server, start it and look again.
 7. Walk in and out through the door, and fail to walk through each wall.
 
+The proof of concept passed all seven. [Results and known gaps](../verification/construction.md)
+
 ## Maintained records
 
 - **Implementation:** [CON01–CON09](../maintainers/construction.md)
