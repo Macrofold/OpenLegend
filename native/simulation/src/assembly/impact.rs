@@ -351,6 +351,7 @@ pub(crate) fn failure(
         pieces: vec![piece],
         moving: removed.into_iter().map(str::to_owned).collect(),
         support: site.surface_id.clone(),
+        occupied: false,
     };
     Ok(Some(Failure { lowered, site, solid, _funding: funding }))
 }

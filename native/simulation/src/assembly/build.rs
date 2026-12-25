@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 
 pub(crate) use materials::{Selected, current_problem, select, usable_part, valid_saved};
-pub(crate) use site::Check;
+pub(crate) use site::{Check, intersects};
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

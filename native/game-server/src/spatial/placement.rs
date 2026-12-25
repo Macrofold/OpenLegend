@@ -8,7 +8,8 @@ use openlegend_simulation::geometry::{
 
 impl SpatialProvider {
     pub(super) fn solid_space(&self, query: &openlegend_simulation::geometry::SolidSpace) -> bool {
-        self.scene.named(&query.support).is_some()
+        !query.occupied
+            && self.scene.named(&query.support).is_some()
             && self.clear_solid_pieces(&query.support, &query.moving, &query.pieces)
     }
 

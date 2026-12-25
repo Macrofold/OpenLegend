@@ -421,6 +421,7 @@ impl GateRead<'_> {
                 self.gate.binding_ids[5].clone(),
             ],
             support: self.support.to_owned(),
+            occupied: false,
         }
     }
 

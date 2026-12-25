@@ -698,6 +698,25 @@ impl Strip {
     }
 }
 
+/// The space that standing trees take from anything that is built. Reads the map's whole
+/// list, so ask once for one site.
+pub(crate) fn standing<'a>(
+    installed: &'a InstalledWorld,
+    physical: &'a PhysicalState,
+) -> impl Iterator<Item = Bounds> + use<'a> {
+    let rules = rules(installed);
+    installed.geometry.spatial.scenery.iter().flatten().filter_map(move |original| {
+        let object = current(rules?, physical, original)?;
+        let half = object.kind.work.as_ref()?.falls.as_ref()?.trunk_width / 2.0;
+        let at = original.position;
+        Some(Bounds {
+            // A little below its foot, because the ground may slope under a wide piece.
+            min: Point { x: at.x - half, y: at.y - half, z: at.z - half },
+            max: Point { x: at.x + half, y: at.y + object.size().0, z: at.z + half },
+        })
+    })
+}
+
 /// Whether something stands too close for the next kind to appear.
 pub(crate) fn crowded(
     installed: &InstalledWorld,

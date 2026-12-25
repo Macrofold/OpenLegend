@@ -7,7 +7,7 @@ use crate::geometry::{PlacementStance, PlacementStances, PlacementVolume, SightR
 use crate::host::{ByteBudget, ByteReservation};
 use crate::reception::{horizontal_cone, vision_parameters};
 use crate::simulation::InstalledWorld;
-use crate::state::{Bounds, Entity, SurfacePoint};
+use crate::state::{Bounds, Entity, Point, SurfacePoint};
 use std::mem::size_of;
 
 pub(crate) fn grant_bounds(site: &SurfacePoint, definition: &Definition) -> ConstructionSite {
@@ -126,6 +126,12 @@ pub(crate) fn placement_geometry(
             site_bodies.push(bounds);
         }
     }
+    let near = Bounds {
+        min: Point { x: point.x - footprint, y: point.y, z: point.z - footprint },
+        max: Point { x: point.x + footprint, y: point.y + clearance, z: point.z + footprint },
+    };
+    site_bodies.extend(crate::scenery::standing(&core.state.installed, physical)
+        .filter(|tree| crate::assembly::build::intersects(tree, &near)));
     custody.resize(
         fixed + (site_bodies.capacity() + stance_bodies.capacity()) * size_of::<Bounds>(),
     )?;

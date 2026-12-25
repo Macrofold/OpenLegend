@@ -119,6 +119,10 @@ The strip starts at the foot and runs away from the cutter for the object's heig
 
 Height is ignored: a person on a ledge above the strip counts as in it. That errs on the side of warning.
 
+### Building beside a tree
+
+Checking a site for a camp layout, a fence part or a hearth also tests every standing object that has `falls`, as a box `trunkWidth` wide and as tall as the tree. A tree in the way gives the refusal that the site already uses for an obstacle. Each check reads the map's whole list once.
+
 ## The result
 
 One function, `execution/scenery.rs::settle_scenery`, is called by the last blow and by the landing:
@@ -197,7 +201,7 @@ Melee attacks can't carry this. They need a living target from preparation to re
 
 ## NPCs
 
-An NPC who can see a workable object that falls, and carries a tool for it, is offered the nearest one of each supply they lack, as the same command. The offer names what it gives and how long it takes. It is limited to one object for each supply, so a wood doesn't flood the choice list. This waits for the change that offers ordinary gathering to NPCs, because today's NPCs are never offered the trunk they would make. See [experiments](#experiments).
+An NPC who can see a workable object that falls, and carries a tool for it, is offered the nearest one of each supply they lack, as the same command. The offer names what it gives and how long it takes. It is limited to one object for each supply, so a wood doesn't flood the choice list. This waits for the change that offers ordinary gathering to NPCs (commit `fe0ba3dd7`, not merged yet), because today's NPCs are never offered the trunk they would make. Felling then becomes one more stage beside that change's collecting stage, and passes through the same choice text, plan step and response checks. See [experiments](#experiments).
 
 ## Tools and supplies in the world files
 
