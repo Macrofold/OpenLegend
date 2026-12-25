@@ -43,7 +43,7 @@ pub(crate) fn action_pause_refusal(
     }
     // These families can be stopped, but pausing would have to restart the
     // exact work and its plan bindings. Their ordinary work remains visible.
-    if action.is_gathering() || action.is_tending_fire() || action.is_cooking() {
+    if action.is_gathering() || action.is_harvesting() || action.is_tending_fire() || action.is_cooking() {
         return Ok(Some(ActionPauseRefusal::State));
     }
     // New action families must join their committed-work law before admission;

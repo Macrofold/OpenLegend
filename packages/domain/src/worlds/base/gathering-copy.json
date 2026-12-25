@@ -8,6 +8,7 @@
   "menuTimeName": "Estimated time",
   "menuTimeSeconds": "{time} seconds of game time, plus travel",
   "menuTimeMinutes": "{time} minutes of game time, plus travel",
+  "choice": "{label} from {source}. One batch yields up to {quantity} of the {available} there and takes {time}.",
   "started": "started gather.",
   "gatheredEvent": "gathered",
   "gathered": "gathered {quantity} {material}.",

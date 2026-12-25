@@ -390,11 +390,22 @@ impl NpcCandidateCursor {
             }
             Enumerate::Approach(index) => {
                 if index == self.targets.len() {
-                    self.stage = Enumerate::Fish(0, 0);
+                    self.stage = Enumerate::Collect(0);
                     return Ok(true);
                 }
                 self.stage = Enumerate::Approach(index + 1);
                 self.begin_approach(core, index)?;
+            }
+            Enumerate::Collect(index) => {
+                self.stage = Enumerate::Collect(index + 1);
+                if !actor
+                    .body
+                    .as_ref()
+                    .is_some_and(|body| rules.manual_work_body_plans.contains(&body.plan))
+                    || !self.offer_collecting(core, index, preparation_id)?
+                {
+                    self.stage = Enumerate::Fish(0, 0);
+                }
             }
             Enumerate::Fish(index, tool) => {
                 if index == self.targets.len()

@@ -38,6 +38,8 @@ pub(crate) use descriptions::NpcDescriptionsAnswer;
 pub use product::NpcOfferMeaning;
 mod casting;
 use casting::CastTools;
+mod collecting;
+use collecting::CollectingSites;
 mod cooking;
 use cooking::{CookingChoices, SuccessfulCooks};
 mod learned;
@@ -70,7 +72,10 @@ struct Target {
     interaction_height: f64,
     alive: bool,
     heat_lit: Option<bool>,
-    gatherable: bool,
+    /// Observed supply of a source that can be gathered. Zero means none.
+    gather_units: u64,
+    /// Observed remains of this same body that still yield materials.
+    harvestable: bool,
     pickups: Vec<PickupChoice>,
     visible: bool,
 }
@@ -88,6 +93,7 @@ enum Enumerate {
     Evade(usize),
     Probe(usize),
     Approach(usize),
+    Collect(usize),
     Fish(usize, usize),
     Fire(usize, usize),
     Cook(usize, usize),
@@ -140,6 +146,7 @@ pub(crate) struct NpcCandidateCursor {
     descriptions_done: bool,
     activity_done: Option<NpcActivityRead>,
     cast_tools: Option<CastTools>,
+    collecting: Option<CollectingSites>,
     cooking: Option<CookingChoices>,
     successful_cooks: Option<SuccessfulCooks>,
     learned_coverage_complete: bool,
@@ -291,9 +298,11 @@ impl NpcCandidateCursor {
                 interaction_height: profile.interaction_height,
                 alive: target.actor.as_ref().is_some_and(|actor| actor.alive),
                 heat_lit: body.heat_lit,
-                gatherable: matches!(learned_starts.as_ref(), Some(RuntimeNpcLearnedStarts::Ranked(methods, _)) if !methods.is_empty())
-                    && crate::gathering::observed_source(core.state, &binding.source_id, body)
-                        .is_some_and(|(_, quantity)| quantity > 0),
+                gather_units: crate::gathering::observed_source(core.state, &binding.source_id, body)
+                    .map_or(0, |(_, quantity)| quantity),
+                harvestable: body.remains_phase.is_some()
+                    && target.physical_life() == binding.physical_life
+                    && crate::worlds::base_harvest::fresh(target),
                 pickups,
                 visible: false,
             });
@@ -357,6 +366,7 @@ impl NpcCandidateCursor {
             descriptions_done: false,
             activity_done: None,
             cast_tools: None,
+            collecting: None,
             cooking: None,
             successful_cooks: None,
             learned_coverage_complete: true,
@@ -469,6 +479,16 @@ impl NpcCandidateCursor {
                     envelope,
                     target_id: target()?,
                     item_id: input.item_id.ok_or(ExecutionError::Invariant)?.into(),
+                },
+                "gather" => NativeCommand::Gather {
+                    envelope,
+                    target_id: target()?,
+                    tool: crate::gathering::ToolChoice::new(None, None)
+                        .ok_or(ExecutionError::Invariant)?,
+                },
+                "harvest" => NativeCommand::Harvest {
+                    envelope,
+                    target_id: target()?,
                 },
                 "eat" => NativeCommand::Eat {
                     envelope,
@@ -772,6 +792,7 @@ impl NpcCandidateCursor {
                     }
                     let mut offer = self.pending.take().ok_or(ExecutionError::Invariant)?;
                     if outcome.ok && !already_near {
+                        self.describe_collecting(core, &mut offer)?;
                         self.describe_cast(core, &mut offer)?;
                         self.describe_cooking(core, &mut offer)?;
                         self.describe_fire(core, &mut offer)?;
