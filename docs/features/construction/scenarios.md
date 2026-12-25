@@ -222,10 +222,7 @@ _Ada, who has left the world for three real days while staying with a friend; Co
 3. Corin takes a lantern and some grain from the chest.
 4. Nothing falls. The posts hold every beam, and nothing rests on the parts that went.
 
-|                                          | In the bundled world (**Open**)           | In a world that chose [**One way in**](damage-and-protection.md#protection-settings)           |
-| ---------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| What Corin can break in those three days | Anything Corin has time for               | One part past Damaged in any 24 real hours, so at most three, and none that holds something up |
-| What it costs Ada                        | Seven parts and whatever was in the chest | At most three parts and whatever was in the chest                                              |
+This is the bundled world's **Open** [setting](damage-and-protection.md#protection-settings). Corin can break anything Corin has time for, and it costs Ada seven parts and whatever was in the chest. In a world that chose **Safe while away**, every part would have held.
 
 **True at the end:** Ada was never hurt, moved or robbed of what Ada carried, and returns at the friend's house. Of the cottage's 54 parts, 47 stand. Corin gained no right to build there. Marks and pieces show what was done and with what, and nobody can say by whom. This is the bundled world's honest weak spot, and the project owner accepts it: an empty house far from anyone is defended only by its walls.
 

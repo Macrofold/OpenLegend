@@ -48,12 +48,12 @@ _Example._ Mara gives Tavin Help build and Change the plan. Tavin can draw a por
 
 ### What counts as one building
 
-**All the parts that are joined to one another and have the same caretakers.** Rights, protection limits, the scatter rule and remembered states all go by this.
+**All the parts that are joined to one another and have the same caretakers.** Rights, protection and the scatter rule all go by this.
 
 - A shed that touches nothing else is a building of its own, even beside the house.
 - **Joining two buildings with the same caretakers makes one.** The plan first names anyone whose rights would then cover more than before.
 - **Joining buildings with different caretakers leaves two,** with a shared wall. The [neighbor rules](#neighbors) apply.
-- **Taking down what joins them makes two.** Each keeps the same caretakers, rights and remembered states. Damage never divides a building, so an attacker can't turn one into two.
+- **Taking down what joins them makes two.** Each keeps the same caretakers and rights. Damage never divides a building, so an attacker can't turn one into two.
 - **All the caretakers together can divide a building along a wall,** for example to hand half of it to someone. The wall is then shared.
 
 ### When caretakers disagree

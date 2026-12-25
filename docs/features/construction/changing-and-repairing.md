@@ -117,8 +117,6 @@ Mara gathers a quarter of the reed that a new section takes, as the bundled worl
 - **It is ordinary work**, with ordinary steps, materials and helpers.
 - **If something new stands there, it says what clashes** and builds the rest. It never removes the new thing by itself.
 
-**Earlier states.** A building also remembers its last few whole states, for its caretakers only. In the bundled world it remembers [three](../../worlds/base/construction.md#long-absence). A state is kept each time all the planned work on a building is finished. It records the parts and how they fit together: no people, goods, notes or keys. Choosing one opens it as an ordinary plan that shows what to take down, swap and add. Going back is real work.
-
 ### After a break-in
 
 Mara comes home after two days. The cottage's plank door is gone and splintered boards lie in the doorway. The shutter has fresh axe marks. A cooking pot is missing.
@@ -182,7 +180,7 @@ Mara wants a bedroom above the 5 x 4 m cottage.
 | The plan was changed after the damage                                               | Rebuild as it was shows the old outline and the new plan where they clash. The person picks one. Both are never built.                                                                           |
 | Someone falsely tells Mara that the roof is broken                                  | Mara's plan marks it "You were told this is broken." When Mara sees the roof, the mark goes.                                                                                                     |
 | Every part of a building was destroyed                                              | Its caretakers still find the outlines at the site once they know. Like [any plan](planning.md#what-a-building-plan-is), they hold no land.                                                      |
-| A caretaker wants a renovation undone                                               | They choose an earlier state and do the work it shows. If it is older than the states remembered, they draw it again.                                                                            |
+| A caretaker wants a renovation undone                                               | They draw the old layout again, or start from a [saved design](planning.md#saved-designs) if they kept one, and do the work it shows.                                                            |
 | A caretaker takes down what another caretaker built                                 | Allowed. Both have the right. The building remembers who did it, and people who were there may too.                                                                                              |
 | The wall is [shared with a neighbor's building](homes-and-settlements.md#neighbors) | A caretaker from each side must agree before it is taken down or swapped. Either side may repair it or put it back as it was.                                                                    |
 | A part holds up something of the neighbor's                                         | It needs the neighbor's agreement, or a prop first.                                                                                                                                              |

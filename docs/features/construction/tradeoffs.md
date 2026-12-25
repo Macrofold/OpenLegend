@@ -32,7 +32,7 @@ A 5 m wall becomes three bays of 1.67 m. A 4 m wall becomes three of 1.33 m. The
 | **Equal bays in each wall** (chosen)      | Looks deliberate at every length. Nothing to think about. | Reusing a panel elsewhere may mean cutting it down, with an offcut, or making another. |
 | Standard bays with one odd bay at the end | Nearly everything swaps, stacks and counts easily.        | Every wall shows its leftover.                                                         |
 
-The second is available as an aid called [Keep bays at 1.5 m](parts-and-materials.md#sizes-and-bays) for people who build from salvage. If play shows that people reuse parts often, swap the default.
+If play shows that people often reuse parts, change to the second.
 
 ## How much work building should be
 
@@ -101,13 +101,13 @@ The research didn't look at characters who fight without their player, so there 
 
 **What stays exposed.** A house with nobody in it and nobody near. The project owner accepts that. No game in the study shows ordinary NPC neighbors protecting homes, so even the village case is a hope to test.
 
-| Protection considered                     | Why it isn't the bundled world's rule                                                                                                                                                                                                              |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Limit the damage a home can take in a day | An axe that stops working for no visible reason breaks the owner's own "real causes" choice. It is offered as the world setting [One way in](damage-and-protection.md#protection-settings), and it is the first thing to try if lone homes suffer. |
-| Safe while the owner is away              | Wherever leaving makes a home safe, people leave in the middle of an attack. Offered as a setting that can't start during a break-in.                                                                                                              |
-| Set hours for raiding                     | One clock is unfair to people who work evenings or live far away.                                                                                                                                                                                  |
-| No damage at all                          | Safest, and right for some worlds. It removes the reason for shutters, neighbors and stone.                                                                                                                                                        |
-| Naming the culprit                        | Settles every mystery and invites revenge on people who were named by trickery. Witnesses and marks are better, and sometimes wrong.                                                                                                               |
+| Protection considered                     | Why it isn't the bundled world's rule                                                                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Limit the damage a home can take in a day | An axe that stops working for no visible reason breaks the owner's own "real causes" choice. It also needs counting rules that people learn to play around. |
+| Safe while the owner is away              | Wherever leaving makes a home safe, people leave in the middle of an attack. Offered as a setting that can't start during a break-in.                       |
+| Set hours for raiding                     | One clock is unfair to people who work evenings or live far away.                                                                                           |
+| No damage at all                          | Safest, and right for some worlds. It removes the reason for shutters, neighbors and stone.                                                                 |
+| Naming the culprit                        | Settles every mystery and invites revenge on people who were named by trickery. Witnesses and marks are better, and sometimes wrong.                        |
 
 **An earlier idea was dropped.** Parts that hold something up were going to take three times as long to break. That has no cause either: an axe doesn't know what a post is holding. Thick timbers and stone piers simply take longer, always.
 
@@ -140,17 +140,17 @@ If stone fell on people harmlessly, heavy building would feel false. If it could
 
 ## What would change these choices
 
-| What we see in play                                                         | What to reconsider                                                                                                                           |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| People draw a house, then stop before building it                           | Loads and step times, in that order                                                                                                          |
-| People turn off or fight the automatic joints                               | Which help is on at the start                                                                                                                |
-| Most drawn houses are plain rectangles because roofs refuse anything else   | Bring joined roofs forward ([CON-N05](README.md#needs-design))                                                                               |
-| People who live alone lose homes overnight, or build only in hiding         | Whether [characters who defend their home](damage-and-protection.md#your-character-defends-your-home) are strong enough. Then try One way in |
-| Players are woken night after night for sport, or turn the defense off      | How often one house can call its player's character up, and what the intruder risks                                                          |
-| Everyone leaves the world from an inn to keep out of fights                 | What an absent player's character risks ([CON-Q07](README.md#answered-questions))                                                            |
-| Nobody forces a door in weeks of shared play                                | Whether open damage earns its cost                                                                                                           |
-| People can't say why a part was refused, or why something fell              | The wording first, then the support rule                                                                                                     |
-| Helpers stand idle beside a site with work to do                            | How work is divided and what blocks it, before adding more NPCs                                                                              |
-| Friends finish a house and the person who planned it feels they did nothing | Keep the first and last pieces for the planner                                                                                               |
-| Popular places fill with houses nobody uses                                 | Whether people know they can [ask for one](homes-and-settlements.md#a-home-whose-owner-never-returns)                                        |
-| People log in only to keep a home, or come back to find it packed           | Lengthen the 30 days, or let one "Keep it" last longer                                                                                       |
+| What we see in play                                                         | What to reconsider                                                                                                                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| People draw a house, then stop before building it                           | Loads and step times, in that order                                                                                                                                                               |
+| People turn off or fight the automatic joints                               | Which help is on at the start                                                                                                                                                                     |
+| Most drawn houses are plain rectangles because roofs refuse anything else   | Bring joined roofs forward ([CON-N05](README.md#needs-design))                                                                                                                                    |
+| People who live alone lose homes overnight, or build only in hiding         | Whether [characters who defend their home](damage-and-protection.md#your-character-defends-your-home) are strong enough. Then try [Safe while away](damage-and-protection.md#protection-settings) |
+| Players are woken night after night for sport, or turn the defense off      | How often one house can call its player's character up, and what the intruder risks                                                                                                               |
+| Everyone leaves the world from an inn to keep out of fights                 | What an absent player's character risks ([CON-Q07](README.md#answered-questions))                                                                                                                 |
+| Nobody forces a door in weeks of shared play                                | Whether open damage earns its cost                                                                                                                                                                |
+| People can't say why a part was refused, or why something fell              | The wording first, then the support rule                                                                                                                                                          |
+| Helpers stand idle beside a site with work to do                            | How work is divided and what blocks it, before adding more NPCs                                                                                                                                   |
+| Friends finish a house and the person who planned it feels they did nothing | Keep the first and last pieces for the planner                                                                                                                                                    |
+| Popular places fill with houses nobody uses                                 | Whether people know they can [ask for one](homes-and-settlements.md#a-home-whose-owner-never-returns)                                                                                             |
+| People log in only to keep a home, or come back to find it packed           | Lengthen the 30 days, or let one "Keep it" last longer                                                                                                                                            |

@@ -68,8 +68,6 @@ The extra bay in step 4 is only ever needed for walls longer than 2.0 m and shor
 
 **Posts that stay put.** The rule is applied separately to each stretch between two fixed posts. Corner posts, posts where another wall joins, posts someone moved by hand and posts already built are [fixed](planning.md#walls-and-rooms). In a new 5 m wall Mara moves the first inner post from 1.67 m to 1.4 m, to line up with a table. That leaves one bay of 1.4 m on one side. On the other side 3.6 m becomes two bays of 1.8 m. A post can't be moved so close to the next fixed one that the bay between them is too short.
 
-**Keep bays at 1.5 m.** Equal bays look right, but a panel from a 5 m wall is 1.67 m wide and won't fit the 1.33 m bays of a 4 m wall without being cut. A builder who cares more about moving parts between walls can switch on **Keep bays at 1.5 m**. The wall then has as many 1.5 m bays as fit, and one odd bay takes the rest. A 4 m wall becomes 1.5, 1.5 and 1.0 m. If the rest would be too short to be a bay, it is added to the last 1.5 m and that stretch is divided by the ordinary rule. A 5 m wall becomes 1.5, 1.5 and 2.0 m.
-
 ### Solid walls, heights and openings
 
 - **Solid walls** have no posts. They are made of sections, and the number along the wall follows the same rule. In the bundled world a section is at most 1.2 m high, so walls are built in equal rows. A stone wall 5 m long and 2.4 m high is three sections long and two rows high: six sections.

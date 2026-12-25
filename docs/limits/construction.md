@@ -62,7 +62,7 @@
 
 ## CON-L15 — Protection settings
 
-**Open is the project owner's choice; the other values are proposed, bundled · Restrictiveness: Liberal, by choice.** The bundled world is **Open**. Any part can be broken at any time. **Safe while away** would start 10 minutes after the last person who [counts](../features/construction/damage-and-protection.md#protection-settings) goes away, and never during a break-in. **One way in** would allow one opening for each building in any 24 real hours. **Why:** the project owner chose real causes, and on December 25, 2026 kept lone homes open as well, defended by [the characters who live there](#con-l22--a-character-who-defends-a-home-without-their-player) ([CON-Q01](../features/construction/README.md#answered-questions)). **Revisit** if people who live alone lose their homes often.
+**Open is the project owner's choice; the other values are proposed, bundled · Restrictiveness: Liberal, by choice.** The bundled world is **Open**. Any part can be broken at any time. **Safe while away** would start 10 minutes after the last person who [counts](../features/construction/damage-and-protection.md#protection-settings) goes away, and never during a break-in. **Why:** the project owner chose real causes, and on December 25, 2026 kept lone homes open as well, defended by [the characters who live there](#con-l22--a-character-who-defends-a-home-without-their-player) ([CON-Q01](../features/construction/README.md#answered-questions)). **Revisit** if people who live alone lose their homes often.
 
 ## CON-L16 — Harm from falling parts
 
@@ -70,11 +70,11 @@
 
 ## CON-L17 — Changing one's mind
 
-**Proposed, bundled values · Restrictiveness: Liberal.** At least the last 100 plan changes can be undone. A part someone fitted can be taken back by them within 10 minutes. A building remembers its last three whole states. **Why:** experimenting should be safe, and history shouldn't grow forever. **At the edge:** the oldest entry goes. Finished work is never undone by a button.
+**Proposed, bundled values · Restrictiveness: Liberal.** At least the last 100 plan changes can be undone. A part someone fitted can be taken back by them within 10 minutes. **Why:** experimenting should be safe, and history shouldn't grow forever. **At the edge:** the oldest entry goes. Finished work is never undone by a button.
 
 ## CON-L18 — Planning at a distance
 
-**Proposed, bundled · Restrictiveness: Safe.** The planning view reaches 30 m from the building site and shows only what the character already knows. A plan with nothing built, which nobody has opened for 90 real days, moves to the saved designs of everyone who looks after it. A building's plan never moves. **Why:** the view must not become a way to spy, and forgotten outlines shouldn't fill the world.
+**Proposed, bundled · Restrictiveness: Safe.** The planning view reaches 30 m from the building site and shows only what the character already knows. **Why:** the view must not become a way to spy.
 
 ## CON-L19 — Unkept leftovers
 
