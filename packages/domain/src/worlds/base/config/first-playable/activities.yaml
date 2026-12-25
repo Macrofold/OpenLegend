@@ -50,6 +50,7 @@ catalogue:
   categories:
     - { id: food-fire, label: Food and fire, icon: category.survival }
     - { id: tools, label: Tools and carrying, icon: category.tools }
+    - { id: weapons, label: Weapons and shields, icon: category.melee-weapons }
     - { id: camp, label: Camp components, icon: category.materials }
   rules:
     - { categoryId: camp, kind: transform, id: 'base:trim-canopy-post' }
@@ -64,6 +65,23 @@ catalogue:
     - { categoryId: camp, kind: transform, id: 'base:weave-sliding-gate' }
     - { categoryId: camp, kind: transform, id: 'base:weave-gate-access-panel' }
     - { categoryId: tools, kind: transform, id: 'base:knap-cutting-stone' }
-    - { categoryId: tools, kind: transform, id: 'base:trim-club' }
+    - { categoryId: weapons, kind: transform, id: 'base:trim-club' }
+    - { categoryId: weapons, kind: transform, id: 'base:shave-wooden-spear' }
+    - { categoryId: weapons, kind: transform, id: 'base:bind-flint-spear' }
+    - { categoryId: weapons, kind: transform, id: 'base:carve-bone-dagger' }
+    - { categoryId: weapons, kind: transform, id: 'base:bind-stone-hatchet' }
+    - { categoryId: weapons, kind: transform, id: 'base:trim-quarterstaff' }
+    - { categoryId: weapons, kind: transform, id: 'base:set-flint-club' }
+    - { categoryId: weapons, kind: transform, id: 'base:tie-stone-flail' }
+    - { categoryId: weapons, kind: transform, id: 'base:make-staff-sling' }
+    - { categoryId: weapons, kind: transform, id: 'base:beat-iron-short-sword' }
+    - { categoryId: weapons, kind: transform, id: 'base:beat-iron-axe' }
+    - { categoryId: weapons, kind: transform, id: 'base:beat-iron-glaive' }
+    - { categoryId: weapons, kind: transform, id: 'base:build-crossbow' }
+    - { categoryId: weapons, kind: transform, id: 'base:make-crossbow-bolts' }
+    - { categoryId: weapons, kind: family, id: 'base:swing' }
+    - { categoryId: weapons, kind: family, id: 'base:flex' }
+    - { categoryId: weapons, kind: family, id: 'base:arrow' }
+    - { categoryId: weapons, kind: family, id: 'base:shield' }
     - { categoryId: food-fire, kind: family, id: 'base:fishing-line' }
     - { categoryId: camp, kind: family, id: 'base:cordage' }

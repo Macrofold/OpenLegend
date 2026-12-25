@@ -16,6 +16,8 @@ The selected [acoustic-stealth inventory](acoustic-stealth.md) owns physical-sou
 
 The proposed [adult body and garment fit envelope](3d-pixel-art.md#adult-family-and-garment-fit) records the first bundled adult controls and sheet-match tolerances for [people built from parts](../projects/people-from-parts-feature-spec.md). The intended ranges need a dressed motion proof.
 
+The [weapon inventory](weapons.md) records why iron is finite, who starts with weapon methods and what the inventory shows.
+
 ## One owner per purpose
 
 The historical [renderer comparison inventory](renderer-comparison.md) owns one-active-backend switching, initial API coverage, bounded permitted replay and comparison defaults. Existing observability, asset, spatial and art constraints retain their owners; no renderer speed or capacity result follows from the design.

@@ -307,6 +307,7 @@ impl<'a> DirectInventory<'a> {
             property_notice: crate::property::disclosed_claim(slot.entity, &self.actor.id, true)
                 .map(|_| crate::property::known_claim()),
             properties: &slot.definition.properties,
+            facts: &slot.definition.facts,
             material_condition: crate::material_exposure::material_condition(
                 self.state, slot.entity, slot.definition.exposure.as_ref(), self.budget,
             ).map_err(failure)?,

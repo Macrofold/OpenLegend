@@ -16,7 +16,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::{mem::size_of, sync::LazyLock};
 
+mod facts;
 mod melee;
+pub use facts::ItemFact;
 pub(crate) use melee::{MeleeProfile, equipped_melee};
 
 #[derive(Deserialize)]
@@ -92,6 +94,8 @@ pub(super) struct ItemDefinitionFields {
     recipe_id: Option<String>,
     recipe_record: Option<ItemRecipeRecord>,
     contents_exposure: Option<ContentsExposure>,
+    #[serde(default)]
+    characteristics: Vec<facts::FactSource>,
 }
 
 #[derive(Deserialize)]
@@ -183,6 +187,7 @@ pub(crate) struct ItemDefinitionRead {
     pub description: Option<crate::text::JsText>,
     pub unit_value: Option<crate::handover::TradeUnitValue>,
     pub properties: Vec<crate::text::JsText>,
+    pub(crate) facts: Vec<ItemFact>,
     pub category: &'static str,
     pub(crate) nutrition: Option<f64>,
     pub(crate) ranged_weapon: Option<crate::projectile::RangedWeapon>,
@@ -210,7 +215,7 @@ impl ItemDefinitionRead {
     pub(super) fn from_verified(
         key: &str,
         canonical: &str,
-        value: ItemDefinitionFields,
+        mut value: ItemDefinitionFields,
         assembly: Option<&super::retained::RetainedMap>,
         exposure: Option<&IndexMap<String, &serde_json::value::RawValue>>,
         laws: &mut crate::material_exposure::ExposureLaws<'_>,
@@ -309,6 +314,7 @@ impl ItemDefinitionRead {
                 return Err(InstallError::DefinitionBody);
             }
         }
+        let facts = facts::resolve(&mut value)?;
         let category = if value.equipment.is_some() || value.fishing_tool.is_some() {
             "equipment"
         } else if value.ammunition.is_some() {
@@ -330,6 +336,7 @@ impl ItemDefinitionRead {
             description: value.description,
             unit_value: value.unit_value,
             properties: value.properties,
+            facts,
             category,
             nutrition: value.nutrition,
             plain_material: value.portable && value.container.is_none()
@@ -423,6 +430,7 @@ heap_record!(ItemDefinitionRead {
     description,
     unit_value,
     properties,
+    facts,
     ranged_weapon,
     execution,
     contact_defense,
@@ -542,6 +550,7 @@ pub struct InventoryDetail<'a> {
     pub description: Option<&'a crate::text::JsText>,
     pub property_notice: Option<&'static str>,
     pub properties: &'a [crate::text::JsText],
+    pub facts: &'a [ItemFact],
     pub material_condition: Option<MaterialCondition<'a>>,
     pub equipment_ports: Option<&'a [String]>,
     pub equipment_fits: bool,

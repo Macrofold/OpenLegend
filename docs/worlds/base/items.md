@@ -52,6 +52,10 @@ One attached placement is the saved truth for each held item. Its admitted defin
 
 Drop or accepted handover removes the exact attachment through the existing custody owner; an offer alone moves nothing. Removing one item does not release unrelated equipment. Equipment queries use a rebuilt subset of the object placement index, with no actor field mirroring equipment and no saved acceleration map. Current-format validation rejects missing ports, overlapping occupied ports, stale pins or invalid individualized attachments. Body and port identities remain separate even when their names contain colons. Inventory equipment descriptions require every occupied port and show current Equip refusals, including busy work and an incompatible body. Clothing and other bodies require their own authored ports and permissions; no armor or socket system is supplied here.
 
+## Facts about an item
+
+An item definition can name facts worth showing, such as damage or reach, in `characteristics`: a path into the definition, a label, a unit and an optional scale. The server resolves them once when it installs the definition and shows them for items a person carries. [`items.ts`](../../../packages/domain/src/worlds/base/items.ts) supplies the shared facts for [melee and ranged weapons](weapons.md), so a new weapon needs none of its own.
+
 ## God creation
 
 **God mode · Add item** in player inventory opens a searchable installed-item catalogue and quantity field. The existing character inventory editor remains available for other actors. **Add something ▸ Items** on the ground uses the same catalogue and creates a pile at the chosen support position. God mode may instantiate any installed item definition, including a nonportable one; it does not grant ordinary pickup permission, invent a new definition or call a model.

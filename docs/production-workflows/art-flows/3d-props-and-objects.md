@@ -23,6 +23,8 @@ Image-to-3D generators (`Meshy`, `Tripo`) excel at sculpted guards, pommels, rel
 
 - **Mathematically straight structural axes:** Construct or re-true long blades, spear/halberd hafts, axe handles, bow limbs/risers, gun barrels, and lantern frames along exact straight symmetry axes and true cross-sections in Blender.
 - **Sculpted donor detail where it adds value:** Transfer or hybrid-assemble generated/sculpted guards, pommels, leather grip wraps, carved bolsters, knots, and surface relief (`Part 1` of [Meshy-to-UE5 transfer](meshy-to-ue5-transfer.md#part-1--base-static-and-general-3d-donor-transfer-all-generated-3d-assets)), welding or clean-seating each piece onto the true structural axis with zero air gaps.
+- **When the generated part is smoother than its picture:** build it from the approved outlines and project the approved images onto it. Both paid [Lookout spear heads](../../../art-direction/studies/2026-12-24-lookout-spear/README.md#3d-models) had the right outline but no hammer marks or flake scars. Level the photographed light first, and repeat no one-off knot, stain or gap.
+- **Look for open ends.** Where a round wrap or socket meets a flatter part, a slit can stay hidden from the front, side and back. Look down the axis for black gaps: the game does not draw inner walls, so players would see through them.
 
 ### Part-by-part cold visual review checklist (weapons & held tools)
 

@@ -10,8 +10,9 @@ import { starterGroundAt } from './landscape.js';
 import { KEST_IDENTITY, ORIN_IDENTITY } from './characters.js';
 import { assignGivenName } from './knowledge.js';
 import type { PlaceDefinition } from '../../places.js';
-import type { Entity, RecipeCandidate, WorldState } from '../../types.js';
+import type { Entity, RecipeCandidate, RecipeDefinition, WorldState } from '../../types.js';
 import type { createActor } from './world.js';
+import { installMethodRecord } from './method-records.js';
 import { BASE_ARROW_ART, BASE_BOW_ART, bindBaseItemArt } from './presentation.js';
 
 /** One authored placement/loadout source; installation is only part of createWorld. */
@@ -75,6 +76,34 @@ export function watchpostReservations(offset: { x: number; z: number }) {
       maxZ: Math.max(...layout.walls.map((w) => w.maxZ)) + 2,
     },
   ];
+}
+const SMITH_SATCHEL = {
+  id: 'smith-satchel',
+  name: 'Smith’s satchel',
+  description:
+    'A heavy satchel that clinks when it moves. Inspect its contents to see what is still inside.',
+};
+/** Enough for one of each iron weapon. docs/limits/weapons.md#wpn-l01--finite-salvaged-iron */
+const SMITH_IRON = 12;
+/** Put the iron and every written method behind the Watchpost's defenders. One
+ * container keeps their visible choices to a single item. Call once, after both
+ * the Watchpost and the methods are installed. */
+export function stockSmithSatchel(world: WorldState, methods: readonly RecipeDefinition[]): void {
+  const satchel = addItem(world, WATCHPOST.cacheId, SMITH_SATCHEL.id, 1);
+  addItem(world, satchel, 'salvaged_iron', SMITH_IRON);
+  for (const method of methods) {
+    const record = installMethodRecord(
+      world,
+      {
+        id: `${method.outputs[0]!.definition.id}-record`,
+        name: `Smith’s notes: ${method.name}`,
+        description:
+          'A smith’s written method. Inspect it to see the materials, tool and work it needs, then choose Learn this method to keep it.',
+      },
+      method,
+    );
+    addItem(world, satchel, record, 1);
+  }
 }
 export const FIELD_BOW_METHOD: RecipeCandidate = arms.bowCandidate;
 export const FIELD_ARROW_METHOD: RecipeCandidate = arms.arrowCandidate;
@@ -226,6 +255,11 @@ export function installWatchpost(
     [arrow.outputs[0]!.definition.id, 4],
   ] as const)
     addItem(world, cache.id, definitionId, quantity);
+  world.itemDefinitions[SMITH_SATCHEL.id] = {
+    ...structuredClone(world.itemDefinitions['woven_bag']!),
+    ...SMITH_SATCHEL,
+    mechanismFields: { story_importance: { story_importance: 8 } },
+  };
   world.itemDefinitions['watchpost-directions'] = {
     id: 'watchpost-directions',
     version: 1,
@@ -233,7 +267,7 @@ export function installWatchpost(
     packingLoad: 1,
     properties: [],
     name: 'Watchpost directions',
-    description: `A workshop keeper’s note: “Broken Watchpost stands east of the clearing, around (${point.x}, ${point.z}). Two people kept a store there when I wrote this. The front gap is direct. For a longer covered approach, stay outside the long western wall, round the rear, and enter the eastern side gap. Leave by any opening if you wish.” This is an attributed old report, not knowledge of who or what remains now.`,
+    description: `A workshop keeper’s note: “Broken Watchpost stands east of the clearing, around (${point.x}, ${point.z}). Two people kept a store there when I wrote this, with old iron and a smith’s notes on making weapons from it. The front gap is direct. For a longer covered approach, stay outside the long western wall, round the rear, and enter the eastern side gap. Leave by any opening if you wish.” This is an attributed old report, not knowledge of who or what remains now.`,
     placeReport: {
       kind: 'place',
       id: place.id,

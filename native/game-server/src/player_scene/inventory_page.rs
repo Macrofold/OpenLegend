@@ -9,13 +9,13 @@ use axum::body::Bytes;
 use openlegend_simulation::{
     encoding::{js_trim, json_record, sha256_hex},
     host::{ByteBudget, ByteReservation},
-    install::{MaterialCondition, OwnedItem, equipment_ports_conflict},
+    install::{ItemFact, MaterialCondition, OwnedItem, equipment_ports_conflict},
     runtime::{
         DirectInventory, InspectedRecipeRecord, InventoryContainer, InventoryCrumb, RuntimeError,
     },
     text::JsText,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer, ser::SerializeSeq};
 use std::{mem::size_of, sync::LazyLock};
 
 mod world_storage;
@@ -155,8 +155,8 @@ struct Item<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     material_condition: Option<MaterialCondition<'a>>,
     actions: Vec<Action<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    characteristics: Option<[HeldPlacement; 1]>,
+    #[serde(skip_serializing_if = "Characteristics::is_empty")]
+    characteristics: Characteristics<'a>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     equipment_conflicts: Vec<EquipmentConflict<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -187,6 +187,34 @@ struct HeldPlacement {
     id: &'static str,
     label: &'static str,
     value: String,
+}
+
+/// Where an item is held, then the facts its definition authored. Borrowing
+/// both keeps the outgoing list free of a second allocation.
+#[derive(Default)]
+struct Characteristics<'a> {
+    held: Option<HeldPlacement>,
+    facts: &'a [ItemFact],
+}
+
+impl Characteristics<'_> {
+    fn is_empty(&self) -> bool {
+        self.held.is_none() && self.facts.is_empty()
+    }
+}
+
+impl Serialize for Characteristics<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut rows = serializer
+            .serialize_seq(Some(usize::from(self.held.is_some()) + self.facts.len()))?;
+        if let Some(held) = &self.held {
+            rows.serialize_element(held)?;
+        }
+        for fact in self.facts {
+            rows.serialize_element(fact)?;
+        }
+        rows.end()
+    }
 }
 
 fn held_placement(
@@ -630,7 +658,7 @@ impl PlayerScenePolicy {
                 });
             }
             let mut equipment_conflicts = Vec::new();
-            let characteristics = if let Some(ports) = entry.equipment_ports {
+            let held = if let Some(ports) = entry.equipment_ports {
                 if !item.equipped {
                     for other in equipped
                         .iter()
@@ -656,7 +684,7 @@ impl PlayerScenePolicy {
                         });
                     }
                 }
-                Some([held_placement(&inventory, ports, &mut custody)?])
+                Some(held_placement(&inventory, ports, &mut custody)?)
             } else {
                 None
             };
@@ -711,7 +739,7 @@ impl PlayerScenePolicy {
                 property_notice: entry.property_notice,
                 tags: entry.properties,
                 actions,
-                characteristics,
+                characteristics: Characteristics { held, facts: entry.facts },
                 equipment_conflicts,
                 recipe_record,
                 group: display_group,

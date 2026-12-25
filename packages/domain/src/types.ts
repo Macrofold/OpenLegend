@@ -28,7 +28,8 @@ export const MATERIAL_PROPERTIES = [
 export type MaterialProperty = (typeof MATERIAL_PROPERTIES)[number];
 export interface RangedWeapon {
   mechanism: 'swing' | 'flex';
-  ammunitionKind: 'stone' | 'arrow';
+  /** Matches `Ammunition.kind`; the world names its own kinds. */
+  ammunitionKind: string;
   damage: number;
   range: number;
   accuracy: number;
@@ -36,7 +37,7 @@ export interface RangedWeapon {
   recoverySeconds: number;
 }
 export interface Ammunition {
-  kind: 'stone' | 'arrow';
+  kind: string;
   damageBonus: number;
   /** Game-relative penetration budget for each point of harm. */
   penetrationPerHarm?: number;

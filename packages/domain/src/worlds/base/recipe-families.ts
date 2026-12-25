@@ -10,7 +10,7 @@ import type {
 } from '../../invention-families.js';
 import type { MaterialProperty, RecipeCandidate, WorldState } from '../../types.js';
 import { getOwn } from '../../records.js';
-import { CONSTRUCTED_ITEM_STORY_FIELDS } from './items.js';
+import { CONSTRUCTED_ITEM_STORY_FIELDS, RANGED_CHARACTERISTICS } from './items.js';
 
 import { BASE_CAMP_CONTAINER_FAMILY } from './camp-container-family.js';
 import { BASE_CORDAGE_FAMILY } from './cordage-family.js';
@@ -231,6 +231,7 @@ function rangedWeaponFamily(mechanism: 'swing' | 'flex'): RecipeFamilyDescriptor
             swing ? BASE_ATTACK_EXECUTION.sling : BASE_ATTACK_EXECUTION.bow,
           ),
           equipment: structuredClone(BASE_RANGED_WEAPON_EQUIPMENT),
+          characteristics: structuredClone(RANGED_CHARACTERISTICS),
         },
         facts: [
           workFact(candidate),

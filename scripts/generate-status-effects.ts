@@ -188,8 +188,12 @@ const peopleDestination = new URL(
 );
 const people = compileBasePeopleConfiguration(
   peopleSource,
-  manufactureDefinitions.methods.map((method) =>
-    'definition' in method ? method.definition.id : method.id,
+  // Each method a resident knows is offered at every decision it makes.
+  // docs/limits/weapons.md#wpn-l02--who-starts-with-weapon-methods
+  manufactureDefinitions.methods.flatMap((method) =>
+    method.learning === 'authored-elementary'
+      ? ['definition' in method ? method.definition.id : method.id]
+      : [],
   ),
 );
 const manufacture = {

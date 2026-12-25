@@ -23,7 +23,7 @@ The base world’s **Sling handling** character skill has two authored states:
 | 0     | Still becoming practiced with slings | Ordinary base sling handling                       |
 | 1     | Practiced with slings                | Add one quarter of the gap from base handling to 1 |
 
-This applies to the supported sling-like mechanism across eligible admitted definitions, including an invented sling. A cosmetic rename or equivalent recipe does not create another skill track. It does not apply to bows, throwing by hand, melee weapons or arbitrary items named sling.
+This applies to the supported sling-like mechanism across eligible admitted definitions, including an invented sling. A cosmetic rename or equivalent recipe does not create another skill track. It does not apply to bows, throwing by hand, melee weapons or arbitrary items named sling. The [staff sling](weapons.md#limits-of-this-set) is one of those items: it has no recipe family, so it gives and uses no sling practice.
 
 For authored accuracy **a**, practiced handling is **a + 0.25 × (1 − a)**, separate from the unchanged weapon-authoring range of 0.6–0.9. Capture this value once at release. It reduces the chance of a successful [qualified bodily evasion](skilled-action-execution.md#physical-arrow-and-local-evasion); it does not rotate the shot or promise a hit. Release draws no randomness. Only an uncertain, physically feasible local response consumes the saved contest draw, once at its actual crossing. Inert or unable bodies receive geometric contact without an invented dodge roll.
 

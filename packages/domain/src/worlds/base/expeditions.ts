@@ -2,10 +2,10 @@ import { entitySet } from '../../entity-collection.js';
 import { baseSpatial } from './spatial-definitions.js';
 import { addItem } from '../../data.js';
 import { installRecipe } from '../../declarations.js';
-import { recipeMechanicalPin } from '../../invention-families.js';
 import { worldPlacement } from '../../spatial-state.js';
 import { starterGroundAt } from './landscape.js';
 import type { Entity, RecipeCandidate, WorldState } from '../../types.js';
+import { installMethodRecord } from './method-records.js';
 import { BASE_SLING_ART, bindBaseItemArt } from './presentation.js';
 import fieldSlingMethod from './field-sling-method.json' with { type: 'json' };
 
@@ -36,18 +36,16 @@ export function installExpeditions(world: WorldState): void {
       'A weathered note: “For the riverside workshop, return down the lookout ramp. Walk back toward camp, then follow the river away from the lookout into the outer meadow, staying on the same bank as camp. A low workbench stands beside the water before the far river reeds. Keep near the bank for a longer route around the hoof-churned woodland; no animal needs to be defeated. The workshop has a written production method, if its record remains.”',
     mechanismFields: { story_importance: { story_importance: 8 } },
   };
-  world.itemDefinitions['field-sling-record'] = {
-    id: 'field-sling-record',
-    version: 1,
-    portable: true,
-    packingLoad: 1,
-    name: 'Field sling recipe record',
-    properties: [],
-    description:
-      'A folded workshop record for a known authored field-sling method. Inspect it to read the exact output, ingredients and work, then explicitly choose Learn this method. Reading it makes no item and is separate from inventing a new method with live AI.',
-    recipeRecord: { method: recipeMechanicalPin(recipe), disclosure: 'method' },
-    mechanismFields: { story_importance: { story_importance: 8 } },
-  };
+  installMethodRecord(
+    world,
+    {
+      id: 'field-sling-record',
+      name: 'Field sling recipe record',
+      description:
+        'A folded workshop record for a known authored field-sling method. Inspect it to read the exact output, ingredients and work, then explicitly choose Learn this method. Reading it makes no item and is separate from inventing a new method with live AI.',
+    },
+    recipe,
+  );
   for (const [id, name, description] of [
     [
       'lookout-equipment-case',

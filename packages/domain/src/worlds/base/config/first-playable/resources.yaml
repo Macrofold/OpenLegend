@@ -24,7 +24,7 @@ items:
     version: 1
     name: Wooden club
     description: A trimmed wooden club held in one hand for close contact.
-    icon: resource.branch
+    icon: category.melee-weapons
     portable: true
     packingLoad: 2
     properties: [rigid, shaft]
@@ -49,6 +49,240 @@ items:
       role: cover
       coverProfileId: base:reed-mat-cover
 
+  # Weapons: docs/worlds/base/weapons.md owns why these values differ.
+  - id: wooden_spear
+    revision: 1
+    version: 1
+    name: Wooden spear
+    description: A straight pole shaved to a long, dark point. It keeps an attacker at a distance.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid, shaft, point]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    execution: spear
+    melee:
+      damage: 8
+      accuracy: 0.8
+      range: 2.2
+      approachRange: 1.8
+      windupSeconds: 18
+      recoverySeconds: 36
+  - id: flint_spear
+    revision: 1
+    version: 1
+    name: Flint spear
+    description: A straight pole with a flaked flint blade bound into its tip.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid, shaft, point]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    execution: spear
+    melee:
+      damage: 9
+      accuracy: 0.8
+      range: 2.2
+      approachRange: 1.8
+      windupSeconds: 18
+      recoverySeconds: 36
+  - id: bone_dagger
+    revision: 1
+    version: 1
+    name: Bone dagger
+    description: A short bone point with a cord grip. It strikes fast but must be used up close.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 1
+    properties: [rigid, point]
+    equipment: { ports: [main-hand], uses: [melee] }
+    melee:
+      damage: 5
+      accuracy: 0.85
+      range: 1.2
+      approachRange: 0.8
+      windupSeconds: 4
+      recoverySeconds: 12
+  - id: stone_hatchet
+    revision: 1
+    version: 1
+    name: Stone hatchet
+    description: A flaked stone head bound to a short handle. A heavy one-handed blow.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid]
+    equipment: { ports: [main-hand], uses: [melee] }
+    execution: hammer
+    melee:
+      damage: 10
+      accuracy: 0.7
+      range: 1.3
+      approachRange: 0.9
+      windupSeconds: 16
+      recoverySeconds: 36
+  - id: quarterstaff
+    revision: 1
+    version: 1
+    name: Quarterstaff
+    description: A smooth pole held in both hands. It lands often and reaches well past a knife.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid, shaft]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    melee:
+      damage: 6
+      accuracy: 0.85
+      range: 2
+      approachRange: 1.6
+      windupSeconds: 10
+      recoverySeconds: 24
+  - id: flint_club
+    revision: 1
+    version: 1
+    name: Flint-toothed club
+    description: A long club with flint teeth set along its edges. Hard hits, held in both hands.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    melee:
+      damage: 12
+      accuracy: 0.7
+      range: 1.5
+      approachRange: 1.1
+      windupSeconds: 16
+      recoverySeconds: 36
+  - id: stone_flail
+    revision: 1
+    version: 1
+    name: Stone flail
+    description: A stone swinging on a cord from a short handle. It hits very hard when it lands, and often misses.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid]
+    equipment: { ports: [main-hand], uses: [melee] }
+    execution: hammer
+    melee:
+      damage: 13
+      accuracy: 0.55
+      range: 1.6
+      approachRange: 1.2
+      windupSeconds: 16
+      recoverySeconds: 34
+  - id: staff_sling
+    revision: 1
+    version: 1
+    name: Staff sling
+    description: A sling tied to a long pole. It throws the same small stones as a field sling, but much farther.
+    icon: category.ranged-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid, shaft]
+    equipment: { ports: [main-hand, off-hand], uses: [ranged] }
+    execution: sling
+    rangedWeapon:
+      mechanism: swing
+      ammunitionKind: stone
+      damage: 16
+      range: 14
+      accuracy: 0.65
+      flightSpeed: 1
+      recoverySeconds: 30
+  - id: salvaged_iron
+    revision: 1
+    version: 1
+    name: Piece of salvaged iron
+    description: An old nail, strap or hinge. Beaten together, a few pieces make a blade.
+    icon: category.materials
+    portable: true
+    packingLoad: 1
+    properties: [rigid]
+  - id: iron_short_sword
+    revision: 1
+    version: 1
+    name: Iron short sword
+    description: A broad iron blade for one hand. Quick, steady and hard-hitting.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 2
+    properties: [rigid, point]
+    equipment: { ports: [main-hand], uses: [melee] }
+    melee:
+      damage: 12
+      accuracy: 0.8
+      range: 1.5
+      approachRange: 1.1
+      windupSeconds: 8
+      recoverySeconds: 22
+  - id: iron_axe
+    revision: 1
+    version: 1
+    name: Bearded iron axe
+    description: A long-handled axe with a deep iron blade. One good blow can end a fight.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 3
+    properties: [rigid]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    execution: hammer
+    melee:
+      damage: 18
+      accuracy: 0.75
+      range: 1.6
+      approachRange: 1.2
+      windupSeconds: 18
+      recoverySeconds: 38
+  - id: iron_glaive
+    revision: 1
+    version: 1
+    name: Iron glaive
+    description: A long iron blade on a pole. It reaches farther than any spear.
+    icon: category.melee-weapons
+    portable: true
+    packingLoad: 3
+    properties: [rigid, shaft, point]
+    equipment: { ports: [main-hand, off-hand], uses: [melee] }
+    execution: spear
+    melee:
+      damage: 15
+      accuracy: 0.8
+      range: 2.6
+      approachRange: 2.1
+      windupSeconds: 18
+      recoverySeconds: 36
+  - id: crossbow
+    revision: 1
+    version: 1
+    name: Crossbow
+    description: A short bow fixed to a wooden stock. Its bolts strike far harder than arrows, but it is slow to load.
+    icon: category.ranged-weapons
+    portable: true
+    packingLoad: 3
+    properties: [rigid]
+    equipment: { ports: [main-hand, off-hand], uses: [ranged] }
+    execution: bow
+    rangedWeapon:
+      mechanism: flex
+      ammunitionKind: bolt
+      damage: 36
+      range: 30
+      accuracy: 0.85
+      flightSpeed: 4
+      recoverySeconds: 90
+  - id: crossbow_bolt
+    revision: 1
+    version: 1
+    name: Crossbow bolt
+    description: A short, thick shaft with a flint point. It fits a crossbow, not a bow.
+    icon: category.ammunition
+    portable: true
+    packingLoad: 1
+    properties: [rigid, point, projectile]
+    ammunition: { kind: bolt, damageBonus: 0, penetrationPerHarm: 1 }
 sources:
   - id: berries-west
     revision: 1

@@ -21,6 +21,7 @@ import { hasRecordFields, isSafeRecordId } from '../../records.js';
 import { validateSpatialExtent } from '@open-legend/spatial';
 import { validateGatheringPolicy, type GatheringPolicy } from '../../gathering.js';
 import type { StartingGroundReservation } from './landscape.js';
+import { BASE_ATTACK_EXECUTION } from './skilled-execution.js';
 import { validateHearthShape, type HearthShapeDefinition } from '../../hearths.js';
 import {
   validateWorkBatchPolicy,
@@ -35,16 +36,26 @@ import {
   type RecipeCandidate,
 } from '../../types.js';
 
+/** Who knows a method when the world starts. docs/worlds/base/weapons.md#who-knows-what */
+export const METHOD_LEARNING = [
+  'authored-elementary',
+  'authored-player',
+  'written-record',
+] as const;
+export type MethodLearning = (typeof METHOD_LEARNING)[number];
+const isMethodLearning = (value: unknown): value is MethodLearning =>
+  (METHOD_LEARNING as readonly unknown[]).includes(value);
+
 export type AuthoredManufactureMethod =
   | {
       definition: FixedTransformDefinition;
-      learning: 'authored-elementary';
+      learning: MethodLearning;
     }
   | {
       id: string;
       revision: number;
       candidate: RecipeCandidate;
-      learning: 'authored-elementary';
+      learning: MethodLearning;
     };
 
 export interface BaseOpeningGeometry {
@@ -500,8 +511,9 @@ export function compileBaseResourceSources(
   });
 }
 
-/** The selected material palette admits native items/contact equipment only.
- * Additional capabilities need their actual definition/consumer before this schema expands. */
+/** Admits plain items, contact weapons, ranged weapons and their ammunition. Another
+ * capability needs its actual definition/consumer before this schema expands.
+ * docs/projects/frontier-weapons-tech-design.md#add-a-weapon */
 export function compileBaseMaterialConfiguration(
   value: unknown,
   covers: readonly AssemblyCoverProfile[],
@@ -542,7 +554,17 @@ export function compileBaseMaterialConfiguration(
             'packingLoad',
             'properties',
           ],
-          ['stockShape', 'equipment', 'melee', 'icon', 'tracksMaterialOrigins', 'assemblyMaterial'],
+          [
+            'stockShape',
+            'equipment',
+            'melee',
+            'rangedWeapon',
+            'execution',
+            'ammunition',
+            'icon',
+            'tracksMaterialOrigins',
+            'assemblyMaterial',
+          ],
         ) ||
         !isSafeRecordId(row.id) ||
         ids.has(row.id) ||
@@ -621,7 +643,9 @@ export function compileBaseMaterialConfiguration(
           !Array.isArray(equipment.ports) ||
           !equipment.ports.every(isSafeRecordId) ||
           !Array.isArray(equipment.uses) ||
-          !equipment.uses.every((use): use is 'melee' => use === 'melee')
+          !equipment.uses.every(
+            (use): use is 'melee' | 'ranged' => use === 'melee' || use === 'ranged',
+          )
         )
           throw new Error('Invalid selected material equipment.');
         definition.equipment = { ports: equipment.ports, uses: equipment.uses };
@@ -646,6 +670,54 @@ export function compileBaseMaterialConfiguration(
           approachRange: finite(melee.approachRange),
           windupSeconds: finite(melee.windupSeconds),
           recoverySeconds: finite(melee.recoverySeconds),
+        };
+      }
+      if (row.rangedWeapon !== undefined) {
+        const ranged = row.rangedWeapon;
+        if (
+          !hasRecordFields(ranged, [
+            'mechanism',
+            'ammunitionKind',
+            'damage',
+            'range',
+            'accuracy',
+            'flightSpeed',
+            'recoverySeconds',
+          ]) ||
+          (ranged.mechanism !== 'swing' && ranged.mechanism !== 'flex') ||
+          !isSafeRecordId(ranged.ammunitionKind)
+        )
+          throw new Error('Invalid selected ranged weapon.');
+        definition.rangedWeapon = {
+          mechanism: ranged.mechanism,
+          ammunitionKind: ranged.ammunitionKind,
+          damage: finite(ranged.damage),
+          range: finite(ranged.range),
+          accuracy: finite(ranged.accuracy),
+          flightSpeed: finite(ranged.flightSpeed),
+          recoverySeconds: finite(ranged.recoverySeconds),
+        };
+      }
+      if (row.execution !== undefined) {
+        // Rows name a timing; its values keep their one authored source.
+        const timing = Object.entries(BASE_ATTACK_EXECUTION).find(([id]) => id === row.execution);
+        if (!timing || (!definition.melee && !definition.rangedWeapon))
+          throw new Error('Unknown attack timing, or timing on an item that cannot attack.');
+        definition.execution = timing[1];
+      }
+      if (row.ammunition !== undefined) {
+        const ammunition = row.ammunition;
+        if (
+          !hasRecordFields(ammunition, ['kind', 'damageBonus'], ['penetrationPerHarm']) ||
+          !isSafeRecordId(ammunition.kind)
+        )
+          throw new Error('Invalid selected ammunition.');
+        definition.ammunition = {
+          kind: ammunition.kind,
+          damageBonus: finite(ammunition.damageBonus),
+          ...(ammunition.penetrationPerHarm !== undefined
+            ? { penetrationPerHarm: number(ammunition.penetrationPerHarm) }
+            : {}),
         };
       }
       return { revision: revision(row.revision), definition };
@@ -704,7 +776,7 @@ export function compileBaseManufactureConfiguration(
           !row.parameters ||
           typeof row.parameters !== 'object' ||
           Array.isArray(row.parameters) ||
-          row.learning !== 'authored-elementary'
+          !isMethodLearning(row.learning)
         )
           throw new Error('Invalid authored family method.');
         ids.add(row.id);
@@ -731,7 +803,7 @@ export function compileBaseManufactureConfiguration(
         return {
           id: row.id,
           revision: row.revision,
-          learning: 'authored-elementary' as const,
+          learning: row.learning,
           candidate: {
             family: { id: row.family.id, version: row.family.version },
             name: row.name,
@@ -769,7 +841,7 @@ export function compileBaseManufactureConfiguration(
         !Array.isArray(row.inputs) ||
         !Array.isArray(row.retainedTools) ||
         !Array.isArray(row.outputs) ||
-        row.learning !== 'authored-elementary'
+        !isMethodLearning(row.learning)
       )
         throw new Error('Invalid authored manufacture method.');
       ids.add(row.id);
@@ -809,7 +881,7 @@ export function compileBaseManufactureConfiguration(
         return { port: output.port, definitionId: output.item, quantity: output.quantity };
       });
       return {
-        learning: 'authored-elementary' as const,
+        learning: row.learning,
         definition: {
           id: row.id,
           version: row.revision,

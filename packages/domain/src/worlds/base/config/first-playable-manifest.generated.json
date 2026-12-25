@@ -64,7 +64,7 @@
     "change": "replaced-quantity",
     "installer": "first-playable-resources",
     "position": { "x": 5, "y": 0, "z": 15, "surfaceId": "terrain" },
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 60
   },
   "berries-west": {
@@ -121,7 +121,7 @@
     "id": "item-16",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "entity-0002"
   },
@@ -153,7 +153,7 @@
     "id": "item-20",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 6,
     "parentId": "entity-0002"
   },
@@ -169,7 +169,7 @@
     "id": "item-22",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "peacock-mercenary"
   },
@@ -201,7 +201,7 @@
     "id": "item-26",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 6,
     "parentId": "peacock-mercenary"
   },
@@ -372,7 +372,7 @@
     "change": "retained",
     "installer": "ordinary-scenario",
     "position": { "x": 38, "y": 1.0499999999999998, "z": 25, "surfaceId": "terrain-2-1" },
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 36
   },
   "woodland-patch-8": {
@@ -380,7 +380,7 @@
     "change": "retained",
     "installer": "ordinary-scenario",
     "position": { "x": 51, "y": 1.2125000000000001, "z": 45, "surfaceId": "terrain-4-4" },
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 42
   },
   "woodland-patch-9": {
@@ -451,7 +451,7 @@
     "id": "item-29",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 8,
     "parentId": "stag-cache"
   },
@@ -493,7 +493,7 @@
     "id": "item-32",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "spear", "version": 1, "digest": "8frlkf" },
+    "definition": { "id": "spear", "version": 1, "digest": "1q2yy" },
     "quantity": 1,
     "parentId": "item-30"
   },
@@ -501,7 +501,7 @@
     "id": "item-33",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "hammer", "version": 1, "digest": "1igm4wp" },
+    "definition": { "id": "hammer", "version": 1, "digest": "1blh7hd" },
     "quantity": 1,
     "parentId": "item-30"
   },
@@ -517,7 +517,7 @@
     "id": "item-35",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "field-sling-record", "version": 1, "digest": "1p5m9re" },
+    "definition": { "id": "field-sling-record", "version": 1, "digest": "5afyl7" },
     "quantity": 1,
     "parentId": "item-31"
   },
@@ -541,7 +541,7 @@
     "id": "item-38",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 4,
     "parentId": "item-31"
   },
@@ -587,7 +587,7 @@
     "id": "item-40",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "mara"
   },
@@ -603,7 +603,7 @@
     "id": "item-42",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "tavin"
   },
@@ -663,7 +663,7 @@
     "id": "item-52",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1
   },
   "item-53": {
@@ -684,7 +684,7 @@
     "id": "item-54",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "orin"
   },
@@ -707,7 +707,7 @@
     "id": "item-59",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-hua8to", "version": 1, "digest": "eovb3" },
+    "definition": { "id": "item-hua8to", "version": 1, "digest": "ybnjb9" },
     "quantity": 1
   },
   "item-60": {
@@ -722,7 +722,7 @@
     "id": "item-61",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "field-sling-record", "version": 1, "digest": "1p5m9re" },
+    "definition": { "id": "field-sling-record", "version": 1, "digest": "5afyl7" },
     "quantity": 1,
     "parentId": "watchpost-cache"
   },
@@ -746,7 +746,7 @@
     "id": "item-64",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 4,
     "parentId": "watchpost-cache"
   },
@@ -762,7 +762,7 @@
     "id": "item-66",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "watchpost-directions", "version": 1, "digest": "se6i7n" },
+    "definition": { "id": "watchpost-directions", "version": 1, "digest": "anyosa" },
     "quantity": 1,
     "parentId": "riverside-workshop"
   },
@@ -770,7 +770,7 @@
     "id": "item-67",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "entity-0001"
   },
@@ -778,7 +778,7 @@
     "id": "item-68",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-hua8to", "version": 1, "digest": "eovb3" },
+    "definition": { "id": "item-hua8to", "version": 1, "digest": "ybnjb9" },
     "quantity": 1,
     "parentId": "entity-0001"
   },
@@ -992,7 +992,7 @@
     "id": "repair:knife:lot:0",
     "change": "new",
     "installer": "watchpost-repair-stock",
-    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "definition": { "id": "knife", "version": 1, "digest": "1i7p3lp" },
     "quantity": 1,
     "parentId": "repair:knife:ground:0",
     "declaredOwnerId": "kest"
@@ -1037,7 +1037,7 @@
     "id": "repair:stone:lot:0",
     "change": "new",
     "installer": "watchpost-repair-stock",
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 6,
     "parentId": "repair:stone:ground:0",
     "declaredOwnerId": "kest"
@@ -1137,7 +1137,7 @@
     "change": "new",
     "installer": "first-playable-resources",
     "position": { "x": 17, "y": 0.375, "z": 31, "surfaceId": "terrain-1-2" },
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 40
   },
   "outer-stones": {
@@ -1145,7 +1145,7 @@
     "change": "new",
     "installer": "first-playable-resources",
     "position": { "x": 76.5, "y": 0.7000000000000001, "z": 37, "surfaceId": "terrain-5-3" },
-    "definition": { "id": "stone", "version": 1, "digest": "11pubp0" },
+    "definition": { "id": "stone", "version": 1, "digest": "xiz7vl" },
     "quantity": 40
   },
   "bank-flint": {
@@ -1219,5 +1219,61 @@
     "position": { "x": 78, "y": 0.7000000000000001, "z": 37, "surfaceId": "terrain-5-3" },
     "definition": { "id": "bone", "version": 1, "digest": "1ds0yrx" },
     "quantity": 6
+  },
+  "item-152": {
+    "id": "item-152",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "smith-satchel", "version": 1, "digest": "zadzo9" },
+    "quantity": 1,
+    "parentId": "watchpost-cache"
+  },
+  "item-153": {
+    "id": "item-153",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "salvaged_iron", "version": 1, "digest": "1fejtno" },
+    "quantity": 12,
+    "parentId": "item-152"
+  },
+  "item-154": {
+    "id": "item-154",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "iron_short_sword-record", "version": 1, "digest": "14nzct1" },
+    "quantity": 1,
+    "parentId": "item-152"
+  },
+  "item-155": {
+    "id": "item-155",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "iron_axe-record", "version": 1, "digest": "1kn8cp0" },
+    "quantity": 1,
+    "parentId": "item-152"
+  },
+  "item-156": {
+    "id": "item-156",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "iron_glaive-record", "version": 1, "digest": "bswujs" },
+    "quantity": 1,
+    "parentId": "item-152"
+  },
+  "item-157": {
+    "id": "item-157",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "crossbow-record", "version": 1, "digest": "ew8rz1" },
+    "quantity": 1,
+    "parentId": "item-152"
+  },
+  "item-158": {
+    "id": "item-158",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "crossbow_bolt-record", "version": 1, "digest": "11lq6fy" },
+    "quantity": 1,
+    "parentId": "item-152"
   }
 }

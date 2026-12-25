@@ -38,7 +38,7 @@ import {
   type StartingGroundReservation,
 } from './landscape.js';
 import { emptyActionExperience } from '../../action-experience.js';
-import { installWatchpost } from './watchpost.js';
+import { installWatchpost, stockSmithSatchel } from './watchpost.js';
 import { BASE_PEOPLE } from './characters.js';
 import { installKnownShieldMethod } from './shield-family.js';
 import { BASE_WOVEN_CONTAINER_METHOD } from './container-method.js';
@@ -54,7 +54,7 @@ import { BASE_FOOD_PREPARATIONS } from './food-preparations.js';
 import { BASE_CAST_DEFINITIONS, installRiverReaches, RIVER_LINE_METHOD } from './river-fishing.js';
 import { installRecipe, installFixedTransform } from '../../declarations.js';
 import { BASE_MATERIAL_METHODS } from './material-methods.js';
-import type { PreparedBaseMaterialWorld } from './first-playable-config.js';
+import type { MethodLearning, PreparedBaseMaterialWorld } from './first-playable-config.js';
 import { baseResourceReservations, installBaseMaterialSources } from './material-sources.js';
 import { validateSpatialExtent } from '@open-legend/spatial';
 import { learnRecipe } from '../../knowledge.js';
@@ -896,15 +896,15 @@ function buildBaseWorld(
     }
   const shieldRecipe = installKnownShieldMethod(world);
   bindBaseItemArt(world, shieldRecipe.outputs[0]!.definition.id, BASE_SHIELD_ART);
+  const writtenMethods: RecipeDefinition[] = [];
   const installMaterialMethods = () => {
     const installedMethods = new Map<string, string>();
-    const methods = prepared
-      ? prepared.methods
-      : BASE_MATERIAL_METHODS.map((definition) => ({
-          definition,
-          learning: 'authored-elementary' as const,
-        }));
-    for (const method of methods) {
+    const learners: Record<MethodLearning, string[]> = {
+      'authored-elementary': prepared ? [playerId] : [playerId, residentId, MERCENARY_ID],
+      'authored-player': [playerId],
+      'written-record': [],
+    };
+    for (const method of prepared ? prepared.methods : BASE_MATERIAL_METHODS) {
       const provenance = {
         source: 'authored-world',
         profile: { ...world.profile },
@@ -915,14 +915,9 @@ function buildBaseWorld(
           : installRecipe(world, method.candidate, provenance);
       const sourceId = 'definition' in method ? method.definition.id : method.id;
       installedMethods.set(sourceId, recipe.id);
-      for (const id of prepared ? [playerId] : [playerId, residentId, MERCENARY_ID])
-        learnRecipe(
-          world,
-          id,
-          recipe.id,
-          'authored',
-          'definition' in method ? method.definition.id : method.id,
-        );
+      for (const id of learners[method.learning])
+        learnRecipe(world, id, recipe.id, 'authored', sourceId);
+      if (method.learning === 'written-record') writtenMethods.push(recipe);
     }
     if (prepared) {
       const bindings = personBindings,
@@ -1045,6 +1040,7 @@ function buildBaseWorld(
     installBaseMaterialSources(world, prepared.opening, prepared.sources);
     installMaterialMethods();
   }
+  stockSmithSatchel(world, writtenMethods);
   initializeIdentity(world);
   validateInventionAttribution(world);
   migrateCognition(world);

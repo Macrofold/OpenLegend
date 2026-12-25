@@ -1,5 +1,7 @@
 # Combat
 
+[Weapons](weapons.md) owns the weapon set and every weapon's values.
+
 ## Equipped melee
 
 The knife is an installed item profile consumed by the general contact-strike family. It must be held as an exact compatible item; an offered attack can atomically equip it and show which conflicting items were put away. Each chosen action approaches once, winds up, resolves one hit/miss and recovers. [BW08](../../limits/base-world.md#bw08) owns the numerical balance. The normal player/NPC/plan admission path binds the exact item and target; neither hunger nor an animal's presence selects it automatically.

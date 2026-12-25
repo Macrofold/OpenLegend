@@ -25,6 +25,8 @@ export interface ItemCharacteristicDescriptor {
   label: string;
   path: ItemCharacteristicPath;
   unit?: string;
+  /** Multiplies the shown number, such as 100 for a chance shown as a percentage. */
+  scale?: number;
 }
 export interface ItemCharacteristic {
   key: string;
@@ -46,12 +48,14 @@ export function validateItemCharacteristics(definition: ItemDefinition): void {
     const row: unknown = entry;
     if (
       !record(row) ||
-      Object.keys(row).some((key) => !['key', 'label', 'path', 'unit'].includes(key)) ||
+      Object.keys(row).some((key) => !['key', 'label', 'path', 'unit', 'scale'].includes(key)) ||
       !text(row.key, 120) ||
       !text(row.label, 160) ||
       typeof row.path !== 'string' ||
       !Object.hasOwn(scalarFields, row.path) ||
+      scalarFields[row.path as ItemCharacteristicPath](definition) === undefined ||
       (row.unit !== undefined && !text(row.unit, 80)) ||
+      (row.scale !== undefined && !(Number.isFinite(row.scale) && Number(row.scale) > 0)) ||
       keys.has(row.key) ||
       paths.has(row.path)
     )
@@ -72,14 +76,16 @@ export function itemCharacteristics(
       ? recipe.facts.map(({ id: key, ...fact }) => ({ key, ...fact }))
       : [];
   }
-  return (definition.characteristics ?? []).map(({ path, ...metadata }) => {
+  return (definition.characteristics ?? []).map(({ path, scale = 1, ...metadata }) => {
     const value = scalarFields[path](definition);
     return {
       ...metadata,
       value:
-        typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
+        typeof value === 'string'
           ? value
-          : null,
+          : typeof value === 'number' && Number.isFinite(value)
+            ? Math.round(value * scale * 1e6) / 1e6
+            : null,
     };
   });
 }

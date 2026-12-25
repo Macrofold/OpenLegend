@@ -154,6 +154,8 @@ impl Armament {
             _portable: IgnoredAny,
             #[serde(rename = "packingLoad")]
             _packing_load: Option<IgnoredAny>,
+            #[serde(rename = "characteristics")]
+            _characteristics: Option<IgnoredAny>,
             #[serde(rename = "recipeId")]
             _recipe_id: IgnoredAny,
             #[serde(rename = "recipeRecord")]

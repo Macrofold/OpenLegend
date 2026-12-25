@@ -24,12 +24,27 @@ export const BASE_BINDING_MATERIAL: MaterialInterface = {
   version: 1,
   unitsPerItem: 1,
 };
+/** Weapon facts a player compares in the inventory. The server fills in each value.
+ * docs/worlds/base/weapons.md#what-each-weapon-is-for */
 const CONTACT_CHARACTERISTICS: ItemDefinition['characteristics'] = [
   { key: 'damage', label: 'Damage', path: 'melee.damage', unit: 'health points' },
+  { key: 'accuracy', label: 'Chance to hit', path: 'melee.accuracy', scale: 100, unit: 'percent' },
   { key: 'range', label: 'Reach', path: 'melee.range', unit: 'metres' },
-  { key: 'accuracy', label: 'Base accuracy', path: 'melee.accuracy', unit: 'probability' },
   { key: 'preparation', label: 'Preparation', path: 'melee.windupSeconds', unit: 'game seconds' },
   { key: 'recovery', label: 'Recovery', path: 'melee.recoverySeconds', unit: 'game seconds' },
+];
+/** A shot can still miss when its target moves or finds cover, so this names aim, not a hit. */
+export const RANGED_CHARACTERISTICS: ItemDefinition['characteristics'] = [
+  { key: 'ammunition', label: 'Ammunition', path: 'rangedWeapon.ammunitionKind' },
+  { key: 'damage', label: 'Damage', path: 'rangedWeapon.damage', unit: 'health points' },
+  {
+    key: 'accuracy',
+    label: 'Aim steadiness',
+    path: 'rangedWeapon.accuracy',
+    scale: 100,
+    unit: 'percent',
+  },
+  { key: 'range', label: 'Range', path: 'rangedWeapon.range', unit: 'metres' },
 ];
 
 /** Unfamiliar constructed objects can earn an introduction; ordinary materials
@@ -81,6 +96,7 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     },
   },
   spear: {
+    icon: 'category.melee-weapons',
     execution: BASE_ATTACK_EXECUTION.spear,
     id: 'spear',
     version: 1,
@@ -89,7 +105,7 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     name: 'Lookout spear',
     equipment: BASE_SPEAR_EQUIPMENT,
     description:
-      'A long wooden spear left at the lookout. It reaches farther than the knife but prepares and recovers more slowly. Equip it for an ordinary contact attack.',
+      'A long pole with a forged iron head, left at the lookout. It reaches farther than a knife but takes longer to ready and recover.',
     properties: ['rigid', 'shaft', 'point'],
     characteristics: CONTACT_CHARACTERISTICS,
     melee: {
@@ -103,6 +119,7 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     mechanismFields: { story_importance: { story_importance: 8 } },
   },
   hammer: {
+    icon: 'category.melee-weapons',
     id: 'hammer',
     version: 1,
     portable: true,
@@ -210,14 +227,6 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     description: 'A rounded stone that can serve as sling ammunition.',
     properties: ['rigid', 'projectile'],
     ammunition: { kind: 'stone', damageBonus: 0 },
-    characteristics: [
-      {
-        key: 'damage-bonus',
-        label: 'Damage bonus',
-        path: 'ammunition.damageBonus',
-        unit: 'health points',
-      },
-    ],
   },
   bone: {
     id: 'bone',
@@ -332,6 +341,7 @@ export function baseItemDefinitions(
     selectedItems[definition.id] = {
       ...definition,
       ...(definition.melee ? { characteristics: CONTACT_CHARACTERISTICS } : {}),
+      ...(definition.rangedWeapon ? { characteristics: RANGED_CHARACTERISTICS } : {}),
     };
   }
   return selectedItems;

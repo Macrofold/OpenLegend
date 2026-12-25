@@ -244,3 +244,219 @@ methods:
     parameters:
       contentsExposureProfile: { id: base:open-woven-contents, version: 1 }
     learning: authored-elementary
+
+  # Weapons. Most are known to the player alone; docs/limits/weapons.md#wpn-l02--who-starts-with-weapon-methods
+  - id: base:shave-wooden-spear
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Shave a wooden spear
+    description: Shave one end of a straight pole to a long point with a kept cutting tool.
+    workSeconds: 120
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: wooden_spear, quantity: 1 }
+    learning: authored-player
+
+  - id: base:bind-flint-spear
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Bind a flint spear
+    description: Flake a flint blade and bind it into the tip of a straight pole.
+    workSeconds: 180
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+      - { role: blade, item: knappable_flint, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: flint_spear, quantity: 1 }
+    learning: authored-player
+
+  - id: base:carve-bone-dagger
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Carve a bone dagger
+    description: Carve a bone fragment to a point and wrap a cord grip.
+    workSeconds: 120
+    inputs:
+      - { role: blade, item: bone, quantity: 1 }
+      - { role: grip, item: cord, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: bone_dagger, quantity: 1 }
+    learning: authored-player
+
+  - id: base:bind-stone-hatchet
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Bind a stone hatchet
+    description: Bind a flaked cutting stone into a split branch. The cutting stone becomes the head.
+    workSeconds: 150
+    inputs:
+      - { role: handle, item: wood, quantity: 1 }
+      - { role: head, item: stone_tool, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: weapon, item: stone_hatchet, quantity: 1 }
+    learning: authored-player
+
+  - id: base:trim-quarterstaff
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Trim a quarterstaff
+    description: Trim and smooth a straight pole for two hands.
+    workSeconds: 90
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: quarterstaff, quantity: 1 }
+    learning: authored-player
+
+  - id: base:set-flint-club
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Set a flint-toothed club
+    description: Cut grooves in a branch, set flint teeth in them and bind them tight.
+    workSeconds: 180
+    inputs:
+      - { role: body, item: wood, quantity: 1 }
+      - { role: teeth, item: knappable_flint, quantity: 2 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: flint_club, quantity: 1 }
+    learning: authored-player
+
+  - id: base:tie-stone-flail
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Tie a stone flail
+    description: Net a small stone in cord and hang it from a short handle.
+    workSeconds: 150
+    inputs:
+      - { role: handle, item: wood, quantity: 1 }
+      - { role: head, item: stone, quantity: 1 }
+      - { role: binding, item: cord, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: weapon, item: stone_flail, quantity: 1 }
+    learning: authored-player
+
+  - id: base:make-staff-sling
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a staff sling
+    description: Tie a woven pouch and two cords to the end of a straight pole.
+    workSeconds: 180
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+      - { role: binding, item: cord, quantity: 2 }
+      - { role: pouch, item: prepared_fiber, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: staff_sling, quantity: 1 }
+    learning: authored-player
+
+  - id: base:beat-iron-short-sword
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Beat out an iron short sword
+    description: Beat salvaged iron into a short blade and fit a bound wooden grip.
+    workSeconds: 480
+    inputs:
+      - { role: iron, item: salvaged_iron, quantity: 3 }
+      - { role: grip, item: wood, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools:
+      - role: hammer
+        quantity: 1
+        allowedItems: &smithing-tools [hammer, stone]
+    outputs:
+      - { port: weapon, item: iron_short_sword, quantity: 1 }
+    learning: written-record
+
+  - id: base:beat-iron-axe
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Beat out a bearded axe
+    description: Beat salvaged iron into a bearded axe head and wedge it on a long handle.
+    workSeconds: 480
+    inputs:
+      - { role: iron, item: salvaged_iron, quantity: 3 }
+      - { role: handle, item: wood, quantity: 1 }
+    retainedTools:
+      - { role: hammer, quantity: 1, allowedItems: *smithing-tools }
+    outputs:
+      - { port: weapon, item: iron_axe, quantity: 1 }
+    learning: written-record
+
+  - id: base:beat-iron-glaive
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Beat out an iron glaive
+    description: Beat salvaged iron into a long blade and bind it to a straight pole.
+    workSeconds: 480
+    inputs:
+      - { role: iron, item: salvaged_iron, quantity: 3 }
+      - { role: pole, item: straight_pole, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools:
+      - { role: hammer, quantity: 1, allowedItems: *smithing-tools }
+    outputs:
+      - { port: weapon, item: iron_glaive, quantity: 1 }
+    learning: written-record
+
+  - id: base:build-crossbow
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Build a crossbow
+    description: Beat iron into a bow and trigger, then fit them to a wooden stock with a cord string.
+    workSeconds: 600
+    inputs:
+      - { role: iron, item: salvaged_iron, quantity: 2 }
+      - { role: stock, item: wood, quantity: 1 }
+      - { role: string, item: cord, quantity: 2 }
+    retainedTools:
+      - { role: hammer, quantity: 1, allowedItems: *smithing-tools }
+    outputs:
+      - { port: weapon, item: crossbow, quantity: 1 }
+    learning: written-record
+
+  - id: base:make-crossbow-bolts
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make crossbow bolts
+    description: Split a branch into four short shafts, then point them with flint and fletch them with fiber.
+    workSeconds: 120
+    inputs:
+      - { role: shafts, item: wood, quantity: 1 }
+      - { role: points, item: knappable_flint, quantity: 1 }
+      - { role: fletching, item: prepared_fiber, quantity: 1 }
+    retainedTools:
+      - { role: cutting-tool, quantity: 1, allowedItems: *cutting-tools }
+    outputs:
+      - { port: weapon, item: crossbow_bolt, quantity: 4 }
+    learning: written-record

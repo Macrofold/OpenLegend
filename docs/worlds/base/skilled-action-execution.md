@@ -55,7 +55,7 @@ Individual channels are clamped to their installed valid range. The 25% figure i
 
 ## Native weapon baselines and recovery
 
-The following table records installed ordinary melee and ranged weapon definitions. Existing knife and spear values are preserved. Bundled ranged weapons have native shot preparation and separate authored post-release recovery through the existing body-scoped `combatReadyAt` used by strikes and guard. The manual ring never supplies or replaces a native duration.
+The following table records the weapons this profile was tuned with. [Weapons](weapons.md#what-each-weapon-is-for) owns the full set and which timed release each one uses. Existing knife and spear values are preserved. Bundled ranged weapons have native shot preparation and separate authored post-release recovery through the existing body-scoped `combatReadyAt` used by strikes and guard. The manual ring never supplies or replaces a native duration.
 
 | Native family/item          | Ordinary contact baseline                                                                                     | Native work/windup                                              | Recovery                         | First-slice status                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
