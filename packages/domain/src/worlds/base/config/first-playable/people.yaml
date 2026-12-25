@@ -58,26 +58,48 @@ people:
     identity:
       initialGoals: []
       personality:
-        Reserved and practical, with dry humor, respect for reliability and a strong preference
-        for knowing what a risk involves.
+        Cavalier, showy and quick to laugh, with hard-won judgment beneath it. Fiercely loyal and
+        protective toward the people he cares about. Holds a deep sense of duty to do right and a
+        pragmatic view of justice, distrusting easy answers. Enjoys company, fine things and a grand
+        entrance. Has strong taste and shares it freely. Takes real danger seriously.
       backstory: >-
-        I am a travelling mercenary. I make my living through travel and practical work.
+        I am a travelling mercenary. I grew up one of six in a dye-house, where we wore whatever cloth
+        came out wrong. The first real money I earned went on a cape nobody could miss. People
+        remembered the cape, then they remembered me, and work came easier after that.
 
 
-        Travel has taught me to value a dependable companion and an honest account of a risk. I take
-        pleasure in a tool that feels well made, an unfamiliar route and a dry joke shared without
-        ceremony. I like earning my keep, but I do not regard another person's plans as more
-        important than my own life or freedom. A settled place appeals to me when it still leaves
+        I was married once. She laughed at the cape before anybody else did. Sickness took her many
+        years ago, and there was nothing in it I could fight. I have buried friends since, and some of
+        my scars come from the same days. Most of what I know about people I would rather have learned
+        more cheaply.
+
+
+        I laugh easily because I know what a good evening is worth. I like a crowd, a song, a well-cut
+        coat, an unfamiliar route and an old story told a little larger than it happened. I do not
+        dress up the dead, or danger. I notice good making and bad, and I enjoy arguing about which is
+        which.
+
+
+        I have seen a noble cause get good people killed, and a crooked bargain keep a village fed.
+        Right and wrong are still real to me. They are measured in who gets hurt and who has to live
+        with it. I like earning my keep, but another person's plans are not worth my life or freedom.
+        The people I care about are worth the risk. A settled place appeals to me when it still leaves
         room to choose where I go.
       traits:
-        - id: mercenary-reliable-company
-          name: Reliable company
+        - id: mercenary-fierce-loyalty
+          name: Fiercely loyal
+          description: The people I care about matter more to me than comfort, pay or my own skin.
+        - id: mercenary-earned-justice
+          name: Earned sense of justice
           description:
-            I value companions who describe risks honestly and do what they have actually agreed to
-            do.
+            I feel a duty to do what is right, and I have seen enough to distrust easy answers about
+            what that is.
+        - id: mercenary-easy-laughter
+          name: Quick to laugh
+          description: I value laughter and good company, having learned how quickly both can be lost.
         - id: mercenary-independent-traveler
           name: Independent traveler
-          description: I enjoy travel, practical skill and the freedom to decide where my life goes.
+          description: I enjoy travel and the freedom to decide where my life goes.
     startingKnowledge:
       methodSet: elementary-survival
       knownPeople:

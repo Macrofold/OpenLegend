@@ -169,6 +169,8 @@ The earlier [storage and performance checks](../projects/first-playable-cooperat
 - [ ] Retain confusion, repetitive begging, excessive administration, impossible timing, wasted supplies, model stalls and meaningless friendship claims as failures to fix. Apply existing shared spending/release requirements; fixtures cannot qualify natural language, independent behavior or safety.
 - [ ] Follow the [handoff requirements](#dependency-order-and-handoff-contract). Reconcile CP/CE/FPV evidence and project tables; no “Completed” project status until actual agreed implementation and required verification pass.
 
+**Cast contrast, decided December 25, 2026.** All four residents had read as practical people who value plain speaking. Developer replaced the [Peacock Mercenary's temperament and history](../worlds/base/first-playable-people.md#the-four-people). In the episodes above, observe whether the four voices differ, whether his showiness becomes caricature, and whether his loyalty and readiness to defend people follow from actual relationships. No live conversation has tested the new text.
+
 **Exit:** the connected first-playable contains people and shared activity players can understand and value. A native green check or entertaining quotation alone cannot close this work.
 
 ## Maintained records
