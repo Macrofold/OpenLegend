@@ -8,6 +8,7 @@ These established documents own supported behavior and explicitly labeled remain
 | Ground travel, changing terrain and shared directions  | [Navigation and remembered geography](navigation/README.md) (desired behavior)                                           |
 | Actions, offered choices and execution                 | [Actions](../action-capabilities.md), [agency](../agent-agency.md)                                                       |
 | Trees, rocks, buildings and digging                    | [Destructible environment](destructible-environment/README.md) (trees and loose rock work; the rest is desired behavior) |
+| Metals, workshops, tools, armor and jewelry            | [Resources, metals and making things](resources-and-crafting/README.md) (desired behavior)                               |
 | Physical combat contact and injuries                   | [Aiming, posed hit regions, armor and injury](physical-combat/README.md) (design target)                                 |
 | Goals, promises, cooperation and the Journal           | [Goals, intentions and making plans together](goals-and-intentions/README.md) (desired behavior)                         |
 | Noticing, reacting and remembering                     | [Witness decisions, personal reactions and memories](noticing-and-remembering/README.md)                                 |

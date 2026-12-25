@@ -51,6 +51,7 @@ The [designed human appearance profile](people-appearance.md) defines the adult 
 - [Heat and materials](heat-and-materials.md) — DG20's separately selectable human firing, material-fire, moisture and resident/food-fire activities, with finite sources and recovery; current cooking fires retain their existing behavior.
 - [Something worth showing](social-gatherings.md) — DG18's ordinary exact conversation, a worthwhile additional participant, and separately conditional gist, vocal activity and larger gatherings; current hearing remains authoritative.
 - [Trees, rock and soil](natural-resources.md) — selected starting kinds, tools, work times, amounts and growing times for the [destructible environment](../../features/destructible-environment/README.md). The [tracker](../../maintainers/destructible-environment.md) says what works.
+- [Metals, workshops and gear](resources-and-crafting.md) — ore, clay and hide, what each workshop piece makes, and the numbers for metal tools, weapons, armor and jewelry for [resources and crafting](../../features/resources-and-crafting/README.md). The [tracker](../../maintainers/resources-and-crafting.md) says what works.
 - [Supplies worth keeping](changing-supplies.md) — DG19's independently selectable preservation and finite renewal, with actual work and stock economics; current food and resource rules remain unchanged.
 
 - [Personal message slates](text-messages.md) — proposed optional later-world correspondence with local mutual contacts, private reading, real device possession and no primitive-start addition.

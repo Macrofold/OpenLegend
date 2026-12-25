@@ -102,7 +102,7 @@ Stages 5 and 6 don't depend on each other. Each stage is complete on its own and
 - Tunnels, caves or overhangs that people dig.
 - Forest fires. [Heat and materials](../../projects/heat-and-materials-feature-spec.md) owns burning.
 - Storms that blow trees down, seasons, and trees that catch disease.
-- Metal ore, until something in the world uses metal.
+- What ore, clay and hide become. [Resources, metals and making things](../resources-and-crafting/README.md) covers that.
 - Tools that wear out.
 - Moving whole logs and heavy stones, by hand, cart, sled or rope.
 - Climbing trees, or building in them.

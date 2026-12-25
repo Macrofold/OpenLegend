@@ -59,7 +59,7 @@ Some rock holds something better than plain stone. These are **seams**.
 - **Working toward it is a guess.** The game never shows seams inside solid rock. An open face can hint that more lies behind.
 - **When it is gone, it is gone.**
 
-The bundled world begins with flint and plain building stone. A metal ore joins only when something in the world uses metal. The rules above already cover it: a new seam needs its look, its clues, its tool and its yield.
+The bundled world begins with flint and plain building stone. Metal ore comes from [ore rocks](../resources-and-crafting/resources.md#ore-rocks) that stand in the open and are broken whole, like boulders. Seams inside large outcrops wait for quarrying. The rules above already cover them: a new seam needs its look, its clues, its tool and its yield.
 
 ## Living with rock that never returns
 

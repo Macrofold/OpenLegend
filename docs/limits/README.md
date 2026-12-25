@@ -14,7 +14,7 @@ The integrated [stealth and awareness inventory](stealth-awareness.md) routes sh
 
 The selected [acoustic-stealth inventory](acoustic-stealth.md) owns physical-source, quiet-movement, real-overlap and acoustic-work constraints. It consumes the existing [hearing/speech inventory](hearing-and-speech.md) for shared quantities, speech and native sound-response boundaries; it does not duplicate those limits or imply runtime qualification.
 
-The proposed [tree, rock, building and soil limits](destructible-environment.md) cover what can be cut, quarried, moved and dug, what grows back and what falling things can do. The [tracker](../maintainers/destructible-environment.md) says what is delivered.
+The [resource and crafting limits](resources-and-crafting.md) cover ore that never returns, what a workshop piece is for and how much armor can stop. The proposed [tree, rock, building and soil limits](destructible-environment.md) cover what can be cut, quarried, moved and dug, what grows back and what falling things can do. The [tracker](../maintainers/destructible-environment.md) says what is delivered.
 
 The proposed [adult body and garment fit envelope](3d-pixel-art.md#adult-family-and-garment-fit) records the first bundled adult controls and sheet-match tolerances for [people built from parts](../projects/people-from-parts-feature-spec.md). The intended ranges need a dressed motion proof.
 

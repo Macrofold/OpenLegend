@@ -1,6 +1,6 @@
 # Future work needing design
 
-This register identifies remaining product decisions and design preparation. Existing feature/technical specifications own behavior and mechanism; focused maintainer trackers own implementation and qualification. **ND01–ND43** identify needs and **DG01–DG38** group related preparation. Neither numbering nor inclusion establishes implementation priority or authorizes an unselected feature.
+This register identifies remaining product decisions and design preparation. Existing feature/technical specifications own behavior and mechanism; focused maintainer trackers own implementation and qualification. **ND01–ND44** identify needs and **DG01–DG39** group related preparation. Neither numbering nor inclusion establishes implementation priority or authorizes an unselected feature.
 
 ## First-playable preparation and current selected scope
 
@@ -247,6 +247,14 @@ Mike asked on December 24, 2026 for trees, rocks and other natural resources tha
 
 **Owners/dependencies:** SW for the number of solid things on a map and for ground that changes; ND07 for building pieces; DG19/CS for berries; DG20/HM for fire; AD for tree and rock artwork; SV for tools and materials; CP and [property](../features/goals-and-intentions/property-and-exchange.md) for work done for others.
 
+#### DG39 — Resources, metals and crafting
+
+Mike asked on December 25, 2026 for a deeper set of resources and a broad building and crafting system, with a ladder of metals and inspiration from the historical research. The [feature specification](../features/resources-and-crafting/README.md), [bundled world profile](../worlds/base/resources-and-crafting.md) and [limits](../limits/resources-and-crafting.md) define it.
+
+**Done — designed, December 25, 2026 (ND44).** The [technical design](../projects/resources-and-crafting-tech-design.md) covers workshops, the five metals for gear, silver, gold, armor and jewelry. The [RCR tracker](resources-and-crafting.md) owns delivery. Later stages wait for their own [design tasks](../features/resources-and-crafting/open-questions.md#design-tasks): light and glass, cloth and color, food and drink, and fine building.
+
+**Owners/dependencies:** NRD for rocks and clay banks that people work; ND07 for building pieces that use planks, brick and iron; SV for early supplies; CP and [property](../features/goals-and-intentions/property-and-exchange.md) for who may use a workshop; AD for models and sounds.
+
 - Save and load.
 - Perception and recognition: recognition never reads mesh identity.
 - UI/UX for the creator itself.
@@ -470,6 +478,7 @@ Each ND entry retains one preparation description below. Multiple DGs indicate d
 | ND41 | DG37             | Removable clothing and accessories fitted to the moving body and drawn from worn items                                                                                                             |
 | ND42 | DG37             | Building a person and their default wardrobe from the selected concept                                                                                                                             |
 | ND43 | DG38             | Trees, rock, soil and shared breaking rules versus the ND07 building kit, ND06 food ecology and ND08 fire                                                                                          |
+| ND44 | DG39             | Ore, clay and hide, workshop pieces, metal gear and jewelry versus the ND07 building kit and invention                                                                                             |
 
 ## Elden Ring applications through existing design owners
 
