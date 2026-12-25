@@ -40,6 +40,10 @@ supply fiber cleaning and the shared ordinary/invented cordage arithmetic. Menus
 known methods and execution consume those sources. Material manufacture spends
 inputs when work starts and keeps that cost when interrupted.
 
+**Selected December 25, 2026, not installed yet:** these four gathering times will
+become the [shorter times of the named places](natural-resources.md#supply-against-use)
+when tree felling arrives.
+
 Gathering retains the selected October 17 experimental twentyfold pacing while
 the natural-material source configuration is being implemented. Fiber cleaning
 and cord twisting use the approved first-playable 48/60-second work. The former

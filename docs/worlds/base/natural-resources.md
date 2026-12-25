@@ -147,7 +147,7 @@ A hundred trees therefore drop about ten wood a day between them. This keeps the
 
 These times are far shorter than real ones. A hazel takes about seven years to grow back for cutting, or about 1,020 real hours on this clock. The order and proportions are kept: shoots before seedlings, poles long before timber, and great trees last of all.
 
-**What this means for a whole map.** One person working without a break could fell all 232 trees on the main map in about an hour, plus walking. South Ridge would take over seven hours. If the main map's trees were cut and regrown without end, they would give roughly 50 wood each game day. One campfire kept burning uses [24](survival.md#tending-the-campfire). So growth alone supports about two fires that never go out. [NRD02](../../maintainers/destructible-environment.md#nrd02--wood-and-stone-that-fit-the-economy) has to settle this before a shared world is meant to last.
+**What this means for a whole map.** One person working without a break could fell all 232 trees on the main map in about an hour, plus walking. South Ridge would take over seven hours. If the main map's trees were cut and regrown without end, they would give roughly 50 wood each game day. One campfire kept burning uses [24](survival.md#tending-the-campfire). So growth alone supports about two fires that never go out. That is enough, because fires are only needed for cooking. One wood burns for a game hour, which cooks 40 portions. A group that puts its fire out afterwards needs one or two wood a day. Look at this again if fires ever give warmth, or anything else people need all day.
 
 ## Berries and reeds
 
@@ -161,7 +161,7 @@ Every patch of berries, reeds and fiber grass [refills after picking](../../feat
 | Patches on the main map   | 8 of berries, holding 332. 7 of reeds and fiber grass, holding 408.                           |
 | The most the map can grow | 32 berries and 28 raw fiber each game day, if no patch is ever full                           |
 
-That many berries feed [about two people](changing-supplies.md#5-four-renewing-patches-and-their-real-ceiling). That much fiber is enough for a complete camp, which takes 94, about every 80 real minutes, a little over three game days. Gathering times don't change.
+That many berries feed almost six people, at 100 food a day each. Seven people start on the main map. That much fiber is enough for a complete camp, which takes 94, about every 80 real minutes, a little over three game days.
 
 ## Rock
 
@@ -180,7 +180,7 @@ That many berries feed [about two people](changing-supplies.md#5-four-renewing-p
 - One person fits at a field stone, two at a heavy stone or boulder, and one at each open block.
 - `stone` and `knappable_flint` are the same materials people pick up today.
 
-Working all the loose rock on the main map would give about 2,900 stone, against 218 in today's gathering places. Hearths take four. Stone is limited by labor and distance long before it runs out.
+Working all the loose rock on the main map would give about 2,900 stone, against 218 in today's gathering places. Hearths take four. Stone is limited by labor and distance long before it runs out. It has [too few uses](../../features/destructible-environment/open-questions.md#questions-for-mike) to make that work worthwhile yet.
 
 ## Moving
 
@@ -211,9 +211,27 @@ These join the [ground speeds](navigation.md) already in use.
 
 **A worked example.** A ditch ten meters long, two meters wide and one meter deep is 80 steps. One person with a spade needs four hours of game time to dig it, or four real minutes. Heaping the soil into a bank beside it adds 80 real seconds.
 
+## Supply against use
+
+Compared on paper on December 25, 2026, for the main map. [Supply and use](../../research/natural-resources-and-destruction/supply-and-use.md) gives the working, the recorded play and the limits. Real use still has to be measured in play.
+
+| Supply | What people need                                                     | What the map holds and grows                                                        | Result                                                           |
+| ------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Food   | 100 a day each: 5.6 berries, 3.3 cooked fish or 2.6 cooked meat      | 332 berries, then up to 32 a day. 10 fish and about 66 meat, which don't come back. | Berries alone feed almost six of the seven people who start here |
+| Wood   | 1 or 2 a day for a group to cook. 24 for a fire that never goes out. | 238 loose. About 50 a day from trees that are cut and regrow.                       | Plenty for cooking                                               |
+| Poles  | 30 for a camp                                                        | 96 loose, then trees                                                                | Three camps from loose poles. Trees supply the rest.             |
+| Fiber  | 94 for a camp. 32 for one person's tools and bags.                   | 408, then up to 28 a day                                                            | Sets the pace of building                                        |
+| Stone  | 4 for a hearth, 1 to keep as a hammer, and sling stones              | 218 loose, about 2,900 in rocks                                                     | Far more than anyone needs                                       |
+| Flint  | 1 for a cutting stone and 2 for an axe                               | 48 loose, and more in seams                                                         | Enough for 16 people. After that, people make stone axes.        |
+
+**One gathering time for each material.** Every loose pile and patch uses the shorter time that the named places already have: stone 24 game seconds, berries 30, raw fiber 36 and wood 42. The older woodland patches take 480 to 840 today, left over from an experiment. This change arrives with felling. Without it, picking up one branch from those patches would take about seven times as long as making one piece of firewood from a tree.
+
+**Loose first, then trees.** A loose pole takes 60 game seconds, and one made from a felled 9 m birch takes about 380. A loose branch takes 42, and a piece of firewood from a 9 m broadleaf tree about 116. Loose supplies are quick and soon gone. Trees are slower and last.
+
+**What to change first if play disagrees.** If hunting and fishing stop mattering, slow the berries. One every 16 game hours in each patch would feed about two people. Do that only when fish or animals come back too, or the people on the map will starve.
+
 ## What stays as it is
 
 - The [gathering places](first-playable-survival.md#authored-sources) for wood, poles, stone, flint and bone keep their fixed stock and don't refill.
 - Camp pieces keep their recipes, strength and salvage.
 - One wood burns for the same time, wherever it came from.
-- The named gathering places take 24 to 60 game seconds for each piece. The older woodland patches take 480 to 840. That [difference](time.md) existed before this design. [NRD02](../../maintainers/destructible-environment.md#nrd02--wood-and-stone-that-fit-the-economy) reconciles it before felling is balanced.

@@ -29,12 +29,13 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 ## NRD02 — Wood and stone that fit the economy
 
-- [ ] Reconcile the two gathering speeds: named places take 24–60 game seconds for each piece, and woodland patches take 480–840.
-- [ ] Compare the [selected amounts](../worlds/base/natural-resources.md#what-a-tree-gives) with what one person and a small group use in several days of real play. Include fuel, a camp and tools.
-- [ ] Check that every start can reach an axe from bare hands without entering a dangerous place, including the stone axe when the 48 loose flints are gone.
-- [ ] Compare growth with fuel. The main map can regrow roughly 50 wood a game day, and one fire kept burning uses 24. Adjust growth, the number of trees or fuel before a shared world is meant to last.
-- [ ] Check what limits a settlement once [reeds refill](../worlds/base/natural-resources.md#berries-and-reeds). A full camp uses 94 fiber. The main map holds 408 and can grow 28 a game day. Check too that berries don't make hunting and fishing pointless.
-- [ ] Give stone more uses before stage 3. Today only hearths and sling stones use it.
+- [x] Choose one gathering time for each material: [the shorter ones](../worlds/base/natural-resources.md#supply-against-use).
+- [ ] Use those times for every loose pile and patch, in the same change as felling. Check that more frequent gathering doesn't slow the game.
+- [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
+- [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
+- [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. On paper, every input can be picked up by hand, including those for the stone axe when the 48 loose flints are gone.
+- [ ] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#questions-for-mike) before stages 2 and 3.
+- [ ] Compare South Ridge in the same way before it is used for lasting play.
 
 **Exit:** felling has a clear job beside loose gathering. Neither makes the other pointless.
 

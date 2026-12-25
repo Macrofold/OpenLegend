@@ -4,6 +4,8 @@ This page gathers research on cutting trees, breaking rock, regrowth, collapse a
 
 Thirty-four game dossiers gained a section named **Gathering, regrowth and destruction — December 25, 2026 addition**. Games without a dossier, and topics that cross several games, have studies here. Most numbers come from community wikis, patch notes and player threads. None of the games was played for this research.
 
+[Supply and use](supply-and-use.md) compares our own main map with what its people need.
+
 ## Find the evidence
 
 | Question                                                      | Read                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

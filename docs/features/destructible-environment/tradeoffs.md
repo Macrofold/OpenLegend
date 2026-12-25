@@ -94,7 +94,7 @@ Following nature gives each kind of tree a use. Birch and broadleaf give poles a
 - **Reeds only** would have kept food pressing people toward hunting, fishing and exploring.
 - **Neither** would have ended building on the main map after about four complete camps, when the fiber ran out.
 
-The danger is that food becomes too easy. The bundled world's patches together feed only about two people, and only if someone picks every one of them all the time. If hunting and fishing stop mattering, slow the berries before the reeds.
+The danger is that food becomes too easy. The bundled world's patches together can feed almost six people, if someone keeps picking every one of them. Seven start there. Slower berries were considered and turned down for now. Fish and animals don't come back, so [people would starve](../../research/natural-resources-and-destruction/supply-and-use.md#what-this-shows) once those were gone. If hunting and fishing stop mattering, slow the berries before the reeds.
 
 ## Rock that never returns
 

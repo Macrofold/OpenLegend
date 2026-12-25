@@ -110,4 +110,4 @@
 
 **Selected by Mike · Restrictiveness: Medium.** Every patch of berries, reeds and fiber grass grows back to what it held when the world was made, and no further. Each patch that isn't full grows [one piece every six game hours](../worlds/base/natural-resources.md#berries-and-reeds). The speed is a starting value to test.
 
-**Reason / tradeoff:** Building doesn't stop for good when the fiber runs out, and a known patch stays worth visiting. The map still can't feed more than about two people on berries alone, so hunting and fishing keep their place.
+**Reason / tradeoff:** Building doesn't stop for good when the fiber runs out, and a known patch stays worth visiting. Berries alone can feed almost six people, and seven start on the main map. Hunting and fishing therefore matter less than they did. The speed stays because fish and animals don't come back, so slower berries would leave people to starve. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) has the working.
