@@ -32,8 +32,6 @@ export interface SceneryFall {
   trunkWidth: number;
   trunkHarm: number;
   crownHarm: number;
-  /** Spent as integrity damage on built pieces, nearest first. */
-  force: number;
   /** Continues the sentence of whoever makes the last cut. */
   cracks: string;
   lands: string;
@@ -88,7 +86,7 @@ const SIZES = {
     coniferPoles: 2,
     wood: 2,
     stump: { seconds: 180, wood: 1, width: 0.24 },
-    falls: { fallSeconds: 60, trunkHarm: 10, crownHarm: 5, force: 6 },
+    falls: { fallSeconds: 60, trunkHarm: 10, crownHarm: 5 },
   },
   grown: {
     name: 'grown',
@@ -101,7 +99,7 @@ const SIZES = {
     coniferPoles: 10,
     wood: 4,
     stump: { seconds: 600, wood: 2, width: 0.45 },
-    falls: { fallSeconds: 120, trunkHarm: 40, crownHarm: 10, force: 18 },
+    falls: { fallSeconds: 120, trunkHarm: 40, crownHarm: 10 },
   },
   old: {
     name: 'old',
@@ -114,7 +112,7 @@ const SIZES = {
     coniferPoles: 24,
     wood: 8,
     stump: { seconds: 1800, wood: 4, width: 0.8 },
-    falls: { fallSeconds: 180, trunkHarm: 80, crownHarm: 20, force: 40 },
+    falls: { fallSeconds: 180, trunkHarm: 80, crownHarm: 20 },
   },
 } as const;
 type Size = keyof typeof SIZES;
@@ -300,7 +298,8 @@ function treeKinds(species: Species): [string, SceneryKind][] {
               lands: `${capital(article(name))} crashes to the ground.`,
               harm: 'a falling tree',
               anywayLabel: 'Cut down anyway',
-              anywayDescription: 'Uses the nearest side, even if the tree falls on a building.',
+              anywayDescription:
+                'Uses the nearest side, even if the tree falls on a building. The building takes no damage.',
             },
           },
           grows:
@@ -421,9 +420,13 @@ const treeSizes = (species: Species) => [
 export const BASE_NATURAL_RESOURCES = {
   id: 'base:natural-resources',
   version: 1,
-  /** The longest work credited in one step: one swing with an axe. Helpers can
-   * overshoot a finished object by at most this. */
+  /** The longest work credited in one step. Helpers can overshoot a finished object by
+   * at most this. */
   sliceSeconds: 75,
+  /** One swing of a player's own, as long as an axe's stroke and recovery, and how much
+   * faster it works than steady cutting. */
+  swingSeconds: 36,
+  swingRate: 1.5,
   /** Growth that is blocked waits this long before it tries again. */
   waitSeconds: DAY,
   clearOfStructures: 2,
@@ -450,6 +453,7 @@ export const BASE_NATURAL_RESOURCES = {
     cracked: 'tree-cracked',
     landed: 'tree-landed',
   },
+  swung: { code: 'swing-landed', message: 'Your swing landed.' },
   category: 'Gather',
   refusals: {
     /** Carries the kind's own sentence. */
@@ -457,6 +461,7 @@ export const BASE_NATURAL_RESOURCES = {
     unavailable: { code: 'not-workable', message: 'There is nothing to do there.' },
     falling: { code: 'already-falling', message: 'That is already falling.' },
     unreachable: { code: 'no-route', message: 'You can’t get to it from here.' },
+    far: { code: 'out-of-reach', message: 'Step closer to swing at it.' },
     building: {
       code: 'would-hit-building',
       message: 'Every way it can fall, it would hit a building.',

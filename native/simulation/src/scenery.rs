@@ -48,7 +48,6 @@ pub(crate) struct SceneryFalling {
     pub trunk_width: f64,
     pub trunk_harm: f64,
     pub crown_harm: f64,
-    pub force: f64,
     pub cracks: String,
     pub lands: String,
     /// What a hurt person's history calls it.
@@ -118,6 +117,8 @@ pub(crate) struct SceneryRefusals {
     pub unavailable: InstalledActionMessage,
     pub falling: InstalledActionMessage,
     pub unreachable: InstalledActionMessage,
+    /// A swing needs them beside it already.
+    pub far: InstalledActionMessage,
     pub building: InstalledActionMessage,
     pub person: InstalledActionMessage,
 }
@@ -128,6 +129,9 @@ pub(crate) struct SceneryRules {
     version: u64,
     /// The most work credited in one step, so helpers overshoot by at most this.
     pub slice_seconds: f64,
+    /// One stroke of a player's own, and how much faster it works than steady cutting.
+    pub swing_seconds: f64,
+    pub swing_rate: f64,
     pub wait_seconds: f64,
     pub clear_of_structures: f64,
     pub clear_of_bodies: f64,
@@ -136,6 +140,8 @@ pub(crate) struct SceneryRules {
     /// Item to the seconds in which one picked piece grows back.
     pub refills: IndexMap<String, f64>,
     pub events: SceneryEvents,
+    /// What a player reads after a stroke that leaves work to do.
+    pub swung: InstalledActionMessage,
     pub category: String,
     pub refusals: SceneryRefusals,
 }
@@ -150,9 +156,9 @@ heap_record!(SceneryKind { name, look, work, grows });
 heap_record!(SceneryMatch { kind });
 heap_record!(SceneryEvents { worked, cracked, landed });
 heap_record!(SceneryRefusals {
-    needs_tool_code, unavailable, falling, unreachable, building, person
+    needs_tool_code, unavailable, falling, unreachable, far, building, person
 });
-heap_record!(SceneryRules { id, matches, kinds, refills, events, category, refusals });
+heap_record!(SceneryRules { id, matches, kinds, refills, events, swung, category, refusals });
 crate::install::definition_layout!(SceneryRules;
     arrays [SceneryProduct, SceneryMatch];
     maps [SceneryKind, Vec<SceneryMatch>, f64]);
@@ -174,6 +180,8 @@ impl SceneryRules {
         let item = |id: &str| definitions.items.contains_key(id);
         let kind = |id: &str| self.kinds.contains_key(id);
         positive(self.slice_seconds)
+            && positive(self.swing_seconds)
+            && positive(self.swing_rate)
             && positive(self.wait_seconds)
             && not_negative(self.clear_of_structures)
             && not_negative(self.clear_of_bodies)
@@ -204,7 +212,7 @@ impl SceneryRules {
                             })
                             && work.falls.as_ref().is_none_or(|fall| {
                                 [fall.fall_seconds, fall.trunk_width].into_iter().all(positive)
-                                    && [fall.warning_seconds, fall.trunk_harm, fall.crown_harm, fall.force]
+                                    && [fall.warning_seconds, fall.trunk_harm, fall.crown_harm]
                                         .into_iter()
                                         .all(not_negative)
                             })
@@ -277,6 +285,19 @@ impl SceneryChange {
     }
 }
 
+/// How someone goes about the work.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Manner {
+    /// Work until it is done, and drop a tree clear of buildings.
+    Steady,
+    /// Work until it is done, whatever a tree would hit.
+    Anyway,
+    /// One stroke of a player's own, from where they stand. They work faster and
+    /// nothing holds their last cut back.
+    Swing,
+}
+
 /// What the working character does to one object. Saved with the action.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -286,8 +307,7 @@ pub(crate) struct Binding {
     pub kind: String,
     /// Where the tool meets it, once a side is chosen.
     pub point: Option<Point>,
-    /// Do it even if a building is in the way.
-    pub force: bool,
+    pub manner: Manner,
 }
 heap_record!(Binding { target, kind });
 
@@ -309,7 +329,8 @@ pub(crate) fn valid_saved(installed: &InstalledWorld, action: &crate::state::Act
 }
 
 /// Places around an object where this actor could stand and reach it. A tree falls away
-/// from its feller, so sides that would drop it on a building are left out unless forced.
+/// from its feller, so steady work
+/// leaves out the sides that would drop it on a building.
 pub(crate) fn work_points(
     state: &SimulationState,
     actor: &crate::state::Entity,
@@ -343,12 +364,17 @@ pub(crate) fn work_points(
             actor, stance.point(), point, installed.movement.interaction_radius(),
         ).is_some();
         let clear = match &work.falls {
-            Some(falls) if !binding.force => {
+            Some(falls) if binding.manner == Manner::Steady => {
                 !object.strip(falls, stance.point()).hits_building(installed, physical)?
             }
             _ => true,
         };
-        if reaches && clear {
+        // A click in a fight must not walk someone off to a tree.
+        let near = binding.manner != Manner::Swing
+            || actor.world_position().is_some_and(|from| {
+                crate::spatial::distance(from, stance.point()) <= installed.movement.interaction_radius()
+            });
+        if reaches && clear && near {
             points.push(PlacementStance { stance, point });
         }
     }
@@ -526,11 +552,13 @@ pub(crate) fn ground_at(installed: &InstalledWorld, at: Point) -> Option<Surface
         .map(|(surface, y)| SurfacePoint { x: at.x, y, z: at.z, surface_id: surface.id.clone() })
 }
 
-/// The fastest thing the actor carries for this work, or their hands.
+/// How much work the actor does in a second, with their hands or the fastest thing they
+/// carry for it.
 pub(crate) fn speed(
     state: &SimulationState,
     actor: &str,
     work: &SceneryWork,
+    manner: Manner,
 ) -> Result<Option<f64>, ExecutionError> {
     let mut best = work.bare_hands;
     if !work.tools.is_empty() {
@@ -546,7 +574,11 @@ pub(crate) fn speed(
             },
         )?;
     }
-    Ok(best)
+    let rate = match rules(&state.installed) {
+        Some(rules) if manner == Manner::Swing => rules.swing_rate,
+        _ => 1.0,
+    };
+    Ok(best.map(|best| best * rate))
 }
 
 /// Where the tree a person is cutting would land, from where they stand now.

@@ -201,7 +201,7 @@ struct CommandInput {
     impact_choice: Option<String>,
     /// Fell a tree even if every side would drop it on a building.
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    force: Option<bool>,
+    manner: Option<openlegend_simulation::SceneryManner>,
     #[serde(
         default,
         deserialize_with = "openlegend_simulation::values::deserialize_present_safe_integer",
@@ -1958,7 +1958,7 @@ impl CommandRequest {
             || (!matches!(command.kind, CommandKind::TreatScar) && command.scar_id.is_some())
             || (!matches!(command.kind, CommandKind::TreatInjury)
                 && (command.method.is_some() || command.injury_id.is_some() || command.injury_revision.is_some()))
-            || (matches!(command.kind, CommandKind::WorkScenery) != command.force.is_some())
+            || (matches!(command.kind, CommandKind::WorkScenery) != command.manner.is_some())
             || (matches!(command.kind, CommandKind::OperateGate) != command.gate_choice.is_some())
             || (matches!(command.kind, CommandKind::ImpactBoundary) != command.impact_choice.is_some())
             || (!matches!(command.kind, CommandKind::PlaceHearth) && command.hearth_plan.is_some())
@@ -2621,7 +2621,7 @@ impl PreparedRequest {
             }),
             CommandKind::WorkScenery => Ok(RuntimePlayerCommand::WorkScenery {
                 target: input.target_id.as_deref().ok_or(StoreError::InvalidRecord)?,
-                force: input.force.ok_or(StoreError::InvalidRecord)?,
+                manner: input.manner.ok_or(StoreError::InvalidRecord)?,
             }),
             CommandKind::TreatInjury => Ok(RuntimePlayerCommand::TreatInjury {
                 method: input.method.as_deref().ok_or(StoreError::InvalidRecord)?,

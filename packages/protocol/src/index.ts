@@ -194,8 +194,9 @@ export interface CommandInput {
   gateChoice?: string;
   /** A scoped selection for a currently seen structural part and the actor's tool. */
   impactChoice?: string;
-  /** With `work-scenery`: fell a tree even if every side would drop it on a building. */
-  force?: boolean;
+  /** With `work-scenery`: work until it is done, clear of buildings or whatever a tree
+   * would hit, or make one swing from where the character stands. */
+  manner?: 'steady' | 'anyway' | 'swing';
   boundaryImpact?: BoundaryImpactPlan;
   hearthPlan?: HearthPlan;
   assemblyPlan?: AssemblyPlacementPlan;

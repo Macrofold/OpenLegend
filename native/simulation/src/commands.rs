@@ -262,7 +262,7 @@ pub(crate) enum NativeCommand {
     WorkScenery {
         envelope: CommandEnvelope,
         target_id: String,
-        force: bool,
+        manner: crate::scenery::Manner,
     },
     OperateGate {
         envelope: CommandEnvelope,
@@ -837,7 +837,7 @@ fn scenery_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
         #[serde(flatten)]
         headers: CommandHeaders,
         target_id: String,
-        force: bool,
+        manner: crate::scenery::Manner,
     }
     let input: Input = serde_json::from_str(raw)?;
     if !input.headers.valid() || !crate::values::is_safe_record_id(&input.target_id) {
@@ -846,7 +846,7 @@ fn scenery_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     Ok(NativeCommand::WorkScenery {
         envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
         target_id: input.target_id,
-        force: input.force,
+        manner: input.manner,
     })
 }
 

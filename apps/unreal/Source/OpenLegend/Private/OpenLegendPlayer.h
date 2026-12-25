@@ -396,6 +396,7 @@ private:
     bool ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag = false) const;
     bool UpdatePick(FVector2D& Cursor);
     void BeginPick();
+    bool SwingAtScenery();
     void EndPick();
     void CancelPick();
     void CancelPointerGesture();

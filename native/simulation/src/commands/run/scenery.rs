@@ -4,7 +4,7 @@
 //! docs/projects/destructible-environment-tech-design.md#the-command
 use super::*;
 use crate::geometry::PlacementStance;
-use crate::scenery::{self, Binding, SceneryObject};
+use crate::scenery::{self, Binding, Manner, SceneryObject};
 use crate::state::{WorkCandidate, WorkContact, WorkRoute, choose_work_route};
 
 impl CommandCursor {
@@ -13,8 +13,8 @@ impl CommandCursor {
         &self,
         core: &'w CoreMutation<'_>,
         installed: &'w crate::simulation::InstalledWorld,
-    ) -> Result<Result<(SceneryObject<'w, 'w>, bool), Outcome>, ExecutionError> {
-        let NativeCommand::WorkScenery { target_id, force, .. } = &self.command else {
+    ) -> Result<Result<(SceneryObject<'w, 'w>, Manner), Outcome>, ExecutionError> {
+        let NativeCommand::WorkScenery { target_id, manner, .. } = &self.command else {
             return Err(ExecutionError::Invariant);
         };
         let Some(rules) = scenery::rules(installed) else {
@@ -29,7 +29,7 @@ impl CommandCursor {
         } else if object.kind.work.is_none() {
             Err(rules.refusals.unavailable.outcome(false))
         } else {
-            Ok((object, *force))
+            Ok((object, *manner))
         })
     }
 
@@ -38,7 +38,7 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
     ) -> Result<bool, ExecutionError> {
         let installed = core.state.installed.clone();
-        let (object, force) = match self.scenery_target(core, &installed)? {
+        let (object, manner) = match self.scenery_target(core, &installed)? {
             Ok(target) => target,
             Err(refusal) => {
                 self.refuse_outcome(refusal);
@@ -55,7 +55,7 @@ impl CommandCursor {
             self.refuse(&installed.ordinary_actions.value().not_applicable);
             return Ok(false);
         };
-        if scenery::speed(core.state, self.actor_id(), work)?.is_none() {
+        if scenery::speed(core.state, self.actor_id(), work, manner)?.is_none() {
             self.refuse_outcome(outcome(false, &rules.refusals.needs_tool_code, &work.needs));
             return Ok(false);
         }
@@ -63,13 +63,13 @@ impl CommandCursor {
             target: object.original.id.clone(),
             kind: object.kind_id.into(),
             point: None,
-            force,
+            manner,
         })?;
         if stances.is_empty() {
-            self.refuse(if work.falls.is_some() && !force {
-                &rules.refusals.building
-            } else {
-                &rules.refusals.unreachable
+            self.refuse(match manner {
+                Manner::Swing => &rules.refusals.far,
+                Manner::Steady if work.falls.is_some() => &rules.refusals.building,
+                _ => &rules.refusals.unreachable,
             });
             return Ok(false);
         }
@@ -160,12 +160,18 @@ impl CommandCursor {
             WorkRoute::Reached(..) => return Err(ExecutionError::Invariant),
         };
         let installed = core.state.installed.clone();
-        let (object, force) = self.scenery_target(core, &installed)?
+        let (object, manner) = self.scenery_target(core, &installed)?
             .map_err(|_| ExecutionError::Invariant)?;
         let work = object.kind.work.as_ref().ok_or(ExecutionError::Invariant)?;
         let actor = core.state.physical.entities.get(self.actor_id())
             .ok_or(ExecutionError::MissingActor)?;
-        let speed = scenery::speed(core.state, &actor.id, work)?.ok_or(ExecutionError::Invariant)?;
+        let speed = scenery::speed(core.state, &actor.id, work, manner)?
+            .ok_or(ExecutionError::Invariant)?;
+        let mut seconds = object.seconds_left(work, speed);
+        if manner == Manner::Swing {
+            let rules = scenery::rules(&installed).ok_or(ExecutionError::Invariant)?;
+            seconds = seconds.min(rules.swing_seconds);
+        }
         let mut action = Action::work_scenery(
             self.command.envelope().id.clone(),
             stance,
@@ -173,9 +179,9 @@ impl CommandCursor {
                 target: object.original.id.clone(),
                 kind: object.kind_id.into(),
                 point,
-                force,
+                manner,
             },
-            object.seconds_left(work, speed),
+            seconds,
         );
         let mut storage = self.budget.reserve(
             action.heap_bytes().ok_or(ExecutionError::Capacity)?

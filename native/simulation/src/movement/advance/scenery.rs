@@ -13,7 +13,7 @@ use crate::{
     host::retained_size::HeapBytes,
     narration::Narration,
     reception::EventScalar,
-    scenery,
+    scenery::{self, Manner},
 };
 use indexmap::IndexMap;
 
@@ -35,7 +35,7 @@ impl MoveAdvanceCursor {
             self.fail(&work.finished)?;
             return self.drive(core, None);
         }
-        let Some(speed) = scenery::speed(core.state, &self.actor_id, work)? else {
+        let Some(speed) = scenery::speed(core.state, &self.actor_id, work, binding.manner)? else {
             self.fail(&work.needs)?;
             return self.drive(core, None);
         };
@@ -44,8 +44,18 @@ impl MoveAdvanceCursor {
         if left <= installed.time_epsilon {
             return self.check_scenery(core);
         }
+        // Steady work ends with the object. A swing ends with its own stroke.
+        let left = match binding.manner {
+            Manner::Swing => (action.remaining_seconds - earned).max(0.0),
+            Manner::Steady | Manner::Anyway => left,
+        };
         core.credit_scenery(&object.original.id, earned * speed)?;
         core.physical().set_timed_work(&self.actor_id, id, left)?;
+        if left <= installed.time_epsilon {
+            self.production_result = Some(rules.swung.outcome(true));
+            self.phase = Phase::Finish;
+            return self.drive(core, None);
+        }
         self.phase = Phase::Done;
         Ok(Progress::Complete)
     }
@@ -91,14 +101,17 @@ impl MoveAdvanceCursor {
         {
             // The place chosen for the work decides the fall, not a step beside it.
             let strip = object.strip(falls, stance.point());
-            if !binding.force && strip.hits_building(&installed, &core.state.physical)? {
+            if binding.manner == Manner::Steady
+                && strip.hits_building(&installed, &core.state.physical)?
+            {
                 self.fail(&rules.refusals.building.message)?;
                 return self.drive(core, None);
             }
             let eye = Point { y: from.y + actor.body_profile().eye_height, ..from.point() };
             let range = crate::reception::vision_parameters(&installed, actor).radius;
             for (entity, _) in strip.bodies(&installed, &core.state.physical)? {
-                let person = entity.id != self.actor_id
+                let person = binding.manner != Manner::Swing
+                    && entity.id != self.actor_id
                     && entity.animal.is_none()
                     && entity.actor.as_ref().is_some_and(|other| other.alive);
                 let Some(at) = entity.world_position().filter(|at| {

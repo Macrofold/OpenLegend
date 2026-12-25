@@ -959,6 +959,7 @@ void AOpenLegendPlayer::BeginPick()
     const auto Modifier = PrimaryClickModifier();
     if (!bPickingBuildSite && Modifier == EPrimaryClickModifier::None && Attack && Attack->IsAttackMode())
     {
+        if (SwingAtScenery()) return;
         bAttackPointerHeld = true;
         LastHeldAimCursor.Reset();
         Attack->Begin(SampleAttackAim(EOpenLegendAimInput::Begin, false));
@@ -971,6 +972,22 @@ void AOpenLegendPlayer::BeginPick()
         bContextViaPrimary = !bPickingBuildSite && Modifier == EPrimaryClickModifier::Context;
         if (!bPickingBuildSite && Modifier == EPrimaryClickModifier::Shortcut) BeginPrimaryClick(Cursor);
     }
+}
+
+// In attack mode a click on a tree or rock is one stroke at it, unless somebody is under
+// the pointer. Ranged weapons keep the click for a shot.
+bool AOpenLegendPlayer::SwingAtScenery()
+{
+    FVector2D Cursor;
+    if (Attack->HasRangedSource() || !GetMousePosition(Cursor.X, Cursor.Y)) return false;
+    const auto Hit = TraceSelection(Cursor);
+    if (!Hit || Hit->Scenery.IsEmpty()) return false;
+    auto Swing = MakeShared<FJsonObject>();
+    Swing->SetStringField(TEXT("type"), TEXT("work-scenery"));
+    Swing->SetStringField(TEXT("targetId"), Hit->Scenery);
+    Swing->SetStringField(TEXT("manner"), TEXT("swing"));
+    SubmitCommand(MoveTemp(Swing));
+    return true;
 }
 
 bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag) const

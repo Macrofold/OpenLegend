@@ -4,7 +4,7 @@
 //! command checks everything again when it starts.
 //! docs/projects/destructible-environment-tech-design.md#player-choices
 use super::*;
-use crate::scenery::{self, Binding};
+use crate::scenery::{self, Binding, Manner};
 
 pub struct RuntimeSceneryOffer<'a> {
     pub category: &'a str,
@@ -42,7 +42,7 @@ impl NativeWorldSession {
         };
         let body = state.physical.entities.get(actor)
             .ok_or_else(|| failure("scenery actor unavailable"))?;
-        let speed = scenery::speed(state, actor, work).map_err(failure)?;
+        let speed = scenery::speed(state, actor, work, Manner::Steady).map_err(failure)?;
         let mut reason = crate::projectile::held_posture_refusal(&state.installed, body)
             .map_err(failure)?;
         if reason.is_none() {
@@ -71,10 +71,10 @@ impl NativeWorldSession {
                 target: target.into(),
                 kind: object.kind_id.into(),
                 point: None,
-                force: false,
+                manner: Manner::Steady,
             };
             if scenery::work_points(state, body, &binding).map_err(failure)?.is_empty() {
-                binding.force = true;
+                binding.manner = Manner::Anyway;
                 let reachable = !scenery::work_points(state, body, &binding).map_err(failure)?.is_empty();
                 reason = Some(if reachable {
                     &rules.refusals.building.message
