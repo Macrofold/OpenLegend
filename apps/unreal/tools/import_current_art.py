@@ -90,7 +90,9 @@ def scan_cutout_material():
         material, unreal.MaterialExpressionTextureSampleParameter2D)
     picture.set_editor_property("parameter_name", "BaseColorTexture")
     picture.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
-    attach(picture, "RGB", "BASE_COLOR")
+    # The picture's smaller copies mix the black padding into the thin parts, so give those the plant's own brightness.
+    attach(shader_node(material, "return albedo * max(1, .08 / max(max(albedo.r, albedo.g), max(albedo.b, .001)));",
+                       {"albedo": (picture, "RGB")}, library=()), "", "BASE_COLOR")
     attach(shader_node(material, f"return {SCAN_EDGE};", {"albedo": (picture, "RGB")}, returns=1, library=()),
            "", "OPACITY_MASK")
     scalar = unreal.MaterialExpressionScalarParameter

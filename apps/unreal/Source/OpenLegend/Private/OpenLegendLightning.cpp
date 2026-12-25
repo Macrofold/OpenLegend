@@ -82,7 +82,7 @@ namespace OpenLegendBolts
             const FVector Along = Whole / Length;
             TArray<FVector> Path{From, To};
             double Sway = Rough * Length;
-            for (double Part = Length; Part > Finest && Path.Num() < 600; Part *= .5, Sway *= .58)
+            for (double Part = Length; Part > Finest && Path.Num() < 600; Part *= .5, Sway *= .66)
             {
                 TArray<FVector> Finer;
                 Finer.Reserve(Path.Num() * 2);
@@ -103,7 +103,7 @@ namespace OpenLegendBolts
                 const FVector Out = FVector::VectorPlaneProject(Chance.GetUnitVector(), Along).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
                 const FVector Way = (Along + Out * Chance.FRandRange(.45f, 1.05f)).GetSafeNormal();
                 const double Reach = Length * Chance.FRandRange(.12f, .34f) * (1. - .5 * At);
-                Fork(Root, Root + Way * Reach, Rough * 1.15, Wide * .55, Bright * float(Chance.FRandRange(.3f, .6f)), Branches / 4, true);
+                Fork(Root, Root + Way * Reach, Rough * 1.15, Wide * .55, Bright * float(Chance.FRandRange(.5f, .85f)), Branches / 4, true);
             }
         }
     };
@@ -247,9 +247,9 @@ void UOpenLegendLightning::Start(const FOpenLegendWeatherFrame& Frame, const FOp
         const FVector Cloud = Top + Lean * 3000. + FVector(0., 0., 14000.);
         // The high camera sees only the last metres, so those carry branches of their own.
         const FVector Near = Top + Lean * 280. + FVector(0., 0., 1500.);
-        Shape.Fork(Cloud, Near, .10, Shape.HalfWide, 1.f, 9, false);
-        Shape.Fork(Near, Top, .12, Shape.HalfWide, 1.f, 8, false);
-        Shape.Fork(Top, Flash.Foot, .035, Shape.HalfWide * .7, .8f, 0, false);
+        Shape.Fork(Cloud, Near, .12, Shape.HalfWide, 1.f, 9, false);
+        Shape.Fork(Near, Top, .14, Shape.HalfWide, 1.f, 8, false);
+        Shape.Fork(Top, Flash.Foot, .05, Shape.HalfWide * .7, .8f, 0, false);
         Bolt.Bright = 1.f;
     }
     else
