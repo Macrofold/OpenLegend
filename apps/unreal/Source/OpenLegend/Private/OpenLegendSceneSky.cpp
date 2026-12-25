@@ -49,8 +49,8 @@ namespace
     FLinearColor DayMurk(const FOpenLegendAir& Air)
     {
         FLinearColor Murk = FMath::Lerp(FLinearColor(.42f, .46f, .50f), FLinearColor(.36f, .41f, .46f), Air.Rain);
-        Murk = FMath::Lerp(Murk, FLinearColor(.62f, .67f, .73f), Air.Snow);
-        Murk = FMath::Lerp(Murk, FLinearColor(.60f, .64f, .67f), Air.Fog * (1.f - FMath::Max(Air.Rain, Air.Snow)));
+        Murk = FMath::Lerp(Murk, FLinearColor(.43f, .48f, .55f), Air.Snow);
+        Murk = FMath::Lerp(Murk, FLinearColor(.50f, .54f, .57f), Air.Fog * (1.f - FMath::Max(Air.Rain, Air.Snow)));
         // Heavy greenish grey, the colour that says a storm is close.
         return FMath::Lerp(Murk, FLinearColor(.20f, .245f, .25f), .85f * Air.Storm);
     }

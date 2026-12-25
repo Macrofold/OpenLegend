@@ -809,8 +809,9 @@ def make_weather_materials(substrate):
         seen[name] = node(unreal.MaterialExpressionSceneTexture)
         choose(seen[name], "scene_texture_id", picture)
     clear = unreal.LinearColor(0, 0, 0, 0)
-    mist = shader_node(material, "return OLMist(color.rgb, depth.r, world, Viewer, Mist, MistDrift);", {
+    mist = shader_node(material, "return OLMist(color.rgb, depth.r, world, eye, Viewer, Mist, MistDrift);", {
         **seen, "world": node(unreal.MaterialExpressionWorldPosition),
+        "eye": node(unreal.MaterialExpressionCameraPositionWS),
         **{name: (parameter(material, vector, name, clear), "RGBA") for name in ("Viewer", "Mist", "MistDrift")}})
     attach(mist, "", "EMISSIVE_COLOR")
     save_compiled_material(material)

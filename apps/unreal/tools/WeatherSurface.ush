@@ -162,7 +162,8 @@ float OLSnowShare(float Cover, float Up, float Grain)
     return smoothstep(Low, Low + .28, Have) * saturate(Have * 20);
 }
 
-static const float3 OLSnowColor = float3(.70,.75,.82);
+// Darker than real snow, so that falling flakes, tracks and drifts still show against it.
+static const float3 OLSnowColor = float3(.57,.62,.70);
 
 // Tracks in snow around the player, 1024 texels a side. x is how far the snow is pressed down (0 to 1), y the
 // raised rim (0 to 1), zw their slope per centimetre. Nine Loads give a smooth surface.
@@ -313,7 +314,8 @@ float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
     float Buried = Stand.y * (1 - smoothstep(.55, 1.15, Stand.x / max(Air.Ground.b, .01)))
         * saturate(Air.Ground.b);
     float Vein = saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 3);
-    float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * .90, Buried);
+    // Some green must show through a crown, or it vanishes against white ground.
+    float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * lerp(.64, .90, Stand.y), Buried);
     S.Color = lerp(S.Color, OLSnowColor, Snow);
     S.Rough = lerp(S.Rough, .72, Snow);
     S.Spec = lerp(S.Spec, .2, Snow);
@@ -382,10 +384,15 @@ float OLMistNoise(float2 At, float Period)
 // Viewer: the player's eye, and the distance at which 95 percent is lost. Mist: brightness of the
 // lit mist, and the most it may cover. Drift: wind travel, share of low-lying mist, ground height.
 // The noise repeats every 40,960 cm like the wind: 40 cells of 1,024 cm and 128 cells of 320 cm.
-float3 OLMist(float3 Seen, float Depth, float3 P, float4 Viewer, float4 Mist, float4 Drift)
+float3 OLMist(float3 Seen, float Depth, float3 P, float3 Eye, float4 Viewer, float4 Mist, float4 Drift)
 {
     float3 Lit = Mist.rgb * View.PreExposure;
     if (Depth > 1000000) return lerp(Seen, Lit, Mist.a);
+    // A treetop between the camera and the player is far from the player, yet it stands in front of the mist.
+    // It gets the mist of the ground seen around it. Otherwise it would be a white cutout.
+    float3 Way = IsOrthoProjection() ? View.ViewForward : P - Eye;
+    float3 Behind = P + Way * (max(0, P.z - Drift.a) / max(-Way.z, .0001));
+    if (Way.z < 0 && distance(Behind, Viewer.xyz) < distance(P, Viewer.xyz)) P = Behind;
     float3 To = P - Viewer.xyz;
     float2 At = P.xy - Drift.xy;
     float Broad = OLMistNoise(At / 1024, 40);

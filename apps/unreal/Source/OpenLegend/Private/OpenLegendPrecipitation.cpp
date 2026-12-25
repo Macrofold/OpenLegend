@@ -218,6 +218,10 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
     const float Close = 1.f - EaseIn(800.f, 1500.f, float(Watched.HalfHeight));
     const float Banding = .45f * Gusts;
     const float NightGlow = .008f + .022f * (1.f - Frame.Daylight);
+    // Drops and flakes pass on light from the whole sky, which their one light reading misses.
+    // Without it they are drawn darker than the ground, and snow looks like ash.
+    const float RainGlow = FMath::Lerp(NightGlow, .55f, Frame.Daylight);
+    const float SnowGlow = FMath::Lerp(NightGlow, .75f, Frame.Daylight);
 
     {
         FOpenLegendFall Rain;
@@ -225,13 +229,13 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Rain.Share = FMath::Pow(Air.Rain, .8f) * Detail * FMath::Lerp(.35f, 1.f, Close);
         Rain.Fallen = RainFallen;
         Rain.Speed = RainSpeed;
-        Rain.Exposure = .022f;
-        Rain.Width = FMath::Lerp(.75f, 1.05f, Air.Rain);
-        Rain.Length = FMath::Lerp(7.f, 13.f, Air.Rain);
-        Rain.Opacity = FMath::Lerp(.24f, .36f, Air.Rain) * Firmer;
+        Rain.Exposure = .034f;
+        Rain.Width = FMath::Lerp(.95f, 1.35f, Air.Rain);
+        Rain.Length = FMath::Lerp(9.f, 16.f, Air.Rain);
+        Rain.Opacity = FMath::Lerp(.30f, .44f, Air.Rain) * Firmer;
         Rain.LeastPixels = 1.25f;
         Rain.Banding = Banding;
-        Rain.Tint = FLinearColor(.70f, .76f, .82f, NightGlow);
+        Rain.Tint = FLinearColor(.70f, .76f, .82f, RainGlow);
         ShowLayer(RainNear, Rain);
         Rain.Center = Around(Layers[RainWide].Side, Layers[RainWide].Tall);
         Rain.Share = FMath::Pow(Air.Rain, .8f) * Detail;
@@ -255,7 +259,7 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Snow.Eddies = Swirl * (1.f - .8f * Sleet) * (12.f + 4.5f * FMath::Min(Air.WindMetres, 14.f) * (.35f + .65f * Air.Gust));
         Snow.Banding = Banding;
         Snow.Tint = FMath::Lerp(FLinearColor(.92f, .95f, 1.f), FLinearColor(.72f, .78f, .84f), Sleet);
-        Snow.Tint.A = NightGlow;
+        Snow.Tint.A = SnowGlow;
         ShowLayer(SnowNear, Snow);
         Snow.Center = Around(Layers[SnowWide].Side, Layers[SnowWide].Tall);
         Snow.Share = FMath::Pow(Air.Snow, .75f) * Detail;
