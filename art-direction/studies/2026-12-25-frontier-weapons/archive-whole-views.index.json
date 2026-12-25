@@ -1,0 +1,132 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "whole-views-20261225",
+    "manifestSha256": "f181bef56a9db2df7795cbcc82ba86009d4ea87fe4534d99192d972de7db1ede"
+  },
+  "files": {
+    "review/crossbow-back-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "73bf3ea2b7873ce8c97418001d9040e83db38731c97c37ba75cf4dd4cc938029",
+      "bytes": 1198697,
+      "mediaType": "image/png"
+    },
+    "review/crossbow-clay-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b703d6e8d5f22b5a7ce1eea91309ee1a2495749a58274144873333e3dadf9fcc",
+      "bytes": 1084185,
+      "mediaType": "image/png"
+    },
+    "review/crossbow-front-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "033c647f485980a0e6766d0f42deb11df93753e4b92f860f88165202e7c3f975",
+      "bytes": 1197519,
+      "mediaType": "image/png"
+    },
+    "review/crossbow-side-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "34363e5470c4abdf1ffb99b239a87365fef7e05f026463b9b32ed1e4db8c314c",
+      "bytes": 1107702,
+      "mediaType": "image/png"
+    },
+    "review/crossbow-whole-views.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "804c1a2859cfacf2f666318def6046e888aa8dc75753f7322398adfc81bbae08",
+      "bytes": 372684,
+      "mediaType": "image/png"
+    },
+    "review/quarterstaff-back-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6c05e4dbda6062f57cc15642711734df7dc5c3e34814b66516003ee21af89157",
+      "bytes": 945190,
+      "mediaType": "image/png"
+    },
+    "review/quarterstaff-clay-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1c184f5309a32a9bce4aa247bf25ae53a75dd8eeab15d6089ad30dfc0ae8f7cc",
+      "bytes": 899925,
+      "mediaType": "image/png"
+    },
+    "review/quarterstaff-front-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ffe24cda3bf167965c7a6ee189531e4f04087d507079edd1cada06e49ae05764",
+      "bytes": 946501,
+      "mediaType": "image/png"
+    },
+    "review/quarterstaff-side-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5c12ece2b915347ceaf2ab06e4de9aee3af83811ad18791675d56eb05872522a",
+      "bytes": 944413,
+      "mediaType": "image/png"
+    },
+    "review/quarterstaff-whole-views.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "343925bc2b5bfed85383482dae9dbb837efc42ddb061677a985b22b72d202da5",
+      "bytes": 236956,
+      "mediaType": "image/png"
+    },
+    "review/staff-sling-back-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9014c8c9b29027486f42299a3beaf0ca26daf58bbab82adb9ba5e73554bf17c1",
+      "bytes": 962446,
+      "mediaType": "image/png"
+    },
+    "review/staff-sling-clay-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2701c87b9034cd97be66c8117beb1fea07c517f5dec30b51824a2ea8f9b6dc84",
+      "bytes": 953207,
+      "mediaType": "image/png"
+    },
+    "review/staff-sling-front-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "81578d39c23e62391f009c5b58be7ef4940d5e6c3c0eb19563312e15ee04ef54",
+      "bytes": 972480,
+      "mediaType": "image/png"
+    },
+    "review/staff-sling-side-1600.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ed1c1cc66aa029a95a41d672344ecdcc78c1bb59f9bce3649544caa5b5dcd018",
+      "bytes": 992220,
+      "mediaType": "image/png"
+    },
+    "review/staff-sling-whole-views.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "50fbeb51e492a0335ba1a309ab01a17f35e377ec52879ad8a2a5c14fd36539db",
+      "bytes": 366871,
+      "mediaType": "image/png"
+    },
+    "review/whole-views.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7db231a56ea2052de75339473349dd9a1c28647fe1d09773d2824b160f8cf7a7",
+      "bytes": 2546,
+      "mediaType": "application/json"
+    },
+    "review/whole-views.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b9355a8f948abd335280cb858009df71ce94ab1fb8530f3f3a44e33b510c767c",
+      "bytes": 4405,
+      "mediaType": "text/x-python; charset=utf-8"
+    }
+  }
+}

@@ -62,7 +62,7 @@ The [completed Rust game server record](completed/2026/rust-game-server.md) link
 
 [Combat and threat responses (CTR01–CTR10)](combat-and-threat-responses.md) owns delivery of the [feature specification](../projects/combat-and-threat-responses-feature-spec.md), [technical design](../projects/combat-and-threat-responses-tech-design.md), [repertoire scope](../projects/combat-and-threat-responses-repertoire-review.md) and [limits](../limits/combat-and-threat-responses.md). The same tracker owns [physical combat contact delivery](combat-and-threat-responses.md#physical-combat-contact-delivery), starting with arrows. CTR owns current delivery and unsatisfied independent acceptance; this index does not repeat its status.
 
-[Weapons (WPN01–WPN07)](weapons.md) owns the weapon set: making and finding weapons, their inventory facts, artwork, pictures and how they show in the hand. Read the [design](../projects/frontier-weapons-tech-design.md#add-a-weapon) before adding a weapon.
+[Weapons (WPN01–WPN08)](weapons.md) owns the weapon set: making and finding weapons, their inventory facts, artwork, pictures and how they show in the hand. Read the [design](../projects/frontier-weapons-tech-design.md#add-a-weapon) before adding a weapon.
 
 ## Skilled player action execution and real item quality
 

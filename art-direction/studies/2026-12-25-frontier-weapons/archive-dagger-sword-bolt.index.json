@@ -1,0 +1,1868 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "dagger-sword-bolt-20261225",
+    "manifestSha256": "6365064341592fab0ce4a3f12ef2623fca1033cfa496621ac933ff412275ea97"
+  },
+  "files": {
+    "bone-dagger/concepts/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "af8cd5ff901b95432cfe3c79e3d9faad08a236c52d16aa6e0fa612189c641cff",
+      "bytes": 3731,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/concepts/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "156392ef6c76954f62c66a4da3b985945f535f79e45318a06079159cd9713abb",
+      "bytes": 2071689,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/concepts/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "99df200739d920d2b4d7e498787560de409dbd676f6fb8cb5c275c9795ab6cdf",
+      "bytes": 2593,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/export/bone-dagger.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7cd50c6c0a161387579948c076fabf4548219511e1de6d409ac4eb2485f81af0",
+      "bytes": 12839693,
+      "mediaType": "application/x-blender"
+    },
+    "bone-dagger/export/bone-dagger.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c78b4c89c91b25232e8b4925c033d1c6af8bc19c55701b9f53d96766efd2e338",
+      "bytes": 12763788,
+      "mediaType": "application/octet-stream"
+    },
+    "bone-dagger/export/bone-dagger.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6c08c42486d62fed3a5d04f2f5e2e54ae8deede27cae8ad2966ff54f8eb6c69",
+      "bytes": 12328392,
+      "mediaType": "model/gltf-binary"
+    },
+    "bone-dagger/export/textures/bone-dagger-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1e10ee675cd0c372fe4a2fe5eab45809a812ce081666261a6cb80f9aeeeba5f3",
+      "bytes": 4511744,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/export/textures/bone-dagger-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f653b6794e453b4dbb8450a34467672be8e2c37ddaf45e7cf50d9e38499bc7e",
+      "bytes": 4115998,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/export/textures/bone-dagger-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec6a9c3f5ad55531020515a50012e42c4001894caa20e3ae4845693683a9c0cd",
+      "bytes": 1950904,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/bone-dagger-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e8f2fd7d77dfc139f499446a9a395f0a57a467638fc09a674e2c398e5758c10b",
+      "bytes": 2682658,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/axis-tip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0ff7dbd2a010ed22431ff58a3cb9225c711154a1b9579fb26c28afe2617c87aa",
+      "bytes": 557769,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/blade-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "76024d19b978b42a97136b9f998e5e979319d02c3dd8ca0364945eb220356715",
+      "bytes": 1208395,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/blade-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "deba510a2a52657506cd969679ec1fec38589e1d8b0928c4d5d7e0f29e39e9f4",
+      "bytes": 1279662,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/blade-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "405da7e6bbdc164edd751e3b1de44798cc0be795d893a46d00b7eb7d260f6f5d",
+      "bytes": 969259,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/clay-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b456d6d742023b4cb357d09b5013a9dc84479d0a57e8b575b7a36e04823b7a59",
+      "bytes": 468894,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "01c99b79e05b9ecab527ae3afc826bfd14fe8dc05c8de97821f7152cbf5b703b",
+      "bytes": 475944,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/clay-grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fdcc5a090ebd55b6d5aa63848ac280b79cbca6c24ec473b866e53e5d0ba4e0bf",
+      "bytes": 1407698,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/clay-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "085912730fe904659ae4dbe16ef940a1072f7376fefa8b6e2666cf16612edf1f",
+      "bytes": 487442,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/clay-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5570bf5e243e54202dc93d5c933f911109b9f0943820d356d659005fe2e8d7d4",
+      "bytes": 463495,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f4e4b5fa24ea48b740d7a85b405fa5f8d4d968db5831496f7ac45fd737ea8898",
+      "bytes": 671551,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "241fd475f7da507b527cbf5698a72219cbf45b1228acdf8fc1ec973fda267241",
+      "bytes": 698716,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b004cd89ce958a9a90be1136bc3f83b022a15b7f29f5bd12c29725870e6ebda3",
+      "bytes": 589772,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "299ad3b944f59fe3af8a171e329dc4ed6323b6b0b5e3a8a9afb259d6f35e3765",
+      "bytes": 676170,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b8372d86d467eae07c513da7d8e1c73bd819fb84dcdbed953e3f7a1254590325",
+      "bytes": 650819,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6127a06122d6fcf2144dfeae8a2e4230e12bc5314fe5e520dc4f186ce9db5693",
+      "bytes": 591254,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/grip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0a653f8b64f5d2f16ffdc5b2c3254d13e98ef7380f64e2ba6a623dca209652c9",
+      "bytes": 1873218,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/grip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a0e2373c6f9f9b1d2fae2a92c0dd420ba1e8330aecfe67e30fbfc88f96703a56",
+      "bytes": 1890348,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/grip-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8626c47740190f911d442a6df955247ea5d567aa7f178592b38a9f0859727b7d",
+      "bytes": 1791173,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6a325f9a2a43be8c097db0d92251a21b3242cf6d27081aadf90df76fd5a84ec",
+      "bytes": 1898287,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/grip-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f884ada91e390b5347d1fc247324683d552a338f116bddb02e2c19eeb07a5898",
+      "bytes": 1794431,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/knob-end.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd76696688eaee1e2c0029c9da35936af37d2e0a529d729d4d1ed937872c6504",
+      "bytes": 871085,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r1/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "140a32ee25941b3a75f47cf0f817a4b65b2b6c3046c4364e2ff3bd494d153e20",
+      "bytes": 899,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r1/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5ccfbf41138abd76412453fcbdb8cdddfdb99003104fbd5a044e8d755d3ad389",
+      "bytes": 939,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r2/blade-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "36b3e97674d8305f3671bf77244cf8ccc2c2bbeaeb402a568d575c57f58ab9f7",
+      "bytes": 1216793,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/blade-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "64c40870ccbeafbae4dbfe54ef7d5162511caf8d7144b00a3ebeb7d8874ea07d",
+      "bytes": 1289311,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/blade-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "103422738f9073ca2e578f806f65cafe3339f269910601dbb68840a55de5ecff",
+      "bytes": 975330,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1bab70ff0656c5edf25c355cb965958d792e81b0ec4ae65a72f96921afd8dbd6",
+      "bytes": 679315,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0ea29c60bd66085bfd267fab309381917ffe2ece5c65e20b3bdac78f1ffe076",
+      "bytes": 707713,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cf00cfe6535c45033bdfcd88b715effa810ada8e581057972389c51bb666932",
+      "bytes": 595682,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b499d5ccc25003048b3f073f2cc26adf4ee3e64e5d59fe19094c2d23fd7efbb",
+      "bytes": 681183,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "48ca1f665f9ffe40704adcb87d845d63e3ff122739fd0cb61c8263e6f87ba5cf",
+      "bytes": 656732,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "18f0234f387e5abdb5cc3f5256dd98fbb9f788a1daf202f9847f4de993c0dd9d",
+      "bytes": 598272,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/grip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "33ca2b5f2f8e392fe2b314e4801358264c18d25dfc3ec0bf1ce89b0fd05ed3fb",
+      "bytes": 1906250,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/grip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "de849962e49cc119822b251cce5c7c0d7947d9facfac99d1f034f7f266a5c019",
+      "bytes": 1924049,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r2/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3643328be00ebc3d64b26b53d51f934b64aae27cdcc5a4e7e787199b54299b0",
+      "bytes": 898,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r2/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22ce3e6ffdf4670c6fd17f14d03b9cf60784c822bec7bd56ac7ff1beb823f79b",
+      "bytes": 938,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r3/blade-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bdb9b6fd0f90c2fb5b2c59ba716334496ecfa88942ac3ea50bcf3b134280ea2c",
+      "bytes": 1210930,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/blade-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9de81bae1259f8c600a3e3cfbd4731896335228a34522a6c3522a24e6846d96d",
+      "bytes": 1293854,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/blade-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f57706192a3cec5dafc0e2e94a469bc69c7dd937edab62fc9c6acc556d231ad",
+      "bytes": 961155,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d4321e73a9317b51e0bea60682de9a3a7c9a806929bf64ed2d60b6d857912002",
+      "bytes": 677328,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c647d5cf8280d9ab660cc36c1a853040e35b17ca14965d6928d0512e4ac3db52",
+      "bytes": 708189,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9ea887d9478fab0669e0c7e6274d7799fc3f0dd90228f922a517819ff3cc0b90",
+      "bytes": 680465,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/full-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0febd7933dba7ba0568b84785039f4c599fa5461edb4ba019eab2e51b3338890",
+      "bytes": 654387,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "15078886ae416b2382c47d44f14b9392ab9ab34d5285a611853bb91be446f865",
+      "bytes": 593554,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/grip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec518185aec376ae711d96a896b8566df903848c5ae518869897cb4be916dda0",
+      "bytes": 1906450,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/grip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f579dc89f55a3f2766f4be57a451de29bb7fe3acf3973d2b12b4155fe1c1083",
+      "bytes": 1925178,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "91a73ca8eb036071eb9b3a4edd19cf5c4b37b5751e1eca88da66906b07433e76",
+      "bytes": 1929141,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r3/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "765319720213fdbecc7af1da29ba70dbcd0d10ce925b42f690191be9f969e30f",
+      "bytes": 896,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r3/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2429b99a1209627cdd26d83e8efb3c3eb80b47f38e8484f617063bcb41b580a8",
+      "bytes": 936,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r4/blade-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1c60c40d57bb48ced0a7c447429f3965b870c76433581c60f64df0d448819441",
+      "bytes": 1251164,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r4/grip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cf382aaa30d8ea92378b32e09cb15a0bc3bfa91d44d196ecc49351a1f9207de3",
+      "bytes": 1902109,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/review/r4/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f65115d8507c18a0fdd7ac21d5a0ca965c054a9dd1a0822f47521c946d4388e2",
+      "bytes": 896,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/review/r4/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1c298ea17e1d8ea453e79bb69548975ff502c914ca94d9b5cc0c1a9cb8d1d2a8",
+      "bytes": 936,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/views/guide-blade.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8351aa607596c3cc45da909d65675f585290c6a2399836bb4886b8e2b642e782",
+      "bytes": 846473,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/guide-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4dc5c4a4a69905d728df66b5f44cf52b72b5cb155350472d187d5d76dc00358e",
+      "bytes": 544151,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/guide-knob-b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "94da6333a2e030f8126ddaed8a08d4151dfe1e53b680c4d7aeb092ed12c58a5f",
+      "bytes": 176736,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/guide-knob.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f9ebf606373bdc21ace010e8cb0c898385a8e4f6d0d94489d232755efd6f11f",
+      "bytes": 717284,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/guide-knob5.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0a10cc7e9d00667a70aa6d3ebef7ae9714c32f7c529bdf5fd715219d48c577ba",
+      "bytes": 1015531,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/ref-blade-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b195a86cf48aae77caa4f070ce023c157388c872473056a8c13106429d4bdfc5",
+      "bytes": 974751,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/ref-grip-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "da877cd2c9efd570b2539004d5e0258f8014a045b4881a85d33913409a6d73ca",
+      "bytes": 1557248,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/ref-knob-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "602ae13f203f1e223afaffb38c9dba453de9b5bfc11d512d2ea46c6dfdceffec",
+      "bytes": 797599,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/v01-blade.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "99e09a1239030f5da516a4c9981d5535fa7496bf894ca778276e4074be2b453e",
+      "bytes": 3611,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/views/v01-blade.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "445dd1837a162428ce97ae64a002ace7436c477dcd080d4f030709f48bbf3c02",
+      "bytes": 3511468,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/v01-blade.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3022bad44f970e879f70ffcbefcf4e186cd52dc5bdb5ed5975e292e909c73043",
+      "bytes": 2158,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/views/v01-cord.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4531491a550aec397abf4b25b8c8c0d5e0dd85f4c95b31d4396e458033b4fd36",
+      "bytes": 2907,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/views/v01-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e84050ebdab06e8c20b553a2ffdc39ce623ef792f31e99e3e2fbd7378e0be86",
+      "bytes": 6340700,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/v01-cord.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f022a026b6817cec858cf922c23713194f53139f7710b0cd4cca0e9488dae239",
+      "bytes": 1460,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/views/v01-knob.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "75857d216b8f1a84ad08afd4c86e0e425a2b7639d5d1cbd2ae11ee8301c6bdd5",
+      "bytes": 3416,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/views/v01-knob.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bb19e2093034c221c0bf13ba545227a0193f86a948b7f2fc5696ab283b14c56d",
+      "bytes": 3459097,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/views/v01-knob.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "51f355a20f0ab033a6c80894c3832a3e9121a48adbb4a13a157331afe668a144",
+      "bytes": 1970,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25a34900a44412fbb91e993f2ec67a881edeaf8579b65215bb588d926f959c4a",
+      "bytes": 4168,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/bake.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e595df59730c818a4345fbda97e206db7f1badc8d574d4ad61b1918cb589575a",
+      "bytes": 12016,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/blender-r1.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "10440e57d1dfe3c74d9992474e0ea1224204a1796c9b10b41ddce4fb4e5a19b3",
+      "bytes": 6238,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/blender-r2.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "837f5cfff7b3fcf842917fc2e1bf8265219f505112fcae34389658ef271a3471",
+      "bytes": 4775,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/blender-r3.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9da8add559c34ead2af5b43eea52b319234155a015af842434c02d3d45f23c3f",
+      "bytes": 4767,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/blender-r4.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "706aa9adf73aa60493f49c0ead612278f8dc8a20b619f32bf90e61dd21384251",
+      "bytes": 11443,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/build-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a31e1f25ac51d27340eb8474ea03f850aab107ebc6823b9d81d43f828e87697f",
+      "bytes": 6547,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/build-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "422fec364d747ec182b05c256e12253b94d4f10d71db7996b515249fe32998d1",
+      "bytes": 7052,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/build.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "301dc387e5b55698022081525b82d721762bf3937da85a1894b486c1dc9b85cd",
+      "bytes": 1420,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "bone-dagger/work/build.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac2346efa172127f3899ef3fda5a8072f1acec8fe66a05f4b3df52a182755273",
+      "bytes": 8578,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7f591c949804980eacdcd8b8bcacf4e898a353323494d61e746ee4c515b07b15",
+      "bytes": 244088,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/clay4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fa68a8aab278a3e35159c783ab12592d374b7b64e42bb67d5c8e2266aa1c1016",
+      "bytes": 691105,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/contact.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "68450dd20460e0452c31cd27838bb94a7e25f671804d52721632b1a233051090",
+      "bytes": 2523,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/gen.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c9d8e1002e27a199a16da6c0b698dcd0f3acd92cd6a7450c5f7e37b52170283",
+      "bytes": 931,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "bone-dagger/work/guide_end.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8d0f4658d350b407d0c687824ca85d060551114135d01cafb21235fca7a4e59b",
+      "bytes": 463,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/guides.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2a0ca9108735cb18fbc1023954ca46953689ecefedf4478b6019623e44774b4c",
+      "bytes": 1280,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/kit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b8a181db7d605693a733e84c0f40a0aa3218e60c69db08070d3b99d3ad1a9098",
+      "bytes": 10554,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/parts-before-touch.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3f8011c911a8868f1f86f1618b9c0d93636bf57a056c0dd94d653d42eb82423b",
+      "bytes": 3238632,
+      "mediaType": "application/octet-stream"
+    },
+    "bone-dagger/work/parts.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3d5d654a13c51308934db76c40396789069d30281b30f29d16b2d71a99b81b26",
+      "bytes": 3237288,
+      "mediaType": "application/octet-stream"
+    },
+    "bone-dagger/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5f19a89f4a2bd3ef0c3408f3fbbbe0cf735518fc8f4ba1f2bea0bcac3e1b4ce0",
+      "bytes": 2750,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/run.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "005d9da520a5d61c130eccb79d38dd2d687965738cd40df2e0f773f1bc9406bb",
+      "bytes": 1017,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/shape-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2298c0b23b82c577b29b6cebb1b6c09e59b562c43cc6d01e78cd3189d1e03be",
+      "bytes": 7474,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/shape-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "df50c4e466e67bde511adb43a4a0846480b173f0bb4266ea353c68a4af3e3062",
+      "bytes": 7906,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/shape.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b7cd1a972ab6964310e8dba682d6cd2730ddaa72044c9a8c0fef2a57aad36999",
+      "bytes": 7989,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/sheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a91bb37a7f65e54e9896d8446c98e5b271b31ffd7d1f79e40f34858ee885b205",
+      "bytes": 614,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/shots-all.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "57354d439754ffbaa1fc0ebdf4e428c7f90a4884e10a7b9f570316ae679e344a",
+      "bytes": 1116,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/work/shots.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "01e9a9e59c1f8ca69730561ff6f78d11f274270928a8e9e9a53dff6680eba3eb",
+      "bytes": 763,
+      "mediaType": "application/json"
+    },
+    "bone-dagger/work/tex/bone-dagger-basecolor-before-touch.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "054fdc9809490bff28611e7fbda675d73eae4161bb88354035186456222d83ea",
+      "bytes": 4512042,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/tex/bone-dagger-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1e10ee675cd0c372fe4a2fe5eab45809a812ce081666261a6cb80f9aeeeba5f3",
+      "bytes": 4511744,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/tex/bone-dagger-normal-before-touch.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b5f4c383fb65c3f3f6a78ee6e58ad0261debfe76582d59b1d8b7d0515f233f41",
+      "bytes": 4117170,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/tex/bone-dagger-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f653b6794e453b4dbb8450a34467672be8e2c37ddaf45e7cf50d9e38499bc7e",
+      "bytes": 4115998,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/tex/bone-dagger-orm-before-touch.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fbaf267fef0a1d5d73e4628cb2ca6dfe4ca169d0b8265925b5c1d7e466304edd",
+      "bytes": 1951303,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/tex/bone-dagger-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec6a9c3f5ad55531020515a50012e42c4001894caa20e3ae4845693683a9c0cd",
+      "bytes": 1950904,
+      "mediaType": "image/png"
+    },
+    "bone-dagger/work/touch.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "846702916ca71b780a78cda52e6aacb25189cf20e72dcd2a9dccfbf2cb5011d8",
+      "bytes": 2630,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "bone-dagger/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b2bd220854b930c5eb53ea20ec06cc7efdded839c6cea10db5b4643fa6e7b710",
+      "bytes": 3297,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/concepts/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a9bfb3be43d5cdc057dd08c9ee09c2edffac9f26362ec73a58e5a1cf2db2ce95",
+      "bytes": 3674,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/concepts/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0ab1ded3db8b5ef73b4a6d1a0f159fd690bc8acd6dee54378fe2e0564495c2aa",
+      "bytes": 1979850,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/concepts/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d9296c7e25cde665b0b9535f7cc1c88d6100efbb7019d369c2b3d089574f9e4b",
+      "bytes": 2535,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/export/iron-short-sword.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c3f51913796173f9b0a5ebed229a7d813b7137c229fe18e6bcbefa035f4e3d42",
+      "bytes": 13058574,
+      "mediaType": "application/x-blender"
+    },
+    "iron-short-sword/export/iron-short-sword.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6a237240a1b3fbc641f7a287a060656787b89dab379c7372374726d53838d53d",
+      "bytes": 12234124,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-short-sword/export/iron-short-sword.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "60dca397c535433069abdbaba737a1f3424d6c161118f21670b5d308fcc32276",
+      "bytes": 12930176,
+      "mediaType": "model/gltf-binary"
+    },
+    "iron-short-sword/export/textures/iron-short-sword-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "99b636e0a0556578db6503103b02bea371d9c88b93e00379d04ef358fae8a7f0",
+      "bytes": 5867468,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/export/textures/iron-short-sword-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bcf78762ddc6dce419874b4e69521ec2d38f248ab1b58ad4488075819033702f",
+      "bytes": 3336585,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/export/textures/iron-short-sword-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "03cd518328916a27b2e0cd22da267144d50bd3312a7f5476079816c30c382122",
+      "bytes": 2264782,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/iron-short-sword-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a1a63e448f62d6d3180aef220d1b159a67da333affd3404edcd5def42544158f",
+      "bytes": 2161677,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/axis-tip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "099758d689a094fd1442a7e7615a38c13c660c9d2d936263f902d73d5f733eff",
+      "bytes": 813552,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/base-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "70d65a82643b67376ce4b188a64d3e8751a1156517cdb0ae6663837ce174f328",
+      "bytes": 1169673,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/base-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "abd825bfb84ae7c28dd62e67c6c05a1b07a98d1c441f0f26a5cf75a1ebf17174",
+      "bytes": 1137570,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/cap-end.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "efa13f99f336665d8815971dbb19aa8e091582dab6ae94ae9462fd27b11ab7a8",
+      "bytes": 814563,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/clay-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e00830200e9c63405c0e0d023ed750fa84205190df93d3c9dfcb46b21f4ecb56",
+      "bytes": 529284,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43a559abab7db933bf04237b7d2406b6292545a64f033b976cdbcc138f529c37",
+      "bytes": 528965,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/clay-hilt-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cebe50b2e06d54ba4c474d7cedaa55a062c1b657f06bbf35cea787524d02dd6d",
+      "bytes": 1260607,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/clay-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "418c2a8e1fab7caf9f1573e6bae7e0a6140d93b454d28ec81cae73c5925e46f7",
+      "bytes": 539298,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/clay-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc12ebbbd1de8bcb27a8d42bc5d46fc1c411f9236c5b1b26faea90bdb03fb8c6",
+      "bytes": 533041,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7bfb52c1f0dadfe38c115a5f267771fe182e61113f2b8010c75dcc8a71158409",
+      "bytes": 804310,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f6f79dfc176a11fa74a93e52dbd6fa86654deb7b4f2d87190eada454a35aa45",
+      "bytes": 801574,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8806b0469c5e314a87ff25c71febdbe62244d631985d3cdf3e68f650a8a5781c",
+      "bytes": 574537,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d34905f3ee46c6bd6e9da58dc957746a773434627317642e520b7fd4833428d",
+      "bytes": 743189,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "472f61871f5862c58327c1eb72e66b59b036c77c8591935b5a655944aaa75892",
+      "bytes": 777347,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f4b9881a5b48ae9d83acb7f5a0e0cbc7cbd73dcfab863e58d79268d3073553c2",
+      "bytes": 573988,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aa50ec9f3eb6e3dc9306cc17ae958432a3f9e0ea0151155913323996bfc554d0",
+      "bytes": 1587697,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "16f31ef97ae9ba66b392f47411da63a06b67f9ca3a430233240fa46d74fa02bd",
+      "bytes": 1590118,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fad1a9597896745e340987491bc0b51971a5cc12128a47f1a559617642006378",
+      "bytes": 1426823,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1de8e416a806d8e502cc8df78ff94dce1fee5db117876145e3ee58728cc45fce",
+      "bytes": 1579105,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "30f0db68e97a1e7a8dcfb3fa325fdd1a49e7c633f504522ecb30698abad128bf",
+      "bytes": 1586530,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/hilt-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3240fc8bde514063b4b80664199edfb72404fb19824bec01026b8cb00b170d5a",
+      "bytes": 1423233,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/tip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eb34f6a02070a27234428a996c976366018629f15d0f1c156914a02267ed2bf9",
+      "bytes": 1009715,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/tip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "68daa04d6c835e3512f95d4985b879dae4f81f59600ed6718145cbb772497867",
+      "bytes": 1015236,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/tip-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "896fb71306d9cb8eb8aac7265cfabf07533e22523b492e3c618c90f86942742a",
+      "bytes": 676462,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r1/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "56525c9e0a2dfa05702be53a743238cf14ca09316862228442cdfd850bc8c45a",
+      "bytes": 2146,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/review/r1/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5247070de95b3bfc8b31921d3ba99ba7b22089e89ddd76884c26d9a79af6f840",
+      "bytes": 2191,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/review/r2/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "142da7c154dbbd655f90b92c62da4226740b9d8f269d69458c2d749789789334",
+      "bytes": 812375,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r2/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c810a22da33750c122628c84bb543694c80f7777b786a8edbea07f96cd0d32d0",
+      "bytes": 807515,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r2/hilt-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f78e802e0e19ca7d765994044282cf9b00bd2582e4ff289b3fbc4628b1b90f91",
+      "bytes": 1603177,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r2/tip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a29a03adc45ca0746353907300776fec14fd8d7b87c05734f9dc15d19e8b41b1",
+      "bytes": 1022312,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/review/r2/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "96f9cc7d3198d49f918bd25ffda014afd8bb8da5697678dd199741a615f2ecec",
+      "bytes": 2141,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/review/r2/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "989cc1528608ee0ad74c111bafc10f5c1a67125d20295a7141ec6f928e822444",
+      "bytes": 2186,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/views/guide-base.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "039f5091a807a3a0275ce1efcccc35e29909f91f84ccd607122ea31cbc9465a5",
+      "bytes": 936375,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/guide-hilt-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3cbec2d98c5877b2206da6fa51d12ac534b92c6376e0f7ef36ce8cb75dcb5c17",
+      "bytes": 681306,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/guide-hilt.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "638dddb8d172d480b848dcf3730e9496a058601345518f1c3d28d0e1df588877",
+      "bytes": 930319,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/guide-tip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0b55c3881e43034983d6a36df7704c59812d06827bc8a90c54cd9aab31029b3d",
+      "bytes": 680538,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/ref-hilt-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b260218aea8da575d19ef4d38f9f6f27394206286671fcfbe094d31282c8bed5",
+      "bytes": 1021724,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/ref-iron-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f5b647cd19de43a5d5363bf7c89f645e6b682aa040a45437bbf2c47751d24e02",
+      "bytes": 1136173,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/refused/v01-base-unused.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a3d86b1e818098cfc0a814e6769d089efb89f4bc6337a4780c4dadf18419260b",
+      "bytes": 2376,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/views/refused/v01-tip-first-wording.err.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "02dd22d0ba97136e8ee30d89e24a05a87b8c3d1eba818dd17bdacc393902c6af",
+      "bytes": 73,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/views/refused/v01-tip-first-wording.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2da53bfdfac9ae22425d954b8b0555b412f851276008b349a784e631ae53fdaa",
+      "bytes": 3417,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/views/refused/v01-tip-first-wording.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "02c854e911aeb9f729a0a06eeaf899a069a41a0c78c9724be004c326ceb818c4",
+      "bytes": 2235,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/views/v01-base.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "26f657987e5fb65d32f6530dba2435b7d94838acf8433315060a13e94e66def5",
+      "bytes": 3691,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/views/v01-base.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a6b1db811fdb5700634886b87ba0c9209854a4f2dbd6a50406fae3460bb6db20",
+      "bytes": 4154335,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/v01-base.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0c66fab27ae98faeaf189fccc5c65c5a92fc00ef0f5881d406d86b43f26d3755",
+      "bytes": 2245,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/views/v01-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e84050ebdab06e8c20b553a2ffdc39ce623ef792f31e99e3e2fbd7378e0be86",
+      "bytes": 6340700,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/v01-hilt.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ce454f485efdbf04837cc2b57606ea2d6dc3611a19d788c534477307e69165bb",
+      "bytes": 4092,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/views/v01-hilt.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "84178fda7e803eec3d5cc1f0462737cea1b8192adbe5e4b89e1e61a2555a740b",
+      "bytes": 3670451,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/v01-hilt.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bbf47b89cbcacfbabe72e7b6810955b8c2831b2a0f6116d9e2a6a0f4118a7258",
+      "bytes": 2645,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/views/v01-tip.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c3ce7a3b22e19eacc8de7f30a6d4c521df133b2f71ee6707ee77111eeb8c09c5",
+      "bytes": 3632,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/views/v01-tip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cd6114f6d6ea72a0df79f9f427e743d3a4972ca2abbf86825fd82638cbeba5f",
+      "bytes": 3457732,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/views/v01-tip.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "983294ede3518cf942f5cc4c2112b38ee207d70e7cffe304caa10ee55c7127cc",
+      "bytes": 2186,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25a34900a44412fbb91e993f2ec67a881edeaf8579b65215bb588d926f959c4a",
+      "bytes": 4168,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/bake.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f0e91123d51f6cc40cb9bb6338bd83a749af707687a4f91158de7947f8ad94d",
+      "bytes": 12015,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/blender-r1.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1c6c6f9cc751e7e77a513288a05f5f74ee4021b1d41100dea60e8a900b7b783f",
+      "bytes": 11531,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/work/blender-r2.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "42a85bae5739ac4256086cb3a2cd5d129313fb06c0e4345b7f1e2a2df2b144ab",
+      "bytes": 39,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/work/build-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "44cb6ae8217c1ba4d5cb51edcbe289c4d74d628372188de6a34fa3f10949f389",
+      "bytes": 10132,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/build.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ce72c01c55dbc73110ffed6323e5b95c7a5ba4345070a2c99d4b4be677cef6b1",
+      "bytes": 1344,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/work/build.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2b1f2fd34bfa4a4ea9f4727f13e05aebf11fc89b698b708d4c71447e92a0d76",
+      "bytes": 12278,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "048b9d25a5f888db3fcb61b03701a73761d32a05c066f4308c03070f28fe4a71",
+      "bytes": 101722,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/clay-hilt.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e504c5f23ea328e95dfdd9f4b834f6980babde345f8783bdbc37e53ee5a65824",
+      "bytes": 476511,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/clay.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "24bdd21228fc69d13c55408148a8a7e0b83c43dc2f24d7323b4e79dec7589256",
+      "bytes": 249,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-short-sword/work/clay4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2722093a1260c3f18c2d1420953dde04329724d829d824940c9dc3693ed11ab",
+      "bytes": 73673,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/contact.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "68450dd20460e0452c31cd27838bb94a7e25f671804d52721632b1a233051090",
+      "bytes": 2523,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/final.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e56d593d8088798453006fd21e965896157561ac22d3c7d26e22a619e5a36a71",
+      "bytes": 1406,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/gen.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c9d8e1002e27a199a16da6c0b698dcd0f3acd92cd6a7450c5f7e37b52170283",
+      "bytes": 931,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "iron-short-sword/work/guides.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f7fbb09b74b31d7acccbb408976b47cf9dc6a16a549c726677d57e1b4985da42",
+      "bytes": 1212,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/kit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b8a181db7d605693a733e84c0f40a0aa3218e60c69db08070d3b99d3ad1a9098",
+      "bytes": 10554,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/parts.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95cc6b91252c8fd2287c8b107e5ca99c20e02305776e44007abc27be067a68ab",
+      "bytes": 3391504,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-short-sword/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5f19a89f4a2bd3ef0c3408f3fbbbe0cf735518fc8f4ba1f2bea0bcac3e1b4ce0",
+      "bytes": 2750,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/run.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "005d9da520a5d61c130eccb79d38dd2d687965738cd40df2e0f773f1bc9406bb",
+      "bytes": 1017,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/shape.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "41a1eb26bacb5044cb9f36ff389dc1b11e0adc8905b7428975854ca7fa99d915",
+      "bytes": 11963,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/sheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a91bb37a7f65e54e9896d8446c98e5b271b31ffd7d1f79e40f34858ee885b205",
+      "bytes": 614,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-short-sword/work/shots-all.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bfed147d7532ea24de0e7351b8fc47b0e19e78a0b6a897b000ad5b92e6e2250d",
+      "bytes": 1230,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/work/shots.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5c262f932094cf4b962a41e09dca0cdd751c763c6c774e172c4f49b00df9479a",
+      "bytes": 932,
+      "mediaType": "application/json"
+    },
+    "iron-short-sword/work/tex/iron-short-sword-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "99b636e0a0556578db6503103b02bea371d9c88b93e00379d04ef358fae8a7f0",
+      "bytes": 5867468,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/tex/iron-short-sword-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bcf78762ddc6dce419874b4e69521ec2d38f248ab1b58ad4488075819033702f",
+      "bytes": 3336585,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/tex/iron-short-sword-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "03cd518328916a27b2e0cd22da267144d50bd3312a7f5476079816c30c382122",
+      "bytes": 2264782,
+      "mediaType": "image/png"
+    },
+    "iron-short-sword/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b2bd220854b930c5eb53ea20ec06cc7efdded839c6cea10db5b4643fa6e7b710",
+      "bytes": 3297,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/export/crossbow-bolt.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac7289bbf5af3c1393c9c9667a80d009e422c3681eb621c9064db88b544ea8f4",
+      "bytes": 2783858,
+      "mediaType": "application/x-blender"
+    },
+    "crossbow-bolt/export/crossbow-bolt.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dba052d7662b6d4fbe02850693d8ffc4fe0a9e552f6b8f4003e365a8f4b33960",
+      "bytes": 2366508,
+      "mediaType": "application/octet-stream"
+    },
+    "crossbow-bolt/export/crossbow-bolt.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0042b7178c6081eb25244e58943b837bc25067e7f8834add3ad8e3b83cf9b2b6",
+      "bytes": 2732856,
+      "mediaType": "model/gltf-binary"
+    },
+    "crossbow-bolt/models/crossbow-bolt.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "921cd09e270be25db2746edee4c6b7f0bfb8a294b50acef8c3567078b47b53f0",
+      "bytes": 912644,
+      "mediaType": "application/octet-stream"
+    },
+    "crossbow-bolt/models/tex/crossbow-bolt-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5bed69be61e0ed57b6ed747bd94357e994cb862955f127eedf2c40ba55e94fe7",
+      "bytes": 1265513,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/models/tex/crossbow-bolt-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "106948b84fcbfcbb1d02565d18763e6092041029ab95ffa8cb51667c4b0b76c5",
+      "bytes": 665903,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/models/tex/crossbow-bolt-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fe4a8430d77497b02c5019f38b2f7645c65193328934740275bf3cf7e3f5bbb0",
+      "bytes": 562104,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/blender.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9547e03c65c6da2b5c26021278b9d7f4b1b0653b678571b541413b13f9adb76b",
+      "bytes": 6883,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/review/build.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "80f0bb38b21aafc9f681b5dfa33c5aa8115bcf335cb4e4af15cf688acef7e14c",
+      "bytes": 243,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/review/check.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "015377e9f039f26fabcc6d81bc72361abadb29d62f35049af48300bb98c74bf5",
+      "bytes": 2105,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/review/crossbow-bolt-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7dbe653e52fd1fedc124915f7e64a6e71426ef144595dadae80113c0c1c00fd1",
+      "bytes": 3114930,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/panel-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac1dde964ffe38d0aa1db99b29b38a0e280fbc48063fe764c53a9a620b95c76e",
+      "bytes": 2097058,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/panel-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "62f5b0ccc738ff340f299d4eaa1072752b37720044b74bcf08ec96a1f9d30d1c",
+      "bytes": 2719790,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "01aa2996bb803e4c14ca4787b045485ddffb4193c5e460ecd7c47a631e3821b6",
+      "bytes": 775684,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8d7b67511bf2b6751d7bb535654d8c42e13602fbd0abfbdcdd42285b30d11863",
+      "bytes": 672554,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b475e2e88e8862109bbb386f0d912a1bc5f5d3cd10d5fffc244786d9938be4d7",
+      "bytes": 774684,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7a4ad2e4791b65c6c1bf64613d14282f0e972b443235440d5bf3685aee946e01",
+      "bytes": 914974,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/head-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "510d44c540ab2503087add1784adf1811acf0a407575d2b0f04a33d78deda604",
+      "bytes": 773975,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0aa4c0585c009f0ad9d64765f53fae2541a6a56e9ebdcf49e97335e6054e3267",
+      "bytes": 923600,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59b12190d16c8c526230db28a7a68cd5e71101782ff9725a628296605067526a",
+      "bytes": 914271,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f06aed504efda5cda85738008281e1eccae4a217f66abc4aef6c676659d29915",
+      "bytes": 864032,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f2b4121f392d3279183a74a5e647747ee5c70a60f2af08c1a0666e39ff6f70c6",
+      "bytes": 766676,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43413dfcca83cd55cd47dc4e6214477f7177ff5660e69fcfdf4c5c88c8aef08a",
+      "bytes": 745196,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/review/renders/tail-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0f032607aaba9729482800284e91b91ce457445ee82a0cec5d06a4caba82d5c3",
+      "bytes": 904671,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/guide-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3d14d15c329ab063ac132d19291ce70d6966d20f3f38492adffb101dd84f48a4",
+      "bytes": 47769,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/guide-head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5f86996b5e8d97cb6fcdbf2094af64312b1b54268e7d5ab624ec4ae95111785b",
+      "bytes": 202011,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/guide-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2a6d17705a7d7eaacf967d566c55835cbe490daa5d2c7f8121ba681e7618555",
+      "bytes": 201509,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/guide-tail.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f7ea6fb9218b15cf62995192c74956bda67d5cbd39a25b8e1aa01495ec168d6",
+      "bytes": 65924,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/mat-flint-1.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7ea94a2ac9884ee98266ea421484eb6f3607db339935c3a3bb981038d0e74eef",
+      "bytes": 1599,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/views/mat-flint-1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9632b5feb83fcb6fc04d333ae6df7bdfe36267c7dbc3189d07d0fe67ac8b100a",
+      "bytes": 5232820,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/mat-flint-1.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "545bf4ffa77cf08882c33fc77f3d5bf44f1c2b3d1c3c44f9183dfa61da24a109",
+      "bytes": 782,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/views/ref-front-head-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d7c26a6ee5c2044d027827a3fc4005cb414a847ad263d737f346297b8f5acea6",
+      "bytes": 600012,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fb6ce87db8ee65b1b37d1f9d22eba4f64356fc1b6dcdf3fb687a784e66d483e5",
+      "bytes": 2209,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/views/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "425dfa0e795d0259715cdb409352712f50f54fbaacca83ba0b9ac4750524a39f",
+      "bytes": 1844248,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6216d7f0128dbb1fe09a523afd4455477d517d6af83717210ccbcc166e643082",
+      "bytes": 1076,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/views/v01-head-back.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7770b9836f3c4d2e5b36d8a6d44a3141f3d0b370f979a353504d44cb8584c0f7",
+      "bytes": 2565,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/views/v01-head-back.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b38889704e59513d90737b7126085a75c4bf1d019fc02fc6be6387f92c4b15b",
+      "bytes": 1389,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/views/v01-head.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aba0a1f7bfb722e91c7e1874a6a24d8582853a3da8af2d50d4cc21a6fa1a4665",
+      "bytes": 2772,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/views/v01-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "16b3987476bbc03f8c9388b1b8faa03ee7b318cbb8ae40acdd6a7a9d68167d8d",
+      "bytes": 3381721,
+      "mediaType": "image/png"
+    },
+    "crossbow-bolt/views/v01-head.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aadf724b67d4ed0f4790cb4b7af03732f923425be6e84462fe9049206f742529",
+      "bytes": 1332,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "crossbow-bolt/work/ao.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4530c732afc22f863bc60f40f16dfa512f8d49073b2987e4c53dbb800e177090",
+      "bytes": 3037980,
+      "mediaType": "application/octet-stream"
+    },
+    "crossbow-bolt/work/build.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8f711183bfee2b571d58684beedaf20ed96cd8b272f10cb2292927e428b32e2",
+      "bytes": 5663,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/finish.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "924f08903deef54060ee1d2e972951255619afa941ea11f90f111fece182e018",
+      "bytes": 50,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "crossbow-bolt/work/finish2.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "970382158f7971152fbe580823e72edb8c097cf81f095d0e5adb497abf6e1ef8",
+      "bytes": 487,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "crossbow-bolt/work/finish3.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "46fda8e79723687d3d95ae8dd082aee5eaf867538097ae299f1f85fbf4eb4aea",
+      "bytes": 619,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "crossbow-bolt/work/panels.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ed80e29de43ba4087f4413511d758567fb690112863a1c5c869868b7afe723d7",
+      "bytes": 857,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "crossbow-bolt/work/shape.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "be0639e9c1a089ccf42c9d60393019d1680e011d5341c3727ab75d906a2adc2d",
+      "bytes": 6344,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/all.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4cb4b48c56fbac6aaa14608f59cec023176f420def67bbbdd62059a6c87ca100",
+      "bytes": 1009,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5a03a78c616dbe41d2943a354ced79001257db92faecc7c2b07571acf2b3dba5",
+      "bytes": 3317,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/check.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "82daba2b6b995ada62bf6ee659af5fe914e6e0286c379f5fcefdd96b3575b3e5",
+      "bytes": 2734,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/kit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cd6434b1b9e9e7ecaea402bc5b37c2ec69746378b25fc9858e8754614b33329a",
+      "bytes": 23399,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/measured.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "77649d2508aef98032e423efc431ebe3e085f45b394939cbf456b53db3ff1984",
+      "bytes": 513,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/mesh_out.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "909d7c9461a46bbebe7902e5f8cb386553f13f4a9783d25bfcafe116240c8782",
+      "bytes": 1866,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/paint.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dfd3c3ff8b3136b9bb6baadd2c2e369e718e94d21c027c30d2234381fb3e8f6c",
+      "bytes": 8216,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/sheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "697c9b721af8258778ae4457ab7fe96b47c952fe9434231b82676efc7b55f39d",
+      "bytes": 1367,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/shot.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e905462fda58a3c9cb63b01a8e84878e96f924701619e44f318ce34fe4ee24e9",
+      "bytes": 877,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/studio.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bcf82983aa2a748524e37be9661e6a10eb623d5bec37e710394207891bdcc276",
+      "bytes": 4146,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/unroll.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9a7b640ee5316943be18ea1fd3f2cf0736bc61096587a5adebbc032321237cdd",
+      "bytes": 25317,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shared-copy/winding.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "244171bd42bcb1b78b062192d7cb3cc0e4f7d54c59c991a72447793fff79d8ee",
+      "bytes": 1479,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "crossbow-bolt/work/shots-short.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e0bad079da4bb61c3421a75b3b061e2f4df6486eb48465e6fdbafb02e11d235f",
+      "bytes": 1438,
+      "mediaType": "application/json"
+    },
+    "crossbow-bolt/work/shots.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a22a360f194b10cc9c3229351e0f0cb18bba38ed785ca7a4800308caaabdb4af",
+      "bytes": 1977,
+      "mediaType": "application/json"
+    }
+  }
+}

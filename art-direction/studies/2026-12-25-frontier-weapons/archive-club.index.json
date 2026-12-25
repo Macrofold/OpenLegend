@@ -1,0 +1,1455 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "club-20261225",
+    "manifestSha256": "de95308911414bf3192445147d05383079e0930ae0f5d220fcd7a17043f60ce4"
+  },
+  "files": {
+    "flint-club/export/flint-club.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "68f557ab8dbbc1864234ef97d7350f22076f0ae1970e62f8a06af0da69ab5119",
+      "bytes": 15466915,
+      "mediaType": "application/x-blender"
+    },
+    "flint-club/export/flint-club.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c728dc5448a8e9d648884564fcf736d467759ab2d9cbc22caa872a156b95b84",
+      "bytes": 14930540,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/export/flint-club.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ee7cebe055dc1dc53daa3fe79c8a60a13029d193fe2cd8d0f3375b65967d8f1e",
+      "bytes": 16024412,
+      "mediaType": "model/gltf-binary"
+    },
+    "flint-club/export/textures/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "66f0f5eeba85d6020855d2da798eff0f54d557daa08d6e10d7154dea57a4df33",
+      "bytes": 5551450,
+      "mediaType": "image/png"
+    },
+    "flint-club/export/textures/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "16734e840fa1dbecd31c21db044305be78c3bf915bc07647e66fde7275530c4f",
+      "bytes": 4726517,
+      "mediaType": "image/png"
+    },
+    "flint-club/export/textures/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0cb07d9abee54a837fe517a4a08ef203883cfdf9afcb378a4d1f5f0e0305c11e",
+      "bytes": 3331232,
+      "mediaType": "image/png"
+    },
+    "flint-club/export-r1/flint-club.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c814f030f9c2360ab11b67c252a3be3602983da7e24ee4e365dc3df4ee60dad1",
+      "bytes": 15156995,
+      "mediaType": "application/x-blender"
+    },
+    "flint-club/export-r1/flint-club.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "39547f4795d2d577bb6e8c4f9b90afc19ac403d290d3df11d06ea673352c7ed4",
+      "bytes": 14215084,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/export-r1/flint-club.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1ecb51fb85f5e2ff2877c2be54c97f7b0df6e57bcf242abba65542bfea8bf3e8",
+      "bytes": 15561840,
+      "mediaType": "model/gltf-binary"
+    },
+    "flint-club/export-r1/textures/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "70564800a41028e0dc39a79e2df714c68c8a8695a47ac71ec09ecb66d4c8ebbc",
+      "bytes": 5479454,
+      "mediaType": "image/png"
+    },
+    "flint-club/export-r1/textures/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b09d4dc4968f8576785024bba2290186cd0a445c016b36fe87441d7bb6aca958",
+      "bytes": 4752393,
+      "mediaType": "image/png"
+    },
+    "flint-club/export-r1/textures/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8b6ab7297fee1f2c5a4236bdd8e473cef65f58663e161df232da87de80e74eb2",
+      "bytes": 3331563,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/flint-club-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d946786a66744ab7ba7820dd3f08bf7d1f922c3d029c8893da372818532b9e22",
+      "bytes": 6188914,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "78641c028700e5468d0eef69ecb0b5495c079477a21b60246109a8a8cde75588",
+      "bytes": 326342,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "315fa0bfec132aed87c65b56d6af9a86a4fc5633f567e75f2a8eba3cd39d08ca",
+      "bytes": 324897,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "11019471e8325413d67b95024e3bdf5d4cb4815ed9242dd32aa0c8befbfaac67",
+      "bytes": 323014,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eb1759b772b60dc12508c92b86bf6a2c3af5d9239bf9073d41779cd5be2393c8",
+      "bytes": 301576,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "93a2fc1346ccc800a5ef53819584f8743bdcaab0045e134a5c9f492adfba6e78",
+      "bytes": 584866,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "339a087bc5e02495cdfb3bedb97b98cace7456c595c6295a2ed7f100839934d5",
+      "bytes": 978944,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "72ac62cf42cb101f274a8b91cd919b173c6f1b0d71eee827804c46c29dcdb044",
+      "bytes": 974878,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e07c0e4e8989956b17875bd3a0794529ba56900cc520299b6955979e34488aac",
+      "bytes": 957536,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e8c329ba279bc534d2b11c1977b1d236f044cdc9e6ef28a49a10612f501c44a",
+      "bytes": 838889,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/headc-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b2ed12cd9a04073ae0f6e44dc580d2e0c5c045ae8b953b5e356a97632ede71d",
+      "bytes": 540376,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/headc-right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd6f73305c154b6296e2108c01367e21db5e069b8b0cfefb1bad440c000a6419",
+      "bytes": 537494,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2378d5d6f884f61a8818df666bec1b68fe03d28b248d7252b1b7e3d5977b2935",
+      "bytes": 3308,
+      "mediaType": "application/json"
+    },
+    "flint-club/review/r1/flint-club-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9751030a0a25f597044e2cd04068710c5bdc23fe345fd7522410e85ff24fb60b",
+      "bytes": 4422875,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "57acfcf99f69972f856e0f69d30ba575255fdfba7282dde31ae536057fa61eaa",
+      "bytes": 322668,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "50fd613e143e027b76e6277d5f47e3e6d5dcd94a692288631813ecc0733588c6",
+      "bytes": 321035,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f13ae10c1bfcfed28fecdfdbd76249c117ba4c44891976439ec1431f0ad93dc7",
+      "bytes": 319278,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "da87277a915f9e7924973738c6f502610e2e4d52ae2ddfac051792b95f7cbdc1",
+      "bytes": 298894,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/grip-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d32ffd8cc8313a81eb290da102927d220ba5aca0b1f3d1eaa94444f42836f1cf",
+      "bytes": 581076,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4c618e002860a54ead98fd6b5011827865b50fc04b761880656206e2f6d6329a",
+      "bytes": 579000,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/grip-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0054f543597c93dd855d0321e075fc732dd40002a611adc471e6ee59a9df694",
+      "bytes": 578493,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e62ea02d7a5a4dc3f729c8c7150f9503727c697d97fd1186e168282ec2280935",
+      "bytes": 961584,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9ff73b7e616d5cfc62104fa5ca4c2956cd07c6d2d183ec0592452001ff733c5e",
+      "bytes": 957235,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "66eb9f1a82ff88805ecfc2733da13eb306f1c066579df6fdce1081fdffc0b01e",
+      "bytes": 939826,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "03c215f9b5f964b85056682efec586884e592ffb6e41d939b2e8923c6f89ae23",
+      "bytes": 826593,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/headc-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "efda4a52c5a90bfb39cd12c93eaa4dca73e694c9730b1ca6582b6c3f1e766ea5",
+      "bytes": 531359,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "376c6d7281974d524b247bf83b306ee6b6e6b4a8f45c472bc75bb2f28d17bb56",
+      "bytes": 3308,
+      "mediaType": "application/json"
+    },
+    "flint-club/review/r1/teeth-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "525ff5fb56e913e6504199f2ded91dc74592d0eaa521b4baf3e8501c6d3e9520",
+      "bytes": 943319,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/r1/teeth-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b27d898633f1a47cefcf5691ac84321e4f1a9f190ab7ba6a7dd3b25eed290180",
+      "bytes": 942659,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/end-top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fe4715fa6c9ff1f682a6e81119983a3476010ba5a3ab20da946e9ec46ec0b037",
+      "bytes": 905366,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/end-under.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "71343a47f4e7b76fcef60673a974797d30b74c480d8a1e66de6429e2b8691f43",
+      "bytes": 1125468,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d63bbd0d62a5cd142e57a9820f07deac648485d397433e7ed59bee0b9b66aeea",
+      "bytes": 1266752,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0c08fd664bac22fba4c5dd388676338c7f7ede3548664818ffcf7faa3d6c87b3",
+      "bytes": 1257138,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/full-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1cfb58e3d8f13d01015a1c1112b61dedb6348b6c800442e7067e40cfb41d327d",
+      "bytes": 1167846,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e06555a7a00a57e90b050eeb5977b64201a46c3eff3101c2e568e22631ad464",
+      "bytes": 1247504,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "847b592e9b2ad2a88218b80a052dbf38c18b77bd1761541a0c73225460eb07a0",
+      "bytes": 1167481,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/grip-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "32abad5446f51341aa45dea8e3d50ab6a786ebc917e8a6aef4e955cfd13e4125",
+      "bytes": 1253139,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/grip-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "09708a6141e795152e6290e46863d815ae616b0053565e0181372f6652faa914",
+      "bytes": 1251851,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/gripc-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "017ec4070ef5195c2a83dbf5ce490a5ad771ae75cc568abdae28abdd2015900e",
+      "bytes": 1040190,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b1341b4aed9f22107d08171caa1bb12b08810c187c059d9099456d7e94fd013",
+      "bytes": 1904260,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d8d68555d81473c71fe2981840571757372456757cec5970f52f2a1eaf9e0440",
+      "bytes": 1889075,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "91dee49ab2ea9b813c7312d68151234526946ba064a78fe80dcc4cb4db1e2b29",
+      "bytes": 1863645,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cddf49814823fa9662bbd8f3ec84cc8855257a5b87a3f6a191a064a9b1679d07",
+      "bytes": 1642752,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/headc-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "848ad17193b0c0e548e009c47bc3cd3237e17c93cefc8f0e3d23ffe68b17cc5b",
+      "bytes": 1432219,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/headc-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "304566c64f53295d21ab1aef69419d3b57dfafae10fdd41e2dd0f03784e6505a",
+      "bytes": 1430687,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/teeth-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3b666d9cf41e1534e1510370022bf17e78f46a6e31fd80e33fa60518a58d6466",
+      "bytes": 2254531,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/teeth-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e7f2c0afe6f673b099d61233c4e9822bc4477772d27f15c360f09126bd3e9854",
+      "bytes": 2231385,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/teethc-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a30d42713317c4deb69cd1260c8e94d575dfb53295c619bbd1d3976b3e2169d8",
+      "bytes": 1608689,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/round1/teethc-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e3bf25107fbca5e2a83079b6bea8bd12a9033c7add421b5d55d040e45427eb22",
+      "bytes": 1593145,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/teeth-edge-accepted-r1-r2-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4cfa4f76be5e07b48f7846ba7f1ef4a24b943a45c5e8f16ee7342a48fee66fa5",
+      "bytes": 1605794,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/teeth-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "40b550b37fe7c3371c7367b0181ae8090f9c7900b088d6ae3f6cd1cb3e2fa356",
+      "bytes": 964406,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/teeth-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05897dc2b3bdd35f9805f68312b9ae9b6de0641621090178c92e68ec9cc64f0a",
+      "bytes": 795251,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/teethc-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "36c7135f56dba20ad4f0a986828f74e321de7fdb99f42fa216046aff2ae26be5",
+      "bytes": 632331,
+      "mediaType": "image/png"
+    },
+    "flint-club/review/teethc-right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "028d6b76f9714e67015e8e8b7cae510c4862dcdfdc250511f7225567d973e3c6",
+      "bytes": 644629,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-ends.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "109a7d8d158e604b4aa13863e945523f4f909824b3c9020d89846bd1fc7dfa4c",
+      "bytes": 33737,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "230c6e1ddd1800364bd9ae9f1f3acf4f6bdafdbc20ba17db864b5fcc3a36ef1e",
+      "bytes": 33966,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fc0ddc38c1b355703b09aaca4fdaf63ef81da7b91cd7ef1ea5fd21afc0728cda",
+      "bytes": 48750,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-head-edge.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b0955fbdd11d9fb7007556a409fe198512e91aaef779b77da52601898df22a87",
+      "bytes": 36380,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-head-front-v02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7602bae43dc3b10c48b6f8b0af3b80176e08bf722246bf45841b256b4333bd7c",
+      "bytes": 48026,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0ccfaa7b282d9e3f4e19e244501f47d7f88706a73dbb5710275c670f7ed0c5c3",
+      "bytes": 52304,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-head-spine.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4a68c4678d8f935f0e6f79c16b116661f1795e1ec59bb46636401edfbdf448c1",
+      "bytes": 29171,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/guide-lower-turns.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "934ba7187e06f4093ed17b82fe4f028e4d1143298940bbb96ab9bc7d0f3b712b",
+      "bytes": 53047,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/ref-cords-from-stone-flail-v01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a4d1496547aa8c803deeabab1d9aea30433d3a36a54f21ed90a4cbd6019f3bd9",
+      "bytes": 4738973,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/ref-flint-cord-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2f670f266f4533e79bead212999f27417d82d240616ed87dc4acee474cf5c0f3",
+      "bytes": 500307,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-ends.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0d98ef942fe5d4dd8e252168694bee69463fc962304695c8f0331c1cf6a62110",
+      "bytes": 3420,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-ends.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1d5afac59443fe83460581009cd163ce2f2fb9ab3f1833b82284a6b4b82392ee",
+      "bytes": 4308591,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-ends.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cd64f17eabdd71b0c2a29e6da2da6afdafeaeffa0bdfad93b411a8d255b4be29",
+      "bytes": 1656,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v01-head-back.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9919747f8ccd54ab26d8a7de8f2a91f0bafc39c1265ff7882db45ff5d700314c",
+      "bytes": 3599,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a659280b3c6cabb5017f6ee91bec70de54e518d7eb10854743a6fa1779d0a2ad",
+      "bytes": 4959741,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-head-back.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "387b1abd9c7dc005b9e1ecf83f3dd6e9eaabec40152eaeef9092dbf8017ac2b7",
+      "bytes": 2146,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v01-head-edge.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c49b2e46c2af953bde74c85bd079268db559fcb34dc2afd86cf257b363864df4",
+      "bytes": 3576,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-head-edge.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "917feeeb447d6656755ffcdccf52a36745fee8ea931a9fd018c8857bd176cb0d",
+      "bytes": 4486277,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-head-edge.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fbe5e71369bed8e38b7c253ea540215d8320e817a933b1c1bd24bfa057434d6a",
+      "bytes": 2123,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v01-head-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "50a9a0251697c08a02d0270922b84462e6ad6d0d0805b5e4c1c0f056877a033f",
+      "bytes": 3735,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fa3e3cb343ef62ff0877b5ddd44e00afab9c10d382c16c4e5eef27d8c096bdda",
+      "bytes": 4863286,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-head-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bbc4f724c882b6892f82c266e68ed8aa641e4a59e4f87e5bcf2762ab68bd7889",
+      "bytes": 2289,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v01-head-spine.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "db66193a49f359b4ff76102f6e17fb57fe3ea70e09b5b9eb0a40a6d984cc1a00",
+      "bytes": 3057,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-head-spine.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fc7570c4441f156332eebbf96a1a31aadb59da954cafc59edbafb5da47c58cf2",
+      "bytes": 4544166,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-head-spine.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6595da8b6e0e5c541c5b66a83802fb7e79c66a361e5087c5aad20b0c10046d81",
+      "bytes": 1605,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v01-lower-turns.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "898c45e217cfc5b4a1cf476bcf02d7607d2814d61964e070b391d54cf1e9e454",
+      "bytes": 3214,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v01-lower-turns.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4cdbb954c5e7d46529601e0bca7ff7f05949a3ec6c3735da1ca5ed08d24cfaba",
+      "bytes": 5339662,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v01-lower-turns.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d3a12168e1d63d55b8573def4f562ff99980d00d9781c57e97675fb597938283",
+      "bytes": 1761,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/views/v02-head-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc40c591d464f07111b5b54727f2dd7c0048466e8ae26d5a8a00d39d23a6671c",
+      "bytes": 3908,
+      "mediaType": "application/json"
+    },
+    "flint-club/views/v02-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f260feceba0a6e7df0ed3324e72467289b958d42b6511227fd6d0454e3103c1",
+      "bytes": 4782604,
+      "mediaType": "image/png"
+    },
+    "flint-club/views/v02-head-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "15364c3f45e9ac18b1dbbd83d5d4573bdc26220796d5e1daaf0905021bfc8c7d",
+      "bytes": 2455,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0fa20c3abba8eb262dbfb1e00a66a1dcd0e8432b2e14d6505a759ef202338428",
+      "bytes": 7666,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/all.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "81b97a2cbe33c4fe5bd94abd2cd0fc482a24761fb630e55e0bb94857b5b518cc",
+      "bytes": 1267,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/asm.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c79120489837dbab33bec576de0c1592cd09c96d9377f07cc73d9bbedc1df174",
+      "bytes": 622,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/assemble-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c4b12239d66ff1dcd24ce28ae511fb938907f2e40fcab87db7f3ebee0da4d445",
+      "bytes": 5450,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/assemble.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "09d71f5432646b1134380609ded5aebc761c799b5c4e9c694ad1f06b35cec7e2",
+      "bytes": 33,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "245f689ca1721efce05ff7647ea96779dcf686ece867485db8302588f0bd27cf",
+      "bytes": 6071,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/build/edge.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7e625b9ccbca7eea1c307b07a50e0673c37efc54380d809640cfbff447bd4098",
+      "bytes": 45462,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/build/parts.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e9ec1272dacdb169e9389887fb1aceb7e59fccbd3fe89ae6406c701b20fa547a",
+      "bytes": 2178694,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/build/quick/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6213171177d925587c4a1e9b3f14f37628ebc1c35e6ef880bf8b740be1667bd5",
+      "bytes": 754321,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/build/quick/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "87007c88102fa64d683f89e4f16fd5e14e491125e4c331bb28b4005185135ca9",
+      "bytes": 580111,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/build/quick/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "51af4c3695be3e50ad0f565dab53dad41d5ba3597b3018f94940aeab51b87dc9",
+      "bytes": 424084,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/build/scene.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5aead0b8d6eac90f0c16c0994655007698775ebe67014cf066d663773d4d68de",
+      "bytes": 177,
+      "mediaType": "application/json"
+    },
+    "flint-club/work/build/seg.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "06ea4315eaa822845992e048a232e2958e994f68d534a38a5af34f20837354e3",
+      "bytes": 12968230,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/build/tex/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "66f0f5eeba85d6020855d2da798eff0f54d557daa08d6e10d7154dea57a4df33",
+      "bytes": 5551450,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/build/tex/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "16734e840fa1dbecd31c21db044305be78c3bf915bc07647e66fde7275530c4f",
+      "bytes": 4726517,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/build/tex/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0cb07d9abee54a837fe517a4a08ef203883cfdf9afcb378a4d1f5f0e0305c11e",
+      "bytes": 3331232,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/club-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d18b430e144732591b8d2fb8c5c99483b0f42c04e8c59a114dc9382470980507",
+      "bytes": 24243,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r10.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d00309d5986245ed16c569a001f66449c4679a2a6022a343fd0837942aa2a51e",
+      "bytes": 30666,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r3.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "14ec0e1373d88fe751dd048095d6c9f8a93cef7a1cabd982a1076f8ab3842b09",
+      "bytes": 25588,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r4.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "914f85cb386d14a23dc4d5e003f56847d1deadbcd377948a3ab55018201cdef9",
+      "bytes": 25749,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r5.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "20e2ecd32a5c5cb50a20fbb5edcb9d260457eee5b312f0689e7c0c02c95003bf",
+      "bytes": 25951,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r6.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "051bebdf92341d1ae1ec9ab75c77c9c92cb97a4b900996b98227856677dbe919",
+      "bytes": 26335,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r7.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7fb57a38d4aa3c0bff7003718f3818ff6fd13de278f63a6c0cc20667a6601288",
+      "bytes": 26787,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r8.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e48c8f80f86ae035e7b165c1bc2becad2504cd299bb318e83b2753bcdd399020",
+      "bytes": 26904,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club-r9.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3f24b39b7bd8de1a963fd39e8982d599bb850603618b39baeb3bf0d4cb1d5c5f",
+      "bytes": 29600,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/club.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "18a8fffec47572b8195a791add9d7e3a5ace27c1cb267240f525ba165c8e4d18",
+      "bytes": 1875,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/club.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9baaa46614a07901907ba28204e3d694eb0eceffff41730eaf2580981bceeee3",
+      "bytes": 30977,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/cmp.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2ef7aa8869e5692f27ea8495ce6699792b416fd6f74885f39733fce178d09320",
+      "bytes": 498,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/cordkit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05929746384fdacc319e5f69feaee41b2fdc5169aeab99ea51618bd95e20401e",
+      "bytes": 13111,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/edge.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8e118a2118af0ae9f82caa8a8962170dd5d00c2369d722bf86d4aec0c4366d57",
+      "bytes": 1543,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/export-r2-earlier/flint-club.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dbc2522211d320ee11a236a0b46ef5a6b75e4191ff367a37f1ae891a3754737c",
+      "bytes": 15466063,
+      "mediaType": "application/x-blender"
+    },
+    "flint-club/work/export-r2-earlier/flint-club.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "49b7dde20f4a3fc9e82c8fe00c05c19a96f4b35a5b749b8433633563a7b13a47",
+      "bytes": 14929196,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/export-r2-earlier/flint-club.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3bf5dfa1ff3891086b78d1f9f22be08553dd2a201d0e4d6ba9d69bcbbdf49e61",
+      "bytes": 16022244,
+      "mediaType": "model/gltf-binary"
+    },
+    "flint-club/work/export-r2-earlier/textures/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b46f5413b04e505ed303664a92a180263b8446a7a66de77eb76c335893af1aeb",
+      "bytes": 5551546,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/export-r2-earlier/textures/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "20eb60953ced22251ff3a7ff206dc0f685db7678b9ee949f536a770581e7eade",
+      "bytes": 4725994,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/export-r2-earlier/textures/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "929eddd8f2dd0c483acc9fadcb7fa4280faa7898eeaceb0584c64909ce14aeb3",
+      "bytes": 3331195,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/fast.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "045894a2dd2f8f0d06195512f246cfe11e98f6806a57279b5d4f770af3e79758",
+      "bytes": 3225,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/gen.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b2239c2f9c4aed7f82ccdf39f933760bf8cf60a4a5c5e92e87d76ea7051da738",
+      "bytes": 962,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/guide.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8a01bc0d16d76e8a32bdf54bc840a9daf7a4c3ace8eb72eb4367ce6da1ff5acd",
+      "bytes": 3737,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/guide4.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fbd4ca56c21685650ed4d936aa6a6d4cc2c1de0b09fb857977afae8f50b02db8",
+      "bytes": 807,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/knap-r10.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59ad5270781e4da4616c48c535d0c5b223f8b99619d1c6aac60ec4409ff7cb9e",
+      "bytes": 6640,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/knap-r9.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "719df94e4ce1c4339522af864a31fd3d39085df325f29e23ba48ae716e64e63f",
+      "bytes": 6487,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/knap.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59ad5270781e4da4616c48c535d0c5b223f8b99619d1c6aac60ec4409ff7cb9e",
+      "bytes": 6640,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/look/c1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c9628ddf6f60a5286324b74919763b958a5267c9a65b1cb57efab757feeecf6",
+      "bytes": 3772061,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/c2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1e48091162ea443a5e63e46c279ae8a079f0e02a85dc76ae413127226b90830f",
+      "bytes": 2776833,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/e3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "47039c5bffa6b141d3f8bf59e5fbb6623306b670debe8fd2b81d609674e4fafa",
+      "bytes": 1343656,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/e4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "718ed9fa933755689faf7bedab4649e73a952c58efcb2fd79ed2785981f3dde1",
+      "bytes": 1605913,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/fl.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc8a05ec55d4deb9d6fc3268066672865a2617712b118fa0e5c07fd36b4c514d",
+      "bytes": 762647,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "92fadca476982034f3db87da372d0d0ca3227ae39451b460c130ecd13db1d715",
+      "bytes": 598693,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k1b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3ee4fdd1a72da35fd4250ff823c4d1c855ffb658cb7e1c9c37d0536ffe761b67",
+      "bytes": 1168959,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bbb2b3017f2bea5db6ac6322656d6aca8d8b336d76dbc844b6c027143ffb398b",
+      "bytes": 490419,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k2b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ccfb50de2068ce553d6251aea0d85e370004865f6872f34679123e04e6905a77",
+      "bytes": 1058333,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "87d1987e986df54a7b736c08c53efb20a3c816ddf505bd025ec370cd2116ffe4",
+      "bytes": 494397,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k3b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "356a8c065324e532f8495a0ba30e0bae6efdd209b1eedabd4c6ab6a9152a7e4e",
+      "bytes": 1061520,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k3g.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3efb864b978913194aef754ee670dee7bc19c59e103532c3bb24ceaa9b43f0d",
+      "bytes": 460907,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "760b8c23af725700b04543241aa7976a5a93bafa95e08a978acda0f5a0338ad6",
+      "bytes": 503040,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k4b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5165823e6cfe8050fbad528a262231f1cbc7e0e4d6b7588b54d97d88c0287190",
+      "bytes": 1067204,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k5b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "96cfea6f3627b88a3160c22daa02df997d080d620d2b9a72db81b94aafc2cfd2",
+      "bytes": 1332088,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k6.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b0d7272d2be9a4109bf94b4c8df70c7ca4660686bce0b154dc4632b8f6b6cb3c",
+      "bytes": 751927,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k6b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1827f72e2812bbaef055c1b8c11048756c8b4a68433f31dadb386497ce8b445a",
+      "bytes": 1320601,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k7.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ff97cf7c8f6f3c15cf76a265a4c19501f36c492df2a4739848b3f38d91a6aedb",
+      "bytes": 753311,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/k7b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e814de89d4c15b4930be9bebd98b4a71f7d43d663ec827f7bd199eb70b94a218",
+      "bytes": 1322025,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "20e80265e6a9e132f60c71654a122a3cf0f7e0049639956ea9838f94dcf8bf2e",
+      "bytes": 1318002,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/nick.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b042a36ef04bd0de6a41880023aa38e17292b60cdaef47f1ae58feca09265fa",
+      "bytes": 796892,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/p1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3b76836e2f053db3cf84dbd49cdbc6463c43e43491c2291b738f482650b15507",
+      "bytes": 1599319,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/p2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dc47aee91517c922f6fa492a5160b4edbe21878edcd8f525cad0b5023843c13b",
+      "bytes": 774253,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/p4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "61e6b628e98cb7607c0ea9a9d3fd6de0b7563bfce34e89d0913fa21304bfefdd",
+      "bytes": 1767439,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/quick-tex.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b46f5413b04e505ed303664a92a180263b8446a7a66de77eb76c335893af1aeb",
+      "bytes": 5551546,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/quick.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5f777526d68aa45621159d03c1a65dca166057f7c9d06cab6f4bd09332ffc2cf",
+      "bytes": 2178422,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/look/r1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "74c1a509ceb1cef6df8c5e07c33c7fb9520e52aa864e76df0498adc44c4dc106",
+      "bytes": 1905414,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/r1b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "862ee1244710e7de1778883ea71ec8f467ec056f3f6fa1a9c06e339e8378c49c",
+      "bytes": 3098329,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/r2teeth.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "963245009580a6ffd19d6f47b6a853136782fbf53fac8a5a91d0c508fe8d9b15",
+      "bytes": 4180714,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/r3grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1a27405cfcb4b574924d686a35f044f446c96cf70088fde2a4d9b516cdfd9ce4",
+      "bytes": 1688373,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0f1ee2a921659b416ade39ff67d34298ee516ae3968870d62af52d32ca23f850",
+      "bytes": 1956839,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s2.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "73ac1a3373701d8d55914b3f301683739f4ee14256ba04b4bc3a4ab928c8b939",
+      "bytes": 960,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/look/s2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "20ac4026a715be14b0302c410209dbc756e758ce5db8adbac591d7d9a29fbd7a",
+      "bytes": 215909,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "55f76ced997227cc48b17b95b31eea7419e05234200afb04dcd901c6d1a31aea",
+      "bytes": 1111023,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s4.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9c3854e4217832d249c18fba4bc72773f4194cb1df0154502dd66d034e680f30",
+      "bytes": 49,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/look/s4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "81b5e741e53fb75f781ef7fb87d246fa60defc8307183948371ff1c1b0618e5c",
+      "bytes": 1641908,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s4k.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ca57fb1a9023865bce6f9918e713978b8579be30f987ea4accc603c812e29207",
+      "bytes": 786733,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s5.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9e39f8c839b298fe3fa1fcb03d973dd7e9a26e8efda4a6622f8783e115af062d",
+      "bytes": 2129,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/look/s5.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2ddef3b91b90ee31a85a71a0cc0d7058d6e485949893eae33fcdf88b3a091db4",
+      "bytes": 1840798,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s6.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "13d0de61de61574f7d96ec2f661a53514a0b558b43b597d911473ad694b087f8",
+      "bytes": 1160008,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s8.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "82a36e376fd5cd506460def598ff9c46abe9746e8b7ddb1ffc00f27701e23d58",
+      "bytes": 690,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/look/s8.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "356ef9dc2f1757c60e87614a3fd1556a558f1070627468ef8339ff20d2eff5f6",
+      "bytes": 1502999,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/s9.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6915338039f6904f28629d1c66eb45e448d15f663d9479d0d3e68217a3aac8b",
+      "bytes": 25,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/look/s9.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4262da1165fab38268d73b206541047dbcaf9c30cce335e037de2f2c0d89f4f3",
+      "bytes": 2168849,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look/seg.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d3fcef456143c3c4070f1ccffd36c543875706d4ec962e9d4c717f3f298c9658",
+      "bytes": 1631278,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/look_seg.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "04c232adbf25b22ba11fdbb9661e95faf295cd26c0d677a394e16925d9e58838",
+      "bytes": 887,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/panel.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "18fa47b3f733e11b195336fc9867f88b51c3cbd233fe6d42a874f0732c87e5a7",
+      "bytes": 805,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/parts-r7.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d47ef7184b503563b589d967330c2489c7fcb6b396759a4351242e0d66274b5a",
+      "bytes": 1349350,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/parts-r8.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f4fe487a92ca7eb2eb5b7faf5a1728c01deb2cbeda3da1c0d7c8ed29d1774a3",
+      "bytes": 1349350,
+      "mediaType": "application/octet-stream"
+    },
+    "flint-club/work/q.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "805fc6d49de9b18238f50a0edd356b3f59d0199d4e67291ab8726fcc712062d9",
+      "bytes": 562,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/queue.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "98bf2c99a8f5dc1b21cc27d5d5be2bfddc82cc2121920f96f90a916620aafa73",
+      "bytes": 504,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/quick.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "649d3036b857b9b043eababf0a244fce48c0e1e91a640c4f737e91b002409fc0",
+      "bytes": 872,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0d12a4914c388be90784ea508f08209fa6c7d527964bc90249de301455acaeb",
+      "bytes": 4836,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/run.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "743785cbb702742988769d9137f669334294d648d9d4792e79edebe34c0720f3",
+      "bytes": 2626,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/run.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c399cf5cc19a29f986071f5991e88dbe8e899749bc19d6ad311deb7851eb365d",
+      "bytes": 699,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "flint-club/work/sheet-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4bcd66dabe2c31338c04610ba49dea958ed0204495ab3af2128b1abcf37f95a0",
+      "bytes": 2509,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/sheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "53631188490a904729d5a2d4d4083eefe75ca955df6ac181023082ab601d2c70",
+      "bytes": 3449,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/shots-r1.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "42f06642ce19f43c808f3e7ce1b1debf36ffdfbee34c9f5c32e54f04591a4c55",
+      "bytes": 82,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/shots.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1cc4e86cfad657dc547c40e87d309ed4bafd668de54e667f2195d9a80f53983e",
+      "bytes": 228,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "flint-club/work/splat.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "50a6ec65692473181527dc1942439fded96d9005d6562b8e22c371e22c3d08d0",
+      "bytes": 4166,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/tex-r8/flint-club-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "70564800a41028e0dc39a79e2df714c68c8a8695a47ac71ec09ecb66d4c8ebbc",
+      "bytes": 5479454,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/tex-r8/flint-club-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b09d4dc4968f8576785024bba2290186cd0a445c016b36fe87441d7bb6aca958",
+      "bytes": 4752393,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/tex-r8/flint-club-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8b6ab7297fee1f2c5a4236bdd8e473cef65f58663e161df232da87de80e74eb2",
+      "bytes": 3331563,
+      "mediaType": "image/png"
+    },
+    "flint-club/work/tone.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8f5490c5572e726b05667fa0d7ba4b5094cacf474d0cc35b481155d8eb8082f",
+      "bytes": 859,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/unroll.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9a7b640ee5316943be18ea1fd3f2cf0736bc61096587a5adebbc032321237cdd",
+      "bytes": 25317,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "flint-club/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05a841fc5d37c3715cd1b7e2d17641a1d69aac3d1f76a8f50c179cfb96fe36f3",
+      "bytes": 2924,
+      "mediaType": "text/x-python; charset=utf-8"
+    }
+  }
+}

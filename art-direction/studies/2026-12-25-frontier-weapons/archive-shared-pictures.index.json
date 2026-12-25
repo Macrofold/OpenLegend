@@ -1,0 +1,314 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "shared-pictures-20261225",
+    "manifestSha256": "6802d4871bdb43fc6b0efe54448f42c72dd2b3962ce6fd12baba046f2ccefdbd"
+  },
+  "files": {
+    "shared/blender_slot.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b1bee2456f39fdd60abb9f26083eb82a971727903fa0beab06d5a5c65202519c",
+      "bytes": 1026,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "shared/drafts/bone-dagger-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9ccfc52b0f75fef854991342d523d0747adbf2bd175f4e9000270b23b7237e17",
+      "bytes": 104625,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/crossbow-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b08b6282a8382a5598abf54ee8fd8893730dcf8945dacb77c6868ab2fc598614",
+      "bytes": 95913,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/crossbow-bolt-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dad6d93c7659ce78513b6652917ae3589cc74c094cc3833af4edcaa1cb264053",
+      "bytes": 86377,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/flint-spear-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "780ab4f11188a53cacb7a5a031c666898e5ce19a7370d35519c5207ea37728d5",
+      "bytes": 84636,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/iron-axe-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d19be6089587ba992b04a32db48a76f6b66c45b579e3e24f5985a8420ce0bcba",
+      "bytes": 79832,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/iron-glaive-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6beeb94a8c8e8c3ea7a246ca6fe093b588057828732a3c231abb7dd673de38cd",
+      "bytes": 78242,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/iron-short-sword-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "94af05f9ec3a0961712bb2a306d7c0a1ba440523ca089207f0dd92f9c198df3d",
+      "bytes": 89455,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/lookout-spear-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a74ede4afe0e032a63827d2afa345c719853a69c9da458d7daf5bef11474fb63",
+      "bytes": 84133,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/stone-hatchet-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8d5116f6526785463b512915f373f7a3a40030b8d17b5e7e62831b5d9c9aca18",
+      "bytes": 112488,
+      "mediaType": "image/png"
+    },
+    "shared/drafts/wooden-spear-384.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7aaadbf0ef01c6394593969aeda9efcdf33a8484a2fd588c5d116d9260d07ecc",
+      "bytes": 73348,
+      "mediaType": "image/png"
+    },
+    "shared/pictures.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "79e5ead458edbd227f4b37cb3a6d00fc84bbf2fdc26dd447432e79942211bf71",
+      "bytes": 2522,
+      "mediaType": "application/json"
+    },
+    "shared/pictures.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4be39e075b14e0cf1d0d9807bad73b3f06463dc8ab56ec806d8687994832bc8a",
+      "bytes": 3876,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "pictures/bone-dagger.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c752fad97c28938e29043dd507ea99b4abd19617c8d2567647569c7d68dedd67",
+      "bytes": 103896,
+      "mediaType": "image/png"
+    },
+    "pictures/crossbow-bolt.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "51dbd795a8457e96fdccb5847525c1a92804d42ca0b21da64840832d724c413c",
+      "bytes": 74045,
+      "mediaType": "image/png"
+    },
+    "pictures/crossbow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2e631d5ca45a80a2e8d1b9ffcd0aba7c1cfeebad3e98a503cf8a23343ca19429",
+      "bytes": 97268,
+      "mediaType": "image/png"
+    },
+    "pictures/flint-club.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "34f5586cda3c1f35bf3baf4ea09bb543e2a80b0e496282b508f2e7d40a1c0018",
+      "bytes": 98239,
+      "mediaType": "image/png"
+    },
+    "pictures/flint-spear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "645b3cb9966c06fd160844350fad534f29241120bca54c1c757653c59c6548b2",
+      "bytes": 67869,
+      "mediaType": "image/png"
+    },
+    "pictures/full/bone-dagger-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f96d9060fa85b82d9f230919359953ac0dfda264e2e7a84f80de98c2f64a617",
+      "bytes": 660776,
+      "mediaType": "image/png"
+    },
+    "pictures/full/crossbow-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4cd6db1e8b89f9040a576c97ce4740695b2c7bafcfdf00365c40100ac14be6d0",
+      "bytes": 561230,
+      "mediaType": "image/png"
+    },
+    "pictures/full/crossbow-bolt-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c7e3fb3c8e8058e88f8ff2a150cd97d8f553a02d0d23125462c545e65a49a1bd",
+      "bytes": 528687,
+      "mediaType": "image/png"
+    },
+    "pictures/full/flint-club-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f86e2c4dd89f98b7546e5cf06d49e0e5127f1b751bffa5f786b3c286dd1957ba",
+      "bytes": 607725,
+      "mediaType": "image/png"
+    },
+    "pictures/full/flint-spear-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "de4a8ee49b9601b8ecb0c03ba932b2a7629d81861f705aed54f8e98c3852db42",
+      "bytes": 518073,
+      "mediaType": "image/png"
+    },
+    "pictures/full/iron-axe-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e03c2dcf1dd24a4266722978479c3ee64df06bf838558821159a656ff4d5308",
+      "bytes": 494216,
+      "mediaType": "image/png"
+    },
+    "pictures/full/iron-glaive-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fcf8563b3f75848b6c17ba02312662a7ae83174ef099ab753bb947bc2246dde5",
+      "bytes": 469469,
+      "mediaType": "image/png"
+    },
+    "pictures/full/iron-short-sword-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "08773728de4e3b002649d08a2b1d6d1470f9ebd071f7eb2a0cf92936c09b7b96",
+      "bytes": 546455,
+      "mediaType": "image/png"
+    },
+    "pictures/full/lookout-spear-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "32b25b7e205b59d1037b1bd2363db928a02843ebdbbd298b9cfe47d5449c3737",
+      "bytes": 539423,
+      "mediaType": "image/png"
+    },
+    "pictures/full/quarterstaff-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "500e55056e5b7c0944954f435d2d87abf659d7392cd880f6e31c841ecc98e2f4",
+      "bytes": 407596,
+      "mediaType": "image/png"
+    },
+    "pictures/full/staff-sling-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6336f550f3de54d8e1cb883c2d7543ce6f915ab01a5cbb49d13e542114d288ce",
+      "bytes": 542481,
+      "mediaType": "image/png"
+    },
+    "pictures/full/stone-flail-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "598c5714222a9779f31b2b408f19680dc27e99aa4c5ab497d5becee3aa503e51",
+      "bytes": 507879,
+      "mediaType": "image/png"
+    },
+    "pictures/full/stone-hatchet-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c08f2e5e1cd40761f762851642ed52c6dbb17c65d25e0ef7ecd95c8dc9d08591",
+      "bytes": 721192,
+      "mediaType": "image/png"
+    },
+    "pictures/full/wooden-spear-1024.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3ed3f206931c4db1a8b1afae05cab77eb9cf379f17023d1a53de21af90609ae6",
+      "bytes": 440954,
+      "mediaType": "image/png"
+    },
+    "pictures/iron-axe.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "08c93e6c4efbafb69e3f47a8e13a1e62b289b142576061980ec4fb61eb1f716b",
+      "bytes": 66082,
+      "mediaType": "image/png"
+    },
+    "pictures/iron-glaive.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f9c3f049895761cb3d2e63888991b7c7e0b08beca099f538ee1e37618ddb41b9",
+      "bytes": 59470,
+      "mediaType": "image/png"
+    },
+    "pictures/iron-short-sword.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9a706d497efec8a0dadbb191a063d21d7ccf23487287fda219cbf1340dd59feb",
+      "bytes": 80916,
+      "mediaType": "image/png"
+    },
+    "pictures/lookout-spear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e92cc0634331b3bf3edc60357f112edb9adf23d60092f38a2a23e18d81fb69cf",
+      "bytes": 72335,
+      "mediaType": "image/png"
+    },
+    "pictures/pictures-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9e5c8f4eb7f159f26953218f6829856d57d0e07fe0f3dabbfc7c27e7a6792c3f",
+      "bytes": 577169,
+      "mediaType": "image/png"
+    },
+    "pictures/quarterstaff.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5da57639cb3bbd352201d0dbf95c60bd75d807e3012e680fa27037f6a6de3ef0",
+      "bytes": 42263,
+      "mediaType": "image/png"
+    },
+    "pictures/staff-sling.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cbdae39c5e19ff8451b4fea213ce639115edf90c0d779ab60d09263f1ab089dd",
+      "bytes": 72410,
+      "mediaType": "image/png"
+    },
+    "pictures/stone-flail.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0c30e2bf28cef4cbcd0a5c2bca9db95ed4c3c2dd944c0be62a2a45d934e6b30d",
+      "bytes": 64070,
+      "mediaType": "image/png"
+    },
+    "pictures/stone-hatchet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a10a18051a3f7d9b60d9cb68ef10bb0a5e5afbb719c66264872793b82a8104b6",
+      "bytes": 126635,
+      "mediaType": "image/png"
+    },
+    "pictures/wooden-spear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f7950fa1d1b306506e8ad444f4d0b43899100177ea7892f1d18cb307f7438969",
+      "bytes": 50618,
+      "mediaType": "image/png"
+    },
+    "BRIEF.md": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05e92dc32a734f34843e36f3b7d633cafd48dd3a39950a9496df47841c861063",
+      "bytes": 6126,
+      "mediaType": "text/markdown; charset=utf-8"
+    }
+  }
+}

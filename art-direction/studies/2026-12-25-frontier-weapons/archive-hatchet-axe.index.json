@@ -1,0 +1,2211 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "hatchet-axe-20261225",
+    "manifestSha256": "06ba195d7f1af6e3ebaf5608b60209a0e9137f7a0877ec63ab0f2d5627e3ecb9"
+  },
+  "files": {
+    "stone-hatchet/export/stone-hatchet.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2e148ae6cee294bfd9376c1545a6c476d237461ece67dd3a1fc214e45329b9bc",
+      "bytes": 13478631,
+      "mediaType": "application/x-blender"
+    },
+    "stone-hatchet/export/stone-hatchet.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bcbbdd06277acf2237fa2fc036964eee1b725d4e81d27fd038d8208ce61961c1",
+      "bytes": 12290156,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/export/stone-hatchet.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a0ca44b315856d59bd8810fd41c107614f6a834cc2fa528a129b5cfa53705a52",
+      "bytes": 14204732,
+      "mediaType": "model/gltf-binary"
+    },
+    "stone-hatchet/review/stone-hatchet-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7a93f928206297966e1530b69101dca1a25948aa1544944160a6a29419166573",
+      "bytes": 4926941,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d17fa6598e000674b0b3710cff1c847a777f4328ce34e6369c133508fbfee394",
+      "bytes": 254958,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e61f9e32197f09d14cb44121621065124274d8c7ba7cb414a07083ce01c34205",
+      "bytes": 252337,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "40d524cfb6a008e25689d89e66e4e303445a4366b9df5173e23f4c7f73d82cec",
+      "bytes": 735456,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6db39be62da3d2eeaed76852c2323c33cf05689175ca87aeb1967a7ad1d640c",
+      "bytes": 677650,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-plate-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "404c3ab5cd405f8d02f36a12a715a09752e6f4debe3f845361d7b23dee05f780",
+      "bytes": 659428,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-plate-stone.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "be2164f2bca18a9c349f77c51b1bae201e9f56e324c137a2fa5a51fcdf5ca2c8",
+      "bytes": 404597,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-plate-wood.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1148f34bd00caf7504f6f1a4d27e0ffdec8d0f98a252ab8966b0c7358d32c1af",
+      "bytes": 214549,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/guide-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bfcfe6e7986163dd4cee4001318033832f13e6ee75c3f8e556f08008322a0a40",
+      "bytes": 189567,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/ref-cord-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f9f5aff1c8d7a0402939994434dd6b42bf49549ded2a5f2f377ea9587c257f0",
+      "bytes": 1989212,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/ref-flint-material.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "07c95a9538345028730514b5fa3de631967218846a0e9feb740a1170bfd1a9b6",
+      "bytes": 1468887,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/ref-head-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "661b847bbf6366145fc72c3f2c59346c9e6680430f3ab0639aeefbd2b3467fc9",
+      "bytes": 2292854,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/ref-wood-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ee39ad62aaa7bd74df2227b99e540ad38a5ef8190fe3fca1af9934f36cd9c389",
+      "bytes": 752474,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/refused/v01-back.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5f37cc8b946f0f1c62af1cabb6f099a6cf4ff2298db43994a86210472f123c30",
+      "bytes": 2750,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/refused/v01-back.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "346e980e51e45b8ac246efbc5c6bd4346d26b965320ff4e4e9e1e6d28516055e",
+      "bytes": 1265,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3fbd496a40b639c2010f9a15e6fa05b6e3599d69b9d57ad269546de10f751458",
+      "bytes": 3515,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7399b72579a84bfe2e630f590f9f5090e0766783934127899e82f5e44cbcd7fd",
+      "bytes": 2704950,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c835b19b18e5d80f948b94d99ebf12cbf452d33fe5aa93d62b1d13435c2a0020",
+      "bytes": 2069,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v01-plate-cord.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e92759f780e8a0a9d9d9b0250f22764d5c26f097210e3f367e1a6c4fa65027aa",
+      "bytes": 2517,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v01-plate-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "618b5601c7b80eee097b7cfb54aa782a297c4b65019497ebc22751487f6d1d1b",
+      "bytes": 4252312,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v01-plate-cord.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6255986aba0cf2f774c6bc9fb2de690848b40d17851fd2dd37c1041a3ee58903",
+      "bytes": 1075,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v01-plate-stone.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "389f5a78fb714f0660674dbbb7a7becfdadf5d96735df6427f7e108ea20cc74c",
+      "bytes": 3406,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v01-plate-stone.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3b03561d9d7fdebe10c52785b367abe007ae76c5d1c6d9990f7b9dcb3daf0a96",
+      "bytes": 3676008,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v01-plate-stone.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7404ec043fd62f1155105aaa4a6a77a1edab780dfb113b42acdb7ece2f014097",
+      "bytes": 1652,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v01-plate-wood.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "61f2a0294a58d0a574cb5d750c795b6ccc7889e2e984ca4d53ac6dc7b63859c5",
+      "bytes": 2814,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v01-plate-wood.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d4a03188ae75611890292fcb1e4d509e475c388ff927276c2f8001191a89a755",
+      "bytes": 3210424,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v01-plate-wood.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "82fb81198393534b28edf8786a8976e91a9e8687f05e4071ca465d9d66447c67",
+      "bytes": 1371,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v01-right.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aaf88f3ee4b514e527c8a64b58400c04d90db386fdcb091d09f4988352b2988e",
+      "bytes": 3051,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v01-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b374661f66c79d357726964b14813bdb9369e57b6d9925ddda154490ee4f64e4",
+      "bytes": 2745571,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v01-right.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bfd95085bf666ab169f3b1add4fc9f853e77c4c17ad0e8714dcc2d1cefca6779",
+      "bytes": 1302,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v02-back.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "065712c4f5e4593117f428962a5f53fa10048ace05ef7cb2d130b45d7e4f25a7",
+      "bytes": 2615,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v02-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0cb7390c3f878e2e93d10e2c6af76fa7a567208c5d400741dffbfed47a8d11b1",
+      "bytes": 2963495,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v02-back.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "70910fc8091c84e425cab1a81d76452da4cdda45fdc7326f960fc475a63242f2",
+      "bytes": 1173,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/views/v02-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cc1874b0c259e2e594f4c1d8406730e2b473dc8da7f0ffc9b9e0625ab3112b6e",
+      "bytes": 2459,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/views/v02-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f08c444fc8fd9c2c7695d518ca38699b0eea5c81204c0a2965aebc6b011dfa05",
+      "bytes": 2945731,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/views/v02-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c549275f6ee5499f71f989d5350cc40be545308035e3df57e65903cce2a4fb2c",
+      "bytes": 1019,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/all.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "263bc0f0f306c1d9ad7b303d48a3e5375370531d9ddab099920a444537cc9b3b",
+      "bytes": 1496,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0991f01ef332dbbe0df3bb0b4da8e332a9856f2c78f2d76fe39b271ddb7af4a0",
+      "bytes": 3907,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/axis.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f3722a7c5a21cf4b52bb48f4efa050a6a8ff592916a26d00e38dc4bc2a6e06bb",
+      "bytes": 1549,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/build-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd63faaa7ab181dd0657bcc7b596313f306b0e81e6f6d3054bba7ceeadf61843",
+      "bytes": 11477,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/build-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "74c917a6babb6c563888ebf11c50841fa0c5c5789730b0edce3192568ae3dec6",
+      "bytes": 11514,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/build.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e3a0c129e29e3926ca1d913973869274ca162f8b5289055bf7f4830ce50e26ea",
+      "bytes": 247,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/build.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "791bd695cca0e15fe4990bede0334737100d44eba9257a9b65fcc30183d189bf",
+      "bytes": 12783,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/closed.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f11e4cd405e8d0081ebeb5cddd041d365efdc8237f1457df5ee4b00011cc30d",
+      "bytes": 1939,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/compare.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "44e0069a2705d96a78b8407150406531dc687489acf155a4c5b06c92d3b0f09f",
+      "bytes": 645,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/cords.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "daff6be6faaddcf07db9dc8042c30ac52e6f4ad8535dd22dff5fe75f241e8d50",
+      "bytes": 1212792,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/work/cordview.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "46f90d4f2abe4fe64f8e318e9c7f0e83d49bb3afce1027219b1f35bd19fef964",
+      "bytes": 438,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/ends.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22055957870c87ee399a4fc2e4ea7be05e0b3e94fd831c0aea9534a6a8d08871",
+      "bytes": 3005,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/final.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "31df5689ea10b90dc138587d10e53da2df254177685bcaea1fed677d3a362c95",
+      "bytes": 664,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/finish.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9a2ab9cf14d7b980a44a7d5d3eed599d54f95140e9833e6d9929985f1bfcca18",
+      "bytes": 1643,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/geo-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "04e72e2fb606d4901c81c85ed7469ba5768e93bc1870e0f0728332334b65626c",
+      "bytes": 8447,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/geo-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a4054a5e3b3f778ea24f84c159da7260666d84454dfd8e6c85c5a41061ea635d",
+      "bytes": 8827,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/geo.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e3a92538d1019819d2503a0b32cbed1c36dd7a221a8a83b66a82f0c50842407",
+      "bytes": 8838,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/go.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "75a967da5b0d3e9420f22695500190609c957782042b366a800a7e9310b6cb87",
+      "bytes": 723,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "stone-hatchet/work/guide.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3d4c7a32020d4f3a1c39da1817d65b350df9895bd11cecac84ac823c920454e0",
+      "bytes": 1761,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/kit-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b9e74eb0b2146d81fdf19dfce4860098de2f284148e7cd00cc748ded2ddcc93",
+      "bytes": 9237,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/kit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b34d1f659cfb8d377013b4e1d75d9869f0ccb8dc73dd775446f74c326552506e",
+      "bytes": 9250,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/look.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "068e2ee43c7c9ef47321ff49e749b2ae34f2e9e106be27fab8333275e300d76c",
+      "bytes": 3877,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/measure.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2b08ffdafa964e7024cce191d594a37e9eebe906148d7ac74bdb08953ce7039b",
+      "bytes": 2777,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/mksheets.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "67b771828c25da16e23fe44e7c847f42fb53adc339e5e16e159405487a133bd7",
+      "bytes": 614,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "stone-hatchet/work/pairs.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "106f797922e2063c979387953a9e0be6239f8566a82692146bcdbd6b8da78582",
+      "bytes": 1266,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/parts.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ce12464999178edee9878e2412e3e0ac6a9604efaae09cd64ae4543639014b84",
+      "bytes": 1272158,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/work/plates.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "61a4d516eae15ced48ee65280b498b2fe574c671216fe1d810c1778489e464f7",
+      "bytes": 2102,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/preview.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "57ca30137130f395e5ce62b708d2320e7a5b09e0cb7e291f29cd0cc2235e5795",
+      "bytes": 1246,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/r1/assemble.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f36b7778ec30ee11fd0f7ce3b3a1f25ea48ced91301c2ac0d2c13bd25ec8d193",
+      "bytes": 1682,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/r1/back-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eb08e799d7c0dabfd3dbd3e701b6cabcc5fc08e5dec6b6953d1338c74f20f272",
+      "bytes": 1226808,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "932eda9cc271b4b9f3fa6c9c44b9cef688cfc25c6cbab1cfb884bdee375391dc",
+      "bytes": 3009265,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "33f1fc37fa988865b44689a316d915e80af11e5c5fa77e25ab331e3be1578639",
+      "bytes": 1220567,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "70b5bfdc14f1637e32633d3d39214c5e28da1b4e0739977ed1d4f710942c71c3",
+      "bytes": 3007928,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ca958181c3999bfa1f641eb0e65aa40847ce033bcd2ad4e1caa31216a19e97f5",
+      "bytes": 2570895,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f5d4bd01fe6d7048256ad2aa33c6091c5cee953517e2ccbfaf4fda30953487b",
+      "bytes": 2888912,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/look.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "45d8e03b8c4700bbe576df5b5afbfff2460d0f2685bee2c7db80784328e2274d",
+      "bytes": 3499,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/r1/q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f6b21d7f567949c38a47be9f8cf86fb3e4ada20cd03f757ace0f4d02754d94cd",
+      "bytes": 1216909,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3aadcb3fff52f101ca71698f1c244456e324e0b15a27e54c5e49ec7efe98e7da",
+      "bytes": 2975971,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e3ad489dfaee4f0b668cc294ada5fab7147d9496f4970c0dcc08aee29034dcd",
+      "bytes": 2979826,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4199eeeebc06af78ec29200389b7068bcc5521e22731ad73ddc8081754e89655",
+      "bytes": 1209434,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r1/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "35c6a36f8c1f2db554a944bea0ade65634121d147b9827bd41dcfb6d057456bf",
+      "bytes": 2885511,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1c3af79d28d87ebf06ee0b3a6f3b38428385adae7602e1e119303b738bcd9582",
+      "bytes": 9770,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/r2/back-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec2bff94c4ac8de2f40eb3f5d777400ad65a350774579cc18f594d4b80ad907f",
+      "bytes": 453144,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1a754ab5f8d221eb8aa456788c3aa1e8dbe921e91593005117a5fa7de3ef561d",
+      "bytes": 1321323,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/bottom.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f683f815754092f845c0b4fb6f9a2647394ace7f4b2b225a9c64db1668559b43",
+      "bytes": 1044794,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/foot.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "18158515a2ad00a5d69ed4003bd7013cb09e8a30916afbcfe7548a81fe1b344c",
+      "bytes": 651426,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e68a747000c6e6d9b784b674ad2be44aa86c054ecbe4fd4dace89c18499141f",
+      "bytes": 449541,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b31f1cf4fa0e303ff3c9b7f6b2c76a1838f852b4adf82c70f356e811bee9cc56",
+      "bytes": 1319103,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "52062860b4ae156387cc0c5d135ad4f8a8c84ffef2d079ccaa84c6a8b26dccdd",
+      "bytes": 984800,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "892660acd9566963b862853478668687b8d0fa315b66bc21012a835cb07e3b09",
+      "bytes": 2601127,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d74fe08ae262889ea5cb549364179b1708784f5e093761d0d113a71a22c766aa",
+      "bytes": 2586253,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3f3b26dc03e96473dc0668207f86855adf14ab1eca86fc08c945ed1b136d4b27",
+      "bytes": 2290729,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e44d2fb180fa0b0fff67f403b48ab0650ecadc6e772b6820ed615d6d1279360d",
+      "bytes": 2500724,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7d9b49fe19591581b729df0fc04001d7c5c3ccdb37e8e67d1d11c86e0f82f23a",
+      "bytes": 2519266,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3a527659da8ea84257e1d62a00c34cd08c5ddb39e73464e7731b026fa8736037",
+      "bytes": 2265468,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3865a2dedd1289ea431574c38403632db4a84f855006e86a0b1840e8c94db727",
+      "bytes": 1259092,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dd18780d2f20c11da85c1e42c894373c6045c15e71445bcc99256368bfba4db2",
+      "bytes": 3697,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/r2/q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9c71477575f220c80f2f332e29f121fee718064bb21f00c6c66f6c901699fe40",
+      "bytes": 445657,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0f82eab2d65e1b53bea8260718782dfc1ae1b5f5e4dbc64b9eea955cc33b629a",
+      "bytes": 1302447,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "efa267e7b6b2db4b5112e0f0372e141c0ca3caeeef12547b8f4416e2f85861aa",
+      "bytes": 1303704,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "58807dada1c5caee7181f0c780f7a2ef20166c5e512a087d314f221b1c2a6086",
+      "bytes": 440547,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "448160d6d0331d5eba3015b91ec282e072659e9f6c3bdb1f721d0086b95732cd",
+      "bytes": 1258057,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/stone-close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e8301ed4934323d0129843018d80cf1fd9f9475db3ab7f3dae8c20d9b257255",
+      "bytes": 1581951,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r2/top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2016e4cb977940f863abbfc7a83164ec03cce30b85665f36e02f7cea2490047",
+      "bytes": 1026833,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "953344e767f92133ea68e351de392dc789a5f4b96c1f324bb7f7d3a85b32f278",
+      "bytes": 15102,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/r3/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7fdaaeb6882fe163b3509518e2fe00ddf0acd547834fcba7d6bd515504e9fadf",
+      "bytes": 774540,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dc38467354695b7516ce841ad49a7cc4a577051ddd79a5a06a17fb3d554c46f8",
+      "bytes": 2949743,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d5789b00950d635e966b85c3d8cc3102e0f6eced9aae74f63b1a12abcfed3d2f",
+      "bytes": 995542,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c45336d3b9810f7e64003c529d974c1d5ee9b298bd105bbfd5ff72cfae58f39f",
+      "bytes": 1010348,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/in-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2989f936658a67572e7c6df0bff74707e3408f61d5c690dfa3fd331ca10bd1c1",
+      "bytes": 886020,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/in-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d29211bda32767bd2104e7798c0fdc30614555bcdb4e082a01acf5e16eb347f1",
+      "bytes": 885416,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a843a91cbde11d8cd603d95c876059471b409f7548633775979ba32b753ee364",
+      "bytes": 3697,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/r3/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "127ef50df3578670dd96ba337c05ed1173ee850f34be89fedf0793493f1dceac",
+      "bytes": 765573,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "315dd0d1bcab870f05e11564407e871a38801a56c60f063b025aa2f5540d0ff0",
+      "bytes": 738918,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3/todo-13914.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec54e7fa1ae7ca4d3687fcc087a83338b58197cd9f132e02d2f9c340f4201191",
+      "bytes": 519,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/r3f/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8b3a9e4541450f15f8ec5d6c49ab6656230b18f848f88e6f290259ef0a406238",
+      "bytes": 774478,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2909a3da3a863cebf300191e221dc5d0b24cf50980f75b22cff10cc28232925a",
+      "bytes": 2949450,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "65325c9ad780b14e079850d460be532dc12254cf9a4890c1a41afd8c6c269548",
+      "bytes": 995466,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d01a75b47fcc6cdf631ccb1d8984a4c8dd8591e4606d9fcbbc8b86437a76a9d4",
+      "bytes": 1010238,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a843a91cbde11d8cd603d95c876059471b409f7548633775979ba32b753ee364",
+      "bytes": 3697,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/r3f/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fb6783c388adbef0ada71fb7a6e34420f680ed48107b63cf800ea83c089c23f2",
+      "bytes": 765795,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "11d9ddf33eb536deb5ba799d964ff6b22eefefaa98d82565ee920ced9a5242f3",
+      "bytes": 738907,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/r3f/todo-41879.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2e3cd89819ee257a4505f0df86508dafa2be54ae6432f09d8b90bbf310a5822e",
+      "bytes": 322,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/r3f.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f3716177dae9f0ce169d6a550026dba51739ff52a53752180f5a55cc1d122779",
+      "bytes": 16983,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "stone-hatchet/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "82e437a18081e682240a31d5b5de9c3a6a065b6cb67ed6766644274f79bab853",
+      "bytes": 4615,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/reviewsheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d73697eb7b0d8d6a404ad52b22b7a17fc2329a06699e65559d262ef3565b44a9",
+      "bytes": 1517,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/sheets.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac8cb325e0892ee27aba8c97e7119b9445ef75ccb73eeed04aab40c98450ed3d",
+      "bytes": 1746,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/sheetview.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0938e419838901250132c3b032ea40399ea8fad3da523d7813f93b2460db21a2",
+      "bytes": 391,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/shot.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aefcbd046455cbc0693b0d2b8e361db111548883bd9cd2d36afb67e08cebe284",
+      "bytes": 1224,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/shots.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "152fbdac70062cdcb903276aea37930fc78a77f6a72b4351e03770741748013a",
+      "bytes": 3083,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/sockets.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4abac466316b8092aac8dae01986be986dfa98550607abbe175fe8ed15807337",
+      "bytes": 53,
+      "mediaType": "application/json"
+    },
+    "stone-hatchet/work/tex/fit-36681d1310c4005d.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "219c027579d492d2632d98635c1f1bba9b515be50285901a41cc0311462f78f1",
+      "bytes": 7235328,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/work/tex/fit-3de7f9e9a968dfc4.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7e3ae8a6f76fef90194e5c2880a9c5bd381b1852fd1a4fcb8490a6c56360b2a4",
+      "bytes": 1929728,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/work/tex/fit-ee989958a9e6f561.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7323f160ffce5dbd39bf37a4e934fb25385fafd555417b800ce7b96fa0faa85f",
+      "bytes": 7235328,
+      "mediaType": "application/octet-stream"
+    },
+    "stone-hatchet/work/tex/stone-hatchet-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5ed524e0381392c95348366435b1552f497290edd9bf0eea4b2eaf351b35d150",
+      "bytes": 5657671,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex/stone-hatchet-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e32fb7688302bd5cadfe1d519c6e0877c039762a61c42b20d28d6a4d00b5e73f",
+      "bytes": 3936029,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex/stone-hatchet-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dc96e9c91480830a74f13ba5064ff6969c730cb7cc8aeff601de50b6782d0086",
+      "bytes": 2734886,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex-r3/stone-hatchet-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4c594d06aa8815b219e4fc16d192f4cf3e2baa3d57a32c37279206ded127e073",
+      "bytes": 5659118,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex-r3/stone-hatchet-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "416c21e1ced445b1295436a22acccbc55e4aeb11e05850a83b3acc9e7799905e",
+      "bytes": 3936606,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex-r3/stone-hatchet-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f0668fea2653b0459c70fb32fa7c4a4199c51bb4b64006e39a09067839b1b6b2",
+      "bytes": 2735033,
+      "mediaType": "image/png"
+    },
+    "stone-hatchet/work/tex.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a48b4b6566b3c777a0358086fe23cc3e70c130c9a59d2a0ce932140fbeae10b2",
+      "bytes": 9444,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/unroll.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5d826e0661b1d8aa4746010301ee2ce414945fc1f91b823df8fe448128568fe0",
+      "bytes": 25327,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "stone-hatchet/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f7a3c0a8bf8bc23a96e7a9ae82028a470e516d2df7a973762a1bfe0ac67310c4",
+      "bytes": 2619,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/export/iron-axe.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9d2ee8e46eb9f0cc859fb96a0677917c860695fc03584e16409668520fc3c79c",
+      "bytes": 11895848,
+      "mediaType": "application/x-blender"
+    },
+    "iron-axe/export/iron-axe.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7f84e67874e62e90c4d64d6bf7b32c8e3226232d20bad4574b81f43c98561485",
+      "bytes": 9985884,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/export/iron-axe.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c3a313044cdb85c35fbee2c97ea2bedb80c668f324f200ff411609fb2a588aa",
+      "bytes": 12387744,
+      "mediaType": "model/gltf-binary"
+    },
+    "iron-axe/review/iron-axe-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "72818dddc561026241d6a27b8ab51575f1cc73d7a4354fb5e133c1d0beb5f46b",
+      "bytes": 4807769,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ba64d361243f3f98e21bbe85d55aa74fbadb70c8151dbdb43c0950efc0faee55",
+      "bytes": 101353,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "137bf9cd895e56cd8b1f371fd17520ef2098f569807d5fa2e06800c1b76fda5a",
+      "bytes": 267642,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9ba195896d4159ee01b7d7efb9e627b06218f6d5d65744d1254d4a8c0746422d",
+      "bytes": 283877,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e206405f2391c23a4fc453192657078419c622fc6022c151e682ae19c25c61cb",
+      "bytes": 69484,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aa903c3d4c6787fed967a6c16bad789069a42551dc3e59e691b58f81f9f3ff87",
+      "bytes": 258193,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e69f23f29de724f84e71bc518ea04342169b192e794d52589841e6ee36b1acec",
+      "bytes": 109457,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-head-top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "89efe948ac85a07c2d08f585202f74e91ee630d22d852a88685578a0fe151f41",
+      "bytes": 82498,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-plate-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "55ded1067c2b82c139ad52e84c5694c4bbf1300b5d85a3a65a28c69ea0bc4d3a",
+      "bytes": 180535,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-plate-wood-a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "81db116e8cfbb4854bb27fc2c2911742c0981ac9f09f20402ccf510b5e4bd881",
+      "bytes": 260499,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/guide-plate-wood-b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "858dba001be1c1d5a7da04ddf0d757933d54afc0ac115656b5bcbaea5bd25ed8",
+      "bytes": 219939,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/ref-iron-material.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4ae76fec7cff513d8f5e23c4818c039c167e6c8beda7759ae2cb8a785a812e4b",
+      "bytes": 1701870,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/ref-wood-crop.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7b6a1246313ac0bf8d5bcbc3e18f73f523df672718a2f6fc11bdece284783977",
+      "bytes": 679007,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0647239fe95e8ca21347f5fc2e40403b91d257a6b0703df3acac09fe84319e88",
+      "bytes": 2758,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "83db0c4f6ad708b2ca737db075810cddae12582e67b683c5589a57f086539a0c",
+      "bytes": 2775494,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "42a6417209e50533f8d317f51f2ee3c7df69158dea1336494b5856f1971abfba",
+      "bytes": 1316,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-head-back.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f17cef117a2af161b903bbb55929b73cdfe008a98c99ea6e52389c2134386ab",
+      "bytes": 2965,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c3ab25aa363b327aa9f8b9d1d95b70008adb2f6a678a343198eb34e535c21805",
+      "bytes": 6126185,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-head-back.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c2a59a4899e579fefa8c68e840f95621c200db660f658e20b0b220f93cd730ae",
+      "bytes": 1523,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-head-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7d426834a4623e182e6c9bec5d9a936b11daeebd02fb646437343f0ecd596928",
+      "bytes": 3461,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ad30c74a17da0d10ec8a782eda048bb89f575beba00c5cb21ef2df6b023a197a",
+      "bytes": 5839038,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-head-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95b370c16c4a3bde53ebb3b7e243b84a811b8f2506af9d716ce87f9e8f308b83",
+      "bytes": 2009,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-plate-head.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d26747edf4ec0a24139ce960176631c027f28f5019fbeb56eea4f2424175f2a9",
+      "bytes": 3052,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-plate-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1282740c48adb5a3ea7981d8afeac922917328e7082353e35fbdb3ed0ba3172a",
+      "bytes": 2914728,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-plate-head.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "54e817ff58a885736fe1733f22b798e922a51145ecec8790d95bfe6447f2c87f",
+      "bytes": 1606,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-plate-wood-a.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "073656cd4ba15845ea7c63ef5302352f46ca4f249e1aa6722dfbfd1db8b1b573",
+      "bytes": 2920,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-plate-wood-a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9449017990ac6629d4dd6e02ec54390e45b24947223916e4d715e4fc3313893d",
+      "bytes": 3206149,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-plate-wood-a.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2fb3691d81f1eb646ebd0207fa6349caac4a24fd1d38a2a983da0ded980c49f",
+      "bytes": 1478,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-plate-wood-b.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ba1a5f816514aaed2dc599294944dc95f735d77bbc4b36bd9326353a6247e81a",
+      "bytes": 2808,
+      "mediaType": "application/json"
+    },
+    "iron-axe/views/v01-plate-wood-b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e187a85e6150d0a7a11097a5dce48a200d2c48145ce892afc07c0b7f7946ae97",
+      "bytes": 3106525,
+      "mediaType": "image/png"
+    },
+    "iron-axe/views/v01-plate-wood-b.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2f06c636a832062149dff31a97bee305c38dfe4544e138187b5e3393c7f2e36",
+      "bytes": 1366,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/views/v01-plate-wood-b.upload-failed.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "58f4cdf8536206f049d6a69f97d32ef8a8428cfae7e390eccdf812d0ac3333f1",
+      "bytes": 85,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/all.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "263bc0f0f306c1d9ad7b303d48a3e5375370531d9ddab099920a444537cc9b3b",
+      "bytes": 1496,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0991f01ef332dbbe0df3bb0b4da8e332a9856f2c78f2d76fe39b271ddb7af4a0",
+      "bytes": 3907,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/axis.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f3722a7c5a21cf4b52bb48f4efa050a6a8ff592916a26d00e38dc4bc2a6e06bb",
+      "bytes": 1549,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/build-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "babc7f61c0ffe5765f52ad730e8c52150c6353104446d848d12fbbb4008d9339",
+      "bytes": 11948,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/build-r2.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e2fcd8f1f73893bd34a60c9394b925ed4bd2e6a1979f099ba29e5cc551cd550",
+      "bytes": 12876,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/build.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f6cf4fec7de333f471d03504ac3aa17fd6fabfd8f2efe382ad28c727b525c366",
+      "bytes": 275,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/build.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1511d74bf4b4ebe0ce2846ead2f8a582e4a6494d868c613012587cdc84738b75",
+      "bytes": 14141,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/closed.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f11e4cd405e8d0081ebeb5cddd041d365efdc8237f1457df5ee4b00011cc30d",
+      "bytes": 1939,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/compare.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "44e0069a2705d96a78b8407150406531dc687489acf155a4c5b06c92d3b0f09f",
+      "bytes": 645,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/ends.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22055957870c87ee399a4fc2e4ea7be05e0b3e94fd831c0aea9534a6a8d08871",
+      "bytes": 3005,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/final.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "338261a59659cc8f4afb889790702a116dd2abc9bb2523c56912d6633fd22a07",
+      "bytes": 637,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/finish.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2064c6428436d2797aa52dd36a35af84f424083a7b3f25c6e722cec7104a07b7",
+      "bytes": 1729,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/geo-r1.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "30650320dff36e572df8a771c9a4345a14607352ea11a245ae5a03f3937c439b",
+      "bytes": 9299,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/geo.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ddf215e3aba9854c793ae4f6617904b26860b33e26b51ced348b45c563c052c1",
+      "bytes": 9412,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/go.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "75a967da5b0d3e9420f22695500190609c957782042b366a800a7e9310b6cb87",
+      "bytes": 723,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "iron-axe/work/guide.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25a997a05399c6722141dea05e37cd80e2f1af96703adc0c429945686565df06",
+      "bytes": 2013,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/kit.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b9e74eb0b2146d81fdf19dfce4860098de2f284148e7cd00cc748ded2ddcc93",
+      "bytes": 9237,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/look.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "068e2ee43c7c9ef47321ff49e749b2ae34f2e9e106be27fab8333275e300d76c",
+      "bytes": 3877,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/measure.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2b08ffdafa964e7024cce191d594a37e9eebe906148d7ac74bdb08953ce7039b",
+      "bytes": 2777,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/pairs.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "de502c9089149a363976baa11be36e65d573e3bef7059f845fcd96ddfd899668",
+      "bytes": 1388,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/parts.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a4e7ebdc6bff4d967c337610ec5442b186b779bd22bd1004236907dc201e9f02",
+      "bytes": 917386,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/work/plates.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4c73922e3105f9480895e5cc5bb93cf1fde1c09b65dc50bd8f1f544de41ac511",
+      "bytes": 1165,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/preview.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "57ca30137130f395e5ce62b708d2320e7a5b09e0cb7e291f29cd0cc2235e5795",
+      "bytes": 1246,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/r1/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "77946decf8467b96bafbfce6ff5268a3f47559035cbaa38ed417f3f111a388ea",
+      "bytes": 11084,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/r1/back-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d45b0a5737f017286d12c6dcf649793d344964939b516d9b6139c10b9be3380e",
+      "bytes": 367880,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c7c64b7e739f8647ced186f9d670f123185624ee75791ccccc4937d891e9f617",
+      "bytes": 1204107,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/bottom.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f654b26376aa2bdb286d843dfb220fb27a4b653afbb084b87a5b58417f9059a5",
+      "bytes": 760022,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/edge-close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2be129df8849ba3c0f0934c4cd7dd07d04efe9ba0b57328d4314713f5bcf161d",
+      "bytes": 1484918,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/eye-up.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bf9ba4718e7e47367688ab9881e2cfe836db12bc7476719b640e3f6500cb8c91",
+      "bytes": 1462241,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/foot.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "240c25c8be727d74d833f6d4b8819f0389669f7e1ce5b4a2a2390089630b7b1a",
+      "bytes": 622076,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a5f3d59398e2156f308a0f37a309c8859f61ceed917e653a5afc4190f8f85b77",
+      "bytes": 367149,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "745471d0c7408efb3f04c110f84be3f0dbffa530396082dc24eadfecc1b498fd",
+      "bytes": 1195820,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e15b0be23591210d2a736a479509c9b5282dc6c6c3c89459e334010f0918f80a",
+      "bytes": 1162815,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/grip2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3358543a96dd1cceee007d28f42d7a2f95f1696ef983fa7c2ffa5497c9af5c3b",
+      "bytes": 1166467,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cbf19083b639929c97d37f68ff1a62b1adfd2bce071c351bcf566bb6410d5be",
+      "bytes": 2869436,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "76c64ad598acb69631be93420c949947374ea29ae561928a74367f9cfecb22ab",
+      "bytes": 1596850,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-clay-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "93c5ee720feee41a1e062747cceafc4c7e1b639f8c3d2eedaad26c2c4cc7e1ee",
+      "bytes": 1586073,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b52bad838cd461f86b14c7b45c2400c2e4f2b7545f10651a1192dcb4d8d500f9",
+      "bytes": 2756492,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a48d4d4d38e1989e58e70aa82e634b6418f3273201935c4ad811babb0a192f8d",
+      "bytes": 1254155,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25ec14368769f0cf315d698996e1384377748b0409cd73c05afc90a603aa6f39",
+      "bytes": 2725464,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "42d518f5cced60b4e9d3df3409f64f35c532aa25137155ddfb9fc8aa9cf39c2d",
+      "bytes": 2733754,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2ebf05f0260f7c258316135293607a5acbf8e07c750f7a5fca83d7cb986e7bfa",
+      "bytes": 1190330,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b7b8f1795f348fae0b43643cf0d7a9af58cb86b2292e797dd03c60a6fb946ddf",
+      "bytes": 538757,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6909ab5615c00adaad1cfc202ce8368855d9cf3a2225007c884300bac38240c5",
+      "bytes": 539235,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-head-bottom.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d47bc1d78f27724915cd938fa6e582496b103e4ba37dbc770036f10ee88bd20d",
+      "bytes": 306019,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec79c0355c4528eba1fe7dc7d40b8156d69180d7b836426f3be57f47b0905b12",
+      "bytes": 851626,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d00d8b52b5a3f1dbb1a27bcdf370081444163c9950ada1227fc24fc63fcb72bb",
+      "bytes": 850863,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-head-top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "859331f50aa6cea808e0a93ed2c49a1edd01e7e005275b921f7bd89fef11dd34",
+      "bytes": 306192,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-head-up.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "61fe00927a84ea3b76d3eed1e4d17a71de4df3c364f230283dc921a52a0c4c59",
+      "bytes": 731434,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "94ff426f7d717883f6eeaf547b5890c9d5020374a816de63c647ff13854a14a1",
+      "bytes": 260225,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a95e578c68db893376479e2c878c06a21f0012c34bd5dfd035314f9ded977ae8",
+      "bytes": 541345,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f2a8b0403f750adb9583bfeb4812931297d2d677a02f8ba626a7add8417ed00",
+      "bytes": 542294,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/in-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fa2d7b81a88b9c80deffa9096c7ebf7043395058b0157a92a95f48166b25f1d1",
+      "bytes": 260152,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3614e619ec375fb666d0917276790932e3cb15392c3493fdce21b3a984a33409",
+      "bytes": 1135996,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "db42c4ad1c4742f19e41ac54bf0facf96e59c8d2c59953ade8defeef35fc8f8d",
+      "bytes": 2830,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r1/q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9280a8c15f5afa359b9a6ce7995935583ceb1d0dedc5976558828ad0286c92eb",
+      "bytes": 367059,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eabcf5db3d1260f9877d7b3fa91e0ffd81461428cc2f6dba08ab484e502475f0",
+      "bytes": 1189356,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "33e68d20c0e111266000231f964c4018b444c1b8b9d5e1ac767b40ae6c407521",
+      "bytes": 1187554,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b8048bc333b186cba32a0c4c7876c73b17391e533471bec391dd3d45b43f8e17",
+      "bytes": 364932,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cdd416d673b0ba84d3f151d4696c9acc4bee99414856cb47fdf1410a5a1e9922",
+      "bytes": 1130652,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r1/top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "80b6499e07cb462cb1fffd39cd7892a560fcb14d4ae8d047d798291ac0580b03",
+      "bytes": 785085,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2efabf3499183d1b7d9c9501517c581b0118833e4461aaa882d6e0115cc0d4e8",
+      "bytes": 11084,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/r2/back-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2811ea022cce78eccd81ca4d7bdda8127a2354dfea2917246f4eb40f0693440",
+      "bytes": 371975,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ddb23feba13778e5d19002438ddbe4b512b701a93690c54e158767eb3c2c6a82",
+      "bytes": 1173355,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/bottom.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a4ae126f7219e2c0e977888b73a7b6b7aa24b2b07cac548a7fd48b68660513a9",
+      "bytes": 757293,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/edge-close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "63a560b501f47a94425b903e7766ac8cc6ee18de470450902e4586de7b7bde4f",
+      "bytes": 1477644,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/eye-up.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6d0dd49472141af4fec6be1785cb64571d75dde668118e469b71be44e931f0e",
+      "bytes": 1463435,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/foot.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f94384107afdf7dca8fd1ad4afd2442252c6236d9d06d171e043a1b58bdb632",
+      "bytes": 512667,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "97326db2ebb7aa986529bfbf29b01409a80f8a71d58945ad3742c03347c93a85",
+      "bytes": 370244,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cc4f1e266c27aef386dcbce62bc89afa5bb427c582a6166f35ac144e554e8a8",
+      "bytes": 1165678,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dd6f513022babfa203f9b59d44393ac87c3056e6ef3adcf2a69f1449ba89fd75",
+      "bytes": 914433,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/grip2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "899554eac4cdc4937fd12959e07c0bbc8e851449eca6766d29c48c143a27d300",
+      "bytes": 915728,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6f8d471cac70102f5aa4fd5bc175328c305730acd748df655e4d912ea52433a",
+      "bytes": 2789562,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-clay-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "db571f25b755649928549654cea3828b37ee84ddc91587e62cf37a46ab5dbb50",
+      "bytes": 1588797,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-clay-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b517b975d8e0ad544b3a87ea9a6506c65dd05a2ca2328489c36146be81406942",
+      "bytes": 1609071,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9cd409742df1b435c743f2153177c4803cd2ec1a189f70681957a714d4576a9b",
+      "bytes": 2673123,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f20499a18b3b61165da48cbe30fa70233e3d1b10a47869824cf4f919e814033",
+      "bytes": 1152162,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cb0bda476d9e485b12efba88a034892e94e43bcb749f083bdaa15cf0d848a9ce",
+      "bytes": 2648425,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6d818662feef0eee4f0024dc51862b1123cfeb917ee353e2a82be7b1e9dd8cd",
+      "bytes": 2655333,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/head-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6e90d37c499ce30f283a8f4903df12cd250422d53bbed9948cc03bf0f004c06",
+      "bytes": 1118289,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22f92029f6e3dde735ae53a85e95e4173c44047ba82d6177592953bfc5625abc",
+      "bytes": 538757,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd66bb1355142251acc38f9d3b3858ae832eddb9924b0e0fc72afa929e335e15",
+      "bytes": 539235,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-head-bottom.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2432247216fa2e93703b7a480df8c061cfaf6c837de5b3202725f21fa6da2f90",
+      "bytes": 305560,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "003b1d4e6b5816006c873df90a1f3fb848e3ee722a3be08cd72cafb0b07de042",
+      "bytes": 851528,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-head-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3309ece6e209197aa56cd51831e21d866d670907365a482b234a3807df203d62",
+      "bytes": 851135,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-head-top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "86011080dc81b1e9ca2b6d05c5e70146453c2bdff62d0db0fd2ab30f56e1eb8b",
+      "bytes": 305507,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-head-up.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cb5ae0302df499f9dd6c0c7918b8f9163dd25155266fe31ac2b6f122b1e17001",
+      "bytes": 730854,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "366e57f32b914c9104189035c7731dc4676a90ab1c8f6e96ecc0ae6a52e24c37",
+      "bytes": 260094,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f40a667b230123f12ed97ffaeb25a923c5061eaead24cc119dc62d8320499065",
+      "bytes": 541389,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9838d51beb81febe8a235b3f7c6daebe7bee6330d97be5362fc63f7292389366",
+      "bytes": 542225,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/in-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b411d69822061273e3ecb87c5c8874aaf410e2732f507babb6512bbc1203cbf",
+      "bytes": 260149,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6604e6da5e3719ef3836329b086527dff307915a88a495245390e256e485f3bd",
+      "bytes": 1110328,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7190bfdd47ada2c7fc4b4054b8653512fb2fa1b0ebb15fcb7c28ca8c2d0812c5",
+      "bytes": 2830,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r2/q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3af3f1a8736cb3141cefdca01fbc71968fae2e56a46f65ae2e18e1fb94e8a4ca",
+      "bytes": 370443,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "afe1b6eedad6cc373cb7fffb46d3528fd8d8b46aedcd0047211bea778d76d7a7",
+      "bytes": 1159799,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1ce13b0db1df82bce61e0cf4c6a8b0c2e8511cef5be3a6d1ab2d8e70c0a4d10f",
+      "bytes": 1156950,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/right-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8df30cb15e5571763d88438995f9aba7b899fa11a4c8543055b204544b1cc957",
+      "bytes": 364525,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "152df7b01e66e680f7bd0a450d45ae91f742968b64111f97624882c6db84c51e",
+      "bytes": 1106922,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r2/top.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d4c96a1070d3ab5b0634e1fceb0ebfcacb7b149a685eeb1e7c835882ddff5a8e",
+      "bytes": 792396,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/all.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "abbd640112404b69553f6149a2db75dc8c5f23475fad484f2d09ede1113ed25e",
+      "bytes": 2241,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/r3/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ad280ae59a80d81fa79a9aaa45d5d6c70de97054ffe96db556cba9733e7bfe45",
+      "bytes": 709266,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc92acf406b40d7e321a873129ecff1956077e74ebcf51274dbe066ac90ec948",
+      "bytes": 2783508,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "40c2fe1833f2e9d7208db8f2b5a69d183f6142adedf56c0cb33f45815606ba03",
+      "bytes": 518970,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e7ebb1f1612bc20429cbaae9ef33e42661c8cadfb48c311e7fb8966260c93454",
+      "bytes": 1022584,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7190bfdd47ada2c7fc4b4054b8653512fb2fa1b0ebb15fcb7c28ca8c2d0812c5",
+      "bytes": 2830,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r3/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fbbe83e6527d3aaac58a2cb3f6d65a55f613a510a076d4541d5bee6951476baf",
+      "bytes": 701291,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0ebc49ebd004c4ca6c55585cb4eb6c26cda8d2311aaacb0442151d92ef8e26d1",
+      "bytes": 667109,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3/todo-13914.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ba1edc6ad248a86dec00cdf45deea0d81f6811b02176f550d07db1eda1e19330",
+      "bytes": 281,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r3/todo-32835.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "56c8a3b535139718cef1599eb7b4e349ee2a66bdf82875e610dd70222059efe6",
+      "bytes": 318,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r3f/back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3cd92e051f71a86451b58885ad8d1e174bda7ce1c4af2d8d592174d95a003d6",
+      "bytes": 709395,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1acbb20e6a934900b9277291fe14f61d0e50da8a4a4e5be5331948d5d4453fe7",
+      "bytes": 2783574,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/grip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1015c918693843b8d4acef8bce0b3df581d8538f0dbb52a0773f1d8624f4a800",
+      "bytes": 518970,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/head-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5e6238b7cba7d074ca35e49a71c85af2f9afb9b8b0268d98b8b796d2832d31d7",
+      "bytes": 1026725,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/measure.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7190bfdd47ada2c7fc4b4054b8653512fb2fa1b0ebb15fcb7c28ca8c2d0812c5",
+      "bytes": 2830,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/r3f/q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d362f5288621e7461c412a56583a1229355ffc449b8058e6a2b1c7746be2e1f5",
+      "bytes": 701246,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "978852571c655d4ea0f09059f87cb3493ae907a7cc267159645915d2ce509ce4",
+      "bytes": 667360,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/r3f/todo-41879.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e0667a6bb59de29a7ea6d8f79c4d63e75da574dfbed6b93eb4e5adc0712326e4",
+      "bytes": 302,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "82e437a18081e682240a31d5b5de9c3a6a065b6cb67ed6766644274f79bab853",
+      "bytes": 4615,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/reviewsheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d73697eb7b0d8d6a404ad52b22b7a17fc2329a06699e65559d262ef3565b44a9",
+      "bytes": 1517,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/sheets.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac8cb325e0892ee27aba8c97e7119b9445ef75ccb73eeed04aab40c98450ed3d",
+      "bytes": 1746,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/sheetview.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0938e419838901250132c3b032ea40399ea8fad3da523d7813f93b2460db21a2",
+      "bytes": 391,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/shot.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aefcbd046455cbc0693b0d2b8e361db111548883bd9cd2d36afb67e08cebe284",
+      "bytes": 1224,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/shots.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8c863351d7a64451dc6ca8c776200435be9c27571c8a1dd175827bb41265615",
+      "bytes": 3642,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/sockets.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "13c115590dfff2efaac5a41eaba72b114f8b993712caf5262f374606f72f1b8d",
+      "bytes": 110,
+      "mediaType": "application/json"
+    },
+    "iron-axe/work/tex/fit-063f762d17b0b2cf.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8b35939aa8e678e3e31922243cdc069422abf72db0164132198a9bbf8dafdca7",
+      "bytes": 33554560,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/work/tex/fit-70db8f1dc0ecd1dc.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b47d73d470115a017172d74c234faf6e230cc65dded46c4a293951625c30711b",
+      "bytes": 5088128,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/work/tex/fit-84b76ccfcc0201a1.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d23e19ef14b1ac43688ea2094ce3cad77751b2e579c1d6f4fafd7589a75c3736",
+      "bytes": 33554560,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/work/tex/fit-c44393c1451929be.npy": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fa28d1e957d23b704efeb439444711c9c0110c1d8baff8b579e7bcae66463884",
+      "bytes": 4180928,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-axe/work/tex/iron-axe-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e48be3390757c0f1da45800f85d11d408c7881bb044af438e5df4ff02085a48",
+      "bytes": 5249256,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/tex/iron-axe-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e9b05a06460dd68f2ecae9d9c6ae0ee66e5497bad6a71090ba30308cee3274c4",
+      "bytes": 2729866,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/tex/iron-axe-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3d86b9ac5269e0ef45a8d43e065bddb63b75a1a706645ff9bdfab52001a0b515",
+      "bytes": 3039264,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/tex-r3/iron-axe-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6a310d2721f2143c655117dfb6204779d0f6de6a6fdabaa22a6b3a40739597a8",
+      "bytes": 5211640,
+      "mediaType": "image/png"
+    },
+    "iron-axe/work/tex.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a48b4b6566b3c777a0358086fe23cc3e70c130c9a59d2a0ce932140fbeae10b2",
+      "bytes": 9444,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/trial.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "07a3520c08a6bddd38af5fd1c6917f36988146d347c335acfecf2076efc4001c",
+      "bytes": 332,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-axe/work/trial.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b0ecf289ce732ff8506ae6c4364123982e8d1214de74e1f8ce3821329dbbaf1d",
+      "bytes": 14396,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/unroll.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5d826e0661b1d8aa4746010301ee2ce414945fc1f91b823df8fe448128568fe0",
+      "bytes": 25327,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-axe/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f7a3c0a8bf8bc23a96e7a9ae82028a470e516d2df7a973762a1bfe0ac67310c4",
+      "bytes": 2619,
+      "mediaType": "text/x-python; charset=utf-8"
+    }
+  }
+}

@@ -1,8 +1,8 @@
 # Frontier weapons: technical design
 
-| Status      | Current progress                                                                     | Last updated |
-| ----------- | ------------------------------------------------------------------------------------ | ------------ |
-| In progress | The weapon content and server work are being built; Unreal display is designed only. | 2026-12-25   |
+| Status      | Current progress                                                                                                  | Last updated |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The weapons work on the Rust server. Their pictures, in-hand models and swings in Unreal are designed, not built. | 2026-12-25   |
 
 [Weapons](../worlds/base/weapons.md) owns the set: purposes, values, recipes and who knows them. This page explains how the set is built, how to add to it and how the remaining display work should be done. [Weapon tasks](../maintainers/weapons.md) own status.
 
@@ -135,6 +135,6 @@ People need one swing, one thrust and one overhead clip, chosen by the item's ti
 
 ## Project resync
 
-**State on December 25, 2026.** Being built; see the tracker for each task.
+**State on December 25, 2026.** The content and server work are complete and [verified](../verification/frontier-weapons.md). The Unreal work has not started; see the [tracker](../maintainers/weapons.md).
 
 **References in use.** Item and method sources, `presentation.ts`, `watchpost.ts`, `method-records.ts` and `world.ts` under `packages/domain/src/worlds/base/`; `native/simulation/src/install/inventory/facts.rs`; [weapon study](../../art-direction/studies/2026-12-25-frontier-weapons/README.md).

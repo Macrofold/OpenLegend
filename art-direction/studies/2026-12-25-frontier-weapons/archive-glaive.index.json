@@ -1,0 +1,895 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "frontier-weapons-20261225",
+    "revisionId": "glaive-20261225",
+    "manifestSha256": "fa2ae7cf85757cedad6671cfd5119204ae570ff7bd119a257b2db82ff75c1ebe"
+  },
+  "files": {
+    "iron-glaive/concepts/v01-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e72dd415e5ce99517b54ca24d442b5286dbacdd8cdbf3d8e582d490aa0a9b28d",
+      "bytes": 3940,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/concepts/v01-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "83b8a0f28bab037a8f538e25689336f62d5989194fde810db6780a32935d3d62",
+      "bytes": 2167829,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/concepts/v01-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f915090634001bbc3dfe01c290c9e6a9c49891d7381378883d372f9dae6677a5",
+      "bytes": 2493,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/concepts/v02-front.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "012688b2facfcac0862bc015ace14b5976bbb3258f2596daea706ce2d78c03a9",
+      "bytes": 4504,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/concepts/v02-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8d7b65d42f66c5fe95ca497b7ec762b24d7a321e9981061b753b965b8e91b642",
+      "bytes": 2341797,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/concepts/v02-front.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8f47661b1f655cf8436e8bcf1d71394d43b51e318539d684ef53ecbdb6b67273",
+      "bytes": 2750,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/export/iron-glaive.blend": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6ee56daa5de074714a9de880952486e206269f1606281628ed1baab2f9c52d4a",
+      "bytes": 25430026,
+      "mediaType": "application/x-blender"
+    },
+    "iron-glaive/export/iron-glaive.fbx": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9b1060ceccbae3d5eb20d63382814f55f45006968f756efcae32dff729ff33f2",
+      "bytes": 20515372,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-glaive/export/iron-glaive.glb": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6fd19668b32474e340fd8c6d9663fdcde3c50ab497c2e63a5429e741ea655075",
+      "bytes": 26210368,
+      "mediaType": "model/gltf-binary"
+    },
+    "iron-glaive/review/cmp-blade-lower.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2e85a21fcd50c73ce100f43447e414ca8b0239fdb98cbb5a7b2c583e972ea08b",
+      "bytes": 3303701,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/cmp-blade-upper.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7d6e1240bad3f5596efc74e41007f6dc518719e5f70d5b491c0457f9b41439b7",
+      "bytes": 2264833,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/cmp-foot.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "06e0bad53b6c3d3d10f9e2da94e8e44796e676cc6635c4318633020b2675ff5a",
+      "bytes": 1288315,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/cmp-full.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "02ca4b919f0c2ffde806e7a0c3b9e747f6139ee9f7afb93e2bb45db4c94e0de3",
+      "bytes": 161193,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/cmp-head.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "510f92aec67f8739e74fa54969a9dbc94eea8e8e42afc8779b100f425f3f4d53",
+      "bytes": 1499033,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/cmp-joint.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c496f699cccfb8e2ad0d498e2ecc0b8785fa8203e6a79abf861eb13ddc8ad4d3",
+      "bytes": 3293578,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/review/iron-glaive-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3055ce65e27ac6f6e0331f421f515b296952ed6f9cb849f55e6c0c3b2c602e18",
+      "bytes": 5485134,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-front-v01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "388c51c5685f63f86fc526f5da00806e5e4333f802ea9a7c466dcce1e167881a",
+      "bytes": 103770,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8365fb0ac47dfa4ec2a888f064ac4d8e1798b62f78c961392000b670e4c95bdf",
+      "bytes": 151524,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-head4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "da0fafc2fdc08fce3618c275221349205d5c3876018015502fece41b820bb96e",
+      "bytes": 294518,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-joint.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "244171f6b6fd1188dc958a42164ee956abbf1299894fbba4012ce2eae7405c94",
+      "bytes": 498527,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-lower.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0e938f989972510522c427225ec2aa97f945e17db9d771baba18804958d4cc5f",
+      "bytes": 440309,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-pole1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "966ffa3afec081451cf6796dccaf996f16af3710d892405b9aa3efe4badcd0cd",
+      "bytes": 228996,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-pole2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6d1da6e86b67b812f3ae3c1e118a1db131c2a220ee291e9853a5990d368aed7",
+      "bytes": 94194,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/guide-upper.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "011374ea7d4c61a4c490ddd29a9f2d0ae269a1cb1b886974264b197a71b10b48",
+      "bytes": 394383,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/pole-common.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "03faf64fee3b5e7b59369e277d60125a914d225bcf050ceb37b11b8eabf6aa30",
+      "bytes": 1836,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/views/ref-cord.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5a5e88ced9673f14da36a459ea2fd9f03d8f6a0cb44487ad3518f38b4bc5033e",
+      "bytes": 255826,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-front-joint.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ae2d55bd6a8a6e1b83f05f7edc9bb7e6002dade8fdd75bfcebba32e532be0cd8",
+      "bytes": 964888,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-front-lower.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f86c741c8a6bf449935fdbca2515b22b6d2a10301178f86af9bd47bd229994ac",
+      "bytes": 765734,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-front-upper.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dfa486470021093c197445302bd25ded43412407c992f7546a5acc64033b2665",
+      "bytes": 793623,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-iron.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8d9eb537774f6b96698aa8e4c1af9dd242dd983452f4cc9d6e8ac507fc33b9f3",
+      "bytes": 866687,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-materials.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c7de3787b78692091ebbad0ce99ef2428e7c489e77024af48642eea313f6a51b",
+      "bytes": 1422164,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-pole-detail.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e048c62977d4e3d026f655faa6919d299507c452d5fe7f90ee2f7698eb7fdf74",
+      "bytes": 1440427,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/ref-pole.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2f5e0482a96206a649bc05a022f8b2c7a820c5a84c9fb4f0937208964f3a14e7",
+      "bytes": 1050553,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-joint.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "12d5a482d2ca6441c187a41238d4b2719ed6f53c9bd44614ec1930671d580202",
+      "bytes": 4131,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/views/v01-joint.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d33ffb9bb36e192fd57b2bb04b5f625bb0bfb3c004da099878e31e5519a72b37",
+      "bytes": 6932779,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-joint.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8c8cd9e0bcafbd809cb3e00804a7b7591ee59ccf81b3b1488b9d7221f83fbd6",
+      "bytes": 2677,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/views/v01-lower.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c80492f34002964077bed68b751545e8d410a0fe4a90d8ffff86f1a57007a91f",
+      "bytes": 3975,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/views/v01-lower.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "afa25078cdafc452f1c5a9b0304a4cf98ffb158211c17bf61d559629808cfae0",
+      "bytes": 6053532,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-lower.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "907b68d3deb06746bb0d56c01f19e7153f8cedba2d956dec10fde310824652f0",
+      "bytes": 2529,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/views/v01-pole1.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d9aa9c68889054e07b433ef7d766a48a51c212c97e366e2f8384f8c7f1b6cdc5",
+      "bytes": 3992,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/views/v01-pole1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "46c1c60805b3e55dd71ea35818dd4d1519c9b3b47ffc9cfc03f32c21502d8955",
+      "bytes": 5525966,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-pole1.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0590819f187d83fff076877e377dd354912222484ae3f30413b32049662ca61e",
+      "bytes": 2241,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/views/v01-pole2.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9eb1244f0e2588454bd077b38704faa3c6311b66d78252b17cb12266fb01289a",
+      "bytes": 4073,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/views/v01-pole2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6796db1da108ea59849e3b33740d38230a080c60784f649e216af0c93d97c7eb",
+      "bytes": 5659154,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-pole2.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "903b25c61b74650b5a77f88e56372cebaa9556cfd5829c90aa6f3f7a60176f93",
+      "bytes": 2322,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/views/v01-upper.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9784fa86c3e7739a556b096e3cd102e2d734f901108161cfa2073fc2236b5ce9",
+      "bytes": 3786,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/views/v01-upper.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "143d29aa1344fc48faeb9e66cba713694b22b4945725f88cc04f7aec1f813510",
+      "bytes": 5861729,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/views/v01-upper.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c767177a8f7d30e416940ba7cbadcc4c0e4b92bc5768069035ef6ab8e3b43f85",
+      "bytes": 2340,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/work/assemble.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "be28aeba2e389b87e95bc58f848df48f04c19fe81000dbff4d2ce8dda4747ce4",
+      "bytes": 4561,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/axis.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f3722a7c5a21cf4b52bb48f4efa050a6a8ff592916a26d00e38dc4bc2a6e06bb",
+      "bytes": 1549,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/both.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "478d035452442fb8730d712e33990586ed7cfedabee0ad9c5faa3a139c2b80f2",
+      "bytes": 2677,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/build_glaive.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "31641fbd63dcf80e28d8ebe9b9ca60d1d6eb604bf997052fd851da8025964596",
+      "bytes": 22178,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/closing.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "639d4e6f984e9c4ae7112dd05003d80d049c2c8bed8a535e74500a740e7fe6be",
+      "bytes": 1721,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/compare.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "44e0069a2705d96a78b8407150406531dc687489acf155a4c5b06c92d3b0f09f",
+      "bytes": 645,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/ends.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22055957870c87ee399a4fc2e4ea7be05e0b3e94fd831c0aea9534a6a8d08871",
+      "bytes": 3005,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/gen.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fc46c8c614ddda0b4fe912891d53dea3abedd5c2f13ca2ecd7b5e648f4389956",
+      "bytes": 1337,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/glaive_shape.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ff23b2b56f19a19ed89efcb8e2f7559673d740a3d7c48257bbf708262d061eb0",
+      "bytes": 7878,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/guides.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a99f9247c731c1a3e76c018ac8e9197c98204b8d647dfe7db6357e51b0709fe8",
+      "bytes": 4225,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/job.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0c6c44b902bf43af34799e58876950cdfcfe30eae0e996a99dd553eb48e11ace",
+      "bytes": 274,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/job_single.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ecc026ada9d52737379581bab45a173f88c7d85785cee577a3180930fe70243c",
+      "bytes": 1054,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/measure.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f144833a3eda997744df515f29a169c7fa79c85fc2cbc214dcf3e2aaa0a2882e",
+      "bytes": 1670,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/meshcheck.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f7645ac1ce8acd2a80d11a0457b93ae8377d66b240a5beea39306183ccc6e43a",
+      "bytes": 1403,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/out/charts.pkl": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9b6dd99c5a5500a9470f18874f4720081f6ca44b8545df41153d75fd6a8a6d7e",
+      "bytes": 371702220,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-glaive/work/out/head.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b81e6f8ccc6ed15b8c4c065146a75d58871e989614580473cdf9b7969c99692a",
+      "bytes": 179,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/work/out/maps.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8147c27890aaedb8d732eef3399082ee24ff19331e771b7730b5fc6ecc88de33",
+      "bytes": 63746422,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-glaive/work/out/parts-head.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "20ec537b0a68bbc94050912b72ae5868d7ba5c7ac65bb7c3acb7f82af1d5168d",
+      "bytes": 929354,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-glaive/work/out/parts-pole.npz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4863622b9bcb3b882e4983b152126c082dc48f99e36abd2cb6e834c0adff81ca",
+      "bytes": 295534,
+      "mediaType": "application/octet-stream"
+    },
+    "iron-glaive/work/out/pole.log": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "774e160543af8c361d87af051aaf77fe7da67f96445add7a6d4183944485200a",
+      "bytes": 21,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/work/out/preview-pole.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "afacb15da8a42e2763e6ae5f8e6bad7cd2342e78b004c9f918d318f96d4e83e2",
+      "bytes": 2620424,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-head-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8740cfcc66b2ac2f74e831bd01359a71c191873f989a41ded74ac95618d20f7f",
+      "bytes": 4450388,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-head-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2f2ef77d935ee7681ec733fe311cb235acb0c970ecc1e4f6505ca1ed714672a1",
+      "bytes": 2762452,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-head-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d1b3b0770679facfef870183ffb865e13ea94c14752cd7203cbd2457620bf364",
+      "bytes": 3025112,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-pole-basecolor.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c798a792927b6ab7b02d8f94063065984750191addd958b454703216a684ab91",
+      "bytes": 6233151,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-pole-normal.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9dbca07bde6ca38e878f9d5faa9a62f13122ba7fda10deb430229040b451831f",
+      "bytes": 4638710,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/out/tex/iron-glaive-pole-orm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "69e1c35f9b0d45f7675e9742f9d3ad982bdfb26ab4666b9d0fcd86631d499fe0",
+      "bytes": 3318934,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/panels.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8cf8b78e164df589c87219a2640cf92ff372c1712266ff81dafc8003fca5091c",
+      "bytes": 5521,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/quick.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d41d79fce10ce429781422263b0e70c3445f5df6c93c5e17c006db5efb9d62d6",
+      "bytes": 1862,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/r1/axis-foot.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "91fe491a04451b89cb1136c07319d4f96ace66b748001eedccfff38282bdc755",
+      "bytes": 475670,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/axis-tip.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5439eb75441b07be504bbf852576da46674f879fa882bcbc4e536c7f386e6879",
+      "bytes": 470294,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/ft-below.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc3b63612c4cc004e5df3ac80c4cfb49769327e16ba4bfacaebb7a509c67678b",
+      "bytes": 479745,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/ft-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9de7318285fa82be793fbd3f70bbc8e5c2a3a0cf41e5ab0239a8e3e31343815b",
+      "bytes": 471426,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/ft-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd33840d711f2c33d4b15b5db6980c2381901f666ea7c1805092bd309ce71fb5",
+      "bytes": 472043,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/full-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a0b8462a447f9a2f142f66f3dc5d4f8111ccf26fbdd10014ba08a903e01414f4",
+      "bytes": 535511,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "49dae40a03a93074cebe0eac30441ed5fb00b1a67ff2c8c37cc5debd510b2d65",
+      "bytes": 531626,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/full-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1a7d7754c64a146c7b98fdfb4b7a07e1e7bb049df8e91292293ac95444259e7e",
+      "bytes": 509396,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/full-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f15545baa5b65a044adf40743119c07c10130e6dbe00ec6dfdb112dc7e0086b9",
+      "bytes": 527997,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/full-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b9333301059c959dee44588d88a7d8ada8cca91c224bf4b863cf2178d0ffd5c",
+      "bytes": 508593,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd0e32a5c87f99f0f4d88dbd0e76d70e8c358c4d2493bb5071e2a1ae2255d61b",
+      "bytes": 997112,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2f8213447334d744e3cf4a5036006a21af567ad1a2d5fa2cffee9e4ba2c5814c",
+      "bytes": 689765,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "29569521387ba15a271e87547909b662ff0c6a96540fd7ad0f7ba88e65a4733b",
+      "bytes": 986444,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d23bf75e874b58d43b3f258222570f5c0208f1c8fa1ce5753ed58ef95096fecc",
+      "bytes": 803053,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-q-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "facd42c25d86c71cc184b91ce12c994519da90b50ff3ea78324914d983875673",
+      "bytes": 682508,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a43394a51ec88a12f532e7f0d6d8ba73bb3e8d0fc4c9c9d80f21abf2223b7626",
+      "bytes": 983819,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-q2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6675a3865462b013c3338cc50a2433e644ecaabe3371b1c4b45dd775b6d97e18",
+      "bytes": 952339,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/hd-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cac9ef325a11a3d9d27bcc35a2b493e0f60581837b74f4decc57a9669a8cfb26",
+      "bytes": 775109,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/jt-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4184a28e9e9c363f4cb4952b1ac7232e9aa378d9345c2eea3adffd9848baa9ba",
+      "bytes": 645156,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/jt-front-clay.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cc0a1c5e0f0fc1db04316c668d904f98302d66deb565decc77accc00cd3067ea",
+      "bytes": 413483,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/jt-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e040e3da776bd6ad4839058753ae43fa24c76989e881f60da9fb64a47fe07e3b",
+      "bytes": 640252,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/jt-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e405c5f80bb1c6204c1378e2f07e44ce724fecc5cf811e24aa2bda03966f3a9b",
+      "bytes": 630800,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/jt-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8656904762be8cd170a67c9f4ef01da85cabe15490c07185528c956fd30b5c02",
+      "bytes": 634585,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/lo-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "395359220f40c8552378cd28d9bb5fd87eaf78d1727804833dcf55d6241f40a1",
+      "bytes": 874476,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/lo-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c70d83fbd601e1cfecb90ebe18479c51df007b8dfea7e9d8025550e3ea372bc",
+      "bytes": 872468,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/lo-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "24a8938ee1b04a57e75233512ccb4eb605def4d123a4b62f809ec8e8c9d7fd60",
+      "bytes": 639425,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/lo-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "737c1c49db54f4f6214c0044e497f0108196b9e95c67fa61ed36df05311bf105",
+      "bytes": 608862,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/up-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2d7516b66b813154d9f97e5a4ae5c28256a730212c829ba4d3720f47594220c1",
+      "bytes": 829023,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/up-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "445937a92c473ba8fb924bb20923b32015f3f4811b4fa88dc98ff3c2b71160bd",
+      "bytes": 823855,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/up-left.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eb661a437b0b8fe8843c283e0d3dfbc406fd09112298f9e796df7a057075bf11",
+      "bytes": 610838,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/up-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3fc5f0d78225c1cf50a44a80cab036d8782883bf3b932e09f6570aa3742c1f6d",
+      "bytes": 575928,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/r1/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dc14033cd2650c7cd376636c49133bf489d3b74f240a70bed8602fa12e33db2e",
+      "bytes": 930,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/work/r1/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "014445c52980ae13a394b7e5c8bcd0267e2759ec55c7fbf7339af50a256288ac",
+      "bytes": 1020,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/work/rB/ft-below.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7ea61c8dc93ae987582fe9349ec3124ce5249555b11f1e1cd2a369d33f7d7028",
+      "bytes": 512037,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/full-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "449ed37de866639624bf4388172ddcc17342a5a2bd0275f501e1c21229068484",
+      "bytes": 547321,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/hd-back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "560a74320ed214129922a3d9217a6fdf60d940d202ed6d8b47369cff4d9d2b00",
+      "bytes": 1017931,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/hd-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "de919162bf7cb54de95725f91ee1f7b1fdd184b717252684d7a4e7724838ecef",
+      "bytes": 1007425,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/hd-q.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3a07d8047bf06881fab5503a0e0cb7550b22d415d77412147a7b52137caf34fd",
+      "bytes": 1001209,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/hd-right.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8bc91c4f3790d6b9954eab32144e8b2a12a198d555bf5ebb8021c7483f602795",
+      "bytes": 780464,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/jt-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f43740b1dea3d00ac8988caf85721adc4df7a95e960e3ca7330b9f3fd09a3d0",
+      "bytes": 647318,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/lo-front.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b515c61339e64a7a647a8a38fdb6efd84a0b03879a665d3024d519e6b43918c",
+      "bytes": 894645,
+      "mediaType": "image/png"
+    },
+    "iron-glaive/work/rB/verify-fbx.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b93691610be2456a30b6406013c7a0c14504b597804cf38ef31bcc609ebeb15",
+      "bytes": 932,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/work/rB/verify-glb.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43d75f224b288a47848a77b6fc4b7ac0f227ca7d6ee9bc60b40622ad0f334671",
+      "bytes": 1022,
+      "mediaType": "application/json"
+    },
+    "iron-glaive/work/render.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ff4cc17a189eb69adf36c9e1d6bd01857858b388c21253af7fc5c29a2ba0608c",
+      "bytes": 5204,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/round.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d6bc9866d71d7527c9667e9096f4ece39222e76d5ca23ac521f49b6f924ac07",
+      "bytes": 8,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "iron-glaive/work/run.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "636f6e9d13254668ab56b834b446b03cfaf8587f1182ac2a206bb89de24ad50b",
+      "bytes": 974,
+      "mediaType": "text/x-shellscript; charset=utf-8"
+    },
+    "iron-glaive/work/splat.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bf6d27d4f25048a7b917dccb545087707d17dd4fea51b2c03e1bf5fa71860a53",
+      "bytes": 2579,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/unroll.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4be8c7c278fcf501c38eb280a169e8e6e771b6068617d05621e5ff6e79567621",
+      "bytes": 25540,
+      "mediaType": "text/x-python; charset=utf-8"
+    },
+    "iron-glaive/work/verify.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ab1a161173a3791630a7867460cd4b83929a13cacb5732cf26ace7e9b7f5ce54",
+      "bytes": 2785,
+      "mediaType": "text/x-python; charset=utf-8"
+    }
+  }
+}
