@@ -317,7 +317,7 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
         }
         else Current.Status = Bool(Current.Preview, TEXT("ok"))
             ? FString(String(Result, TEXT("code")) == TEXT("hearth-route-on-start")
-                ? TEXT("Start will check whether you can reach this spot.")
+                ? TEXT("You can build here if you can reach the spot.")
                 : TEXT("Ready to build here."))
             : String(Result, TEXT("message"));
         if (Current.Status.IsEmpty()) Current.Status = TEXT("This site is unavailable for review.");
