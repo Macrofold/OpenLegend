@@ -644,7 +644,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     // The browser's zoom is a half-height in metres at every window aspect ratio.
     if (bOverhead) Camera->SetOrthoWidth(Zoom * 200.f);
     const FVector Desired = Pivot - Ahead * Distance + (bShoulder ? 55 * Right : FVector::ZeroVector);
-    const uint64 GeometryRevision = Scene->CameraGeometryRevision();
+    const uint64 GeometryRevision = Scene->CameraBlockersRevision();
     if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision
         || LastCameraTrace->Pivot != Pivot || LastCameraTrace->Desired != Desired)
     {

@@ -890,6 +890,9 @@ UHierarchicalInstancedStaticMeshComponent* AOpenLegendScene::PlantBatch(const FS
         Part->SetCustomDataValue(Index, 0, Unit * Transforms[Index].GetScale3D().Z, false);
     Part->SetBoundsScale(1.06f);
     Part->SetEvaluateWorldPositionOffset(!bSceneryStill);
+    // The engine sorts a new batch in the background and draws none of it until then. A tree that
+    // starts to fall would blink out, so sort a few plants at once.
+    if (Transforms.Num() <= 16) Part->BuildTreeIfOutdated(false, true);
     Part->RegisterComponent();
     return Part;
 }

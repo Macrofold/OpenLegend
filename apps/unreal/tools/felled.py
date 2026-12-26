@@ -149,7 +149,7 @@ def log(part, species, length, butt, tip, start, phase):
             uvs.append((radius(t)*tau*i/sides, length*t))
             if row < steps and i < sides:
                 j = row*stride + i
-                faces.extend(((j, j + 1, j + stride), (j + 1, j + stride + 1, j + stride)))
+                faces.extend(((j, j + stride, j + 1), (j + 1, j + stride, j + stride + 1)))
     mesh(part, points, faces, colors, uvs, CHAR, seams)
     rings = 14
     for t in (0., 1.):

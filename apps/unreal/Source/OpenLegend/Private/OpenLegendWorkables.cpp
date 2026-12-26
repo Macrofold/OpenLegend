@@ -128,6 +128,7 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
     if (Workable.bOriginalShown != bShowOriginal)
     {
         Workable.bOriginalShown = bShowOriginal;
+        ++TrunksRevision;
         for (const auto& Drawn : Workable.Drawn)
             if (auto* Batch = Drawn.Batch.Get())
             {
@@ -203,32 +204,32 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
     {
         FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
         double Trunk = .05 * Placement.Height;
-        // Where its mesh has collision, measure the drawn trunk from opposite sides. It
-        // leans and is rarely round, so one side alone gives a loose hoop.
-        const auto Side = [&](const FVector& From) -> TOptional<FHitResult>
+        // Measure the drawn trunk, because trunks lean and are rarely round. A wide sweep finds a
+        // thin one that stands beside its foot. Lines from both sides, one way and then the other,
+        // give its middle and width. A tree without collision keeps the guess.
+        const double Reach = FMath::Max(1., .25 * Placement.Height);
+        const auto Side = [&](const FVector& From, double Radius = 0.) -> TOptional<FHitResult>
         {
             FHitResult Hit;
-            if (!GetWorld()->LineTraceSingleByChannel(Hit, ToScene(Centre + From), ToScene(Centre - From), ECC_Camera,
-                FCollisionQueryParams(NAME_None, true)) || SceneryOf(Hit) != Placement.Id) return {};
+            if (!GetWorld()->SweepSingleByChannel(Hit, ToScene(Centre + From), ToScene(Centre - From), FQuat::Identity, ECC_Camera,
+                FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(NAME_None, true)) || SceneryOf(Hit) != Placement.Id) return {};
             return Hit;
         };
-        const double Reach = FMath::Max(1., .25 * Placement.Height);
-        FVector Middle = Centre;
-        double Across = 0.;
-        int32 Measured = 0;
-        for (const FVector& From : {FVector(Reach, 0., 0.), FVector(0., 0., Reach)})
+        const FVector East(Reach, 0., 0.), South(0., 0., Reach);
+        for (const FVector& From : {East, South, -East, -South})
+            if (const auto Found = Side(From, 40.))
+            {
+                const FVector Inside = ToWorld(Found->ImpactPoint - 3. * Found->ImpactNormal);
+                Centre = FVector(Inside.X, Centre.Y, Inside.Z);
+                break;
+            }
+        for (const FVector& From : {East, South})
         {
             const auto Near = Side(From), Far = Side(-From);
             if (!Near || !Far) continue;
             const FVector A = ToWorld(Near->ImpactPoint), B = ToWorld(Far->ImpactPoint);
-            Middle += .5 * (A + B) - Centre;
-            Across += FVector::Dist(A, B);
-            ++Measured;
-        }
-        if (Measured > 0)
-        {
-            Centre = Middle;
-            Trunk = Across / Measured;
+            Centre += (.5 * (A + B) - Centre) * FVector(1., 0., 1.);
+            Trunk = FVector::Dist(A, B);
         }
         const FString Key(TEXT("cut-mark"));
         auto* Model = WorkModel(Key);

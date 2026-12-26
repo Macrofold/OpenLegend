@@ -112,6 +112,9 @@ public:
     TArray<TPair<FString, FString>> ContactChoices() const;
     uint64 ContactChoicesRevision() const { return ChoicesRevision; }
     uint64 CameraGeometryRevision() const { return GeometryRevision; }
+    // Changes with the geometry above and also when a trunk comes or goes. Trunks stop only
+    // the camera, so nobody's steps need checking again.
+    uint64 CameraBlockersRevision() const { return GeometryRevision + TrunksRevision; }
     FString SupportAt(const FHitResult& Hit) const;
     FString BlockerAt(const FHitResult& Hit) const;
     // A tree or loose rock with work to do. Tests upright cylinders, not meshes: a thin
@@ -662,7 +665,7 @@ private:
     TOptional<FOwnCombatAnimation> OwnCombatAnimation;
     bool bUseArt = false;
     TSharedPtr<const FJsonValue> EntityRows;
-    uint64 GeometryRevision = 0;
+    uint64 GeometryRevision = 0, TrunksRevision = 0;
     double ContactClockRate = 0;
     FString World, Timeline, Scope, HistoryEpoch;
     TOptional<double> DaylightPreviewHour;
