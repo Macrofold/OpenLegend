@@ -642,8 +642,12 @@ def make_terrain_material(ground_paint, substrate, scans):
     # Weather lies on top of the finished, tinted surface. On a dry day it passes everything through unchanged.
     weather = shader_node(material, AIR + """
         FOLSurface S = { paint, relief, rough, spec, shade };
-        // The bed of the river is already wet, and no snow lies on it.
-        float dry = RiverBed > .5 ? 1 - smoothstep(-.35, -.05, channel.x) : 1;
+        // Keep wet/rain off the submerged river bed, while letting snow creep right to the bank and
+        // over the rim of frozen still pools (channel.y < 0) in deep snow so no bare brown ring remains.
+        float wetEdge = RiverBed > .5 ? 1 - smoothstep(-.35, -.05, channel.x) : 1;
+        float stillPool = RiverBed > .5 ? saturate(-channel.y) : 0;
+        float snowEdge = RiverBed > .5 ? 1 - smoothstep(-.06, .06 + .18 * stillPool, channel.x) : 1;
+        float dry = lerp(wetEdge, snowEdge, smoothstep(.2, .8, Air.Ground.g));
         OLGroundWeather(S, Air, coord, normalize(Parameters.TangentToWorld[2]), Heights, Trail, TrailArea,
             grain, grainSampler, Finish, max(PaintGround, BorderGrass), soil, hollows, dry);
         FinalNormal = S.Normal;
@@ -684,7 +688,7 @@ def make_river_material(destination, grain):
         "channel": node(unreal.MaterialExpressionTextureCoordinate),
         "course": direction,
         "grain": noise, "StepAt": foot, "StepTime": foot,
-        **weather_inputs(material, ("Sky", "Wind", "Gust")),
+        **weather_inputs(material, ("Sky", "Ground", "Wind", "Gust")),
     }
     for key in ("WaterDaylight", "RippleMotion", "RippleOffset"):
         scalar = node(unreal.MaterialExpressionScalarParameter)

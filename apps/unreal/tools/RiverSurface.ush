@@ -52,9 +52,14 @@ float age = max(0., t - StepTime);
 float wake = (1 - smoothstep(.15,1.2,age)) * (1 - smoothstep(.16,.92,radius))
     * (1 - smoothstep(.08,.28,abs(p.z - StepAt.z)));
 waves += delta / max(.045, radius) * sin(radius * 42 - t * 15) * (.066 * wake);
-// Wind roughens the sheet and rain rings it. Both add nothing on a calm, dry day.
-waves *= 1 + .9 * saturate((Wind.b - 1.5) / 12);
-float3 rings = OLRings(coord.xy, Gust.b, Sky.r * Gust.a, 100 * max(length(dx),length(dy)));
+// Wind roughens the sheet and rain rings it. Still pools freeze over in deep snow while the flowing
+// river stays open with frosted edge slivers.
+float freeze = still * smoothstep(2.0, 9.0, Ground.b);
+float iceGrain = rolls.b * .55 + capillary.b * .45;
+float poolSnow = freeze * saturate(smoothstep(.11, .005, depth) * .92 + .52 * smoothstep(.38, .82, iceGrain));
+float bankIce = (1 - still) * shoal * smoothstep(6.0, 18.0, Ground.b) * smoothstep(.46, .84, iceGrain) * (1 - .75 * current);
+waves *= (1 + .9 * saturate((Wind.b - 1.5) / 12)) * (1 - .92 * freeze);
+float3 rings = OLRings(coord.xy, Gust.b, Sky.r * Gust.a, 100 * max(length(dx),length(dy))) * (1 - freeze);
 waves += rings.xy * .42;
 WaterNormal = normalize(n + float3(waves,0));
 // The first centimetres of water catch on individual gravel noses. Antialias
@@ -72,8 +77,13 @@ WaterRoughness = .073 + .036 * riffle + .046 * scud + .033 * shoal + foam * .24;
 WaterRoughness -= .043 * still + .07 * gravelBreak * crest;
 SurfaceShare = .020 + .048 * shoreline * (1 - .74 * crossing) + foam * .66;
 // Heavy rain breaks the mirror and clouds the first centimetres.
-WaterRoughness += .085 * Sky.r;
-SurfaceShare += .045 * Sky.r;
+WaterRoughness += .085 * Sky.r * (1 - freeze);
+SurfaceShare += .045 * Sky.r * (1 - freeze);
+// Frozen pool ice and snow-crusted edges, plus faint frost on quiet winter river margins.
+WaterRoughness = lerp(WaterRoughness, lerp(.24, .74, poolSnow), freeze);
+WaterRoughness = lerp(WaterRoughness, .58, bankIce);
+SurfaceShare = lerp(SurfaceShare, lerp(.52, .94, poolSnow), freeze);
+SurfaceShare = max(SurfaceShare, .68 * bankIce);
 // Focused sunlight loses contrast down the water column. Keep the effect in
 // the thin sheet over the bar and on submerged shelves, away from midstream.
 float glints = saturate(1 - abs(rolls.b + .12 * (swell.x - swell.z) - .51) * 9.)
@@ -86,5 +96,8 @@ float fines = current * smoothstep(.025, .074, depth) * (1 - smoothstep(.14, .44
 float clearRun = smoothstep(.08, .97, crossing + .52 * eddy.y * crossing);
 BedLight = (1 - .22 * fines * (1 - clearRun)) *
     (1 + WaterDaylight * (.035 + (.25 + .23 * still) * focus + .09 * crossing) * glints)
-    * (1 - .45 * Sky.a) * (1 - .25 * Sky.r);
-return lerp(float3(.014,.027,.025),float3(.69,.76,.73),foam);
+    * (1 - .45 * Sky.a) * (1 - .25 * Sky.r) * (1 - .65 * freeze);
+float3 waterColor = lerp(float3(.014,.027,.025),float3(.69,.76,.73),foam);
+float3 iceColor = lerp(float3(.36,.44,.52), OLSnowColor * .96, poolSnow);
+waterColor = lerp(waterColor, iceColor, freeze);
+return lerp(waterColor, OLSnowColor * .92, bankIce);

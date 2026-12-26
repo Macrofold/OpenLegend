@@ -282,31 +282,92 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     S.Normal = normalize(S.Normal + float3(Rings.xy * .55, 0));
     S.Color += Rings.z * .030;
 
+    // Keep pre-snow detail normal for catching side-snow ledges on rough stone and boards.
+    float3 DryNormal = S.Normal;
     // Snow lies on what faces up. Rounded rock and boards hold it at steeper angles than turf.
     float Up = bBoards ? smoothstep(.35, .75, Flat.z) : bStone ? smoothstep(.42, .80, Flat.z)
         : smoothstep(.40, .78, Flat.z);
-    // A gale plasters snow against windward faces.
+    // A gale plasters snow against windward faces while actively falling.
     Up = max(Up, .55 * Driven * Air.Sky.g);
-    float Snow = OLSnowShare(Air.Ground.g * Open, Up, Broken);
-    if (Snow <= .002) return;
+    float TopSnow = OLSnowShare(Air.Ground.g * Open, Up, Broken);
     float Depth = Air.Ground.b;
+
+    // Snow on upright sides, edges and bases (WX27): top overhanging lip, detail-normal ledges,
+    // light rough-side dust, and a downwind-deeper bank at the foot. Combined after OLSnowShare.
+    float Steep = 1 - smoothstep(.18, .62, Flat.z);
+    float SideSnow = 0, UnderLip = 0, FootDrift = 0;
+    [branch] if (Steep > .01 && Air.Ground.g > .01)
+    {
+        // Triplanar side coordinates so grain never smears vertically on walls, ramps or pillars.
+        float2 sq = (abs(Flat.x) > abs(Flat.y) ? P.yz : P.xz) * .01;
+        float sg0 = Texture2DSample(Grain, GrainSampler, sq / .62).b;
+        float sg1 = Texture2DSample(Grain, GrainSampler, sq / 2.1 + .31).b;
+        float SideGrain = .48 * sg0 + .52 * sg1;
+        float2 OutXY = length(Flat.xy) > .01 ? normalize(Flat.xy) : float2(0, 0);
+
+        // 1) Uneven snow lip below top edges (read shelter height just inside the wall/ramp/pillar).
+        float TopZ = max(
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy - OutXY * 16),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy - OutXY * 32));
+        float Below = TopZ - P.z;
+        float Lip = clamp(Depth * (.38 + .80 * SideGrain), 1.5, 16.0);
+        float Rim = (1 - smoothstep(.42 * Lip, Lip, Below)) * step(-1.5, Below) * step(Below, 45.0)
+            * smoothstep(.20, .85, Air.Ground.g);
+        // Subtle contact shadow immediately below the snow overhang so the lip reads in 3D.
+        UnderLip = smoothstep(.75 * Lip, Lip * 1.15, Below) * (1 - smoothstep(Lip * 1.15, Lip * 2.2, Below))
+            * step(0.0, Below) * Steep * Air.Ground.g * Open;
+
+        // 2) Small ledges and stone/board crevices from the detail normal (not the flat geometric face).
+        float Ledge = smoothstep(.22, .58, DryNormal.z) * (.44 + .56 * SideGrain);
+        // 3) Subtle dusting in rough side pockets (calm snow leaves most of a wall bare stone/wood).
+        float Dust = (bBoards ? .16 : .26) * smoothstep(.52, .90, SideGrain) * smoothstep(-.20, .25, Flat.z);
+
+        // 4) Drifted bank at the foot: read ground height just outside the wall, deeper downwind.
+        float OutZ = min(
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 26),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 56));
+        float AboveFoot = P.z - OutZ;
+        float Leeward = saturate(dot(OutXY, Air.Wind.xy));
+        float BankH = clamp(Depth * (.72 + .92 * Leeward) * (.50 + .85 * SideGrain), 3.0, 32.0);
+        FootDrift = (1 - smoothstep(.35 * BankH, BankH, AboveFoot)) * step(-5.0, AboveFoot)
+            * step(AboveFoot, 60.0) * smoothstep(.18, .80, Air.Ground.g);
+
+        SideSnow = saturate(max(max(Rim, FootDrift), max(Ledge * .78, Dust))) * Steep * Air.Ground.g * Open;
+    }
+    S.Shade *= 1 - .24 * UnderLip;
+    float Snow = 1 - (1 - TopSnow) * (1 - SideSnow);
+    if (Snow <= .002) return;
+
     float4 Print = 0;
     [branch] if (TrailArea.w > .5 && bGround) Print = OLTrail(Trail, TrailArea, P.xy);
     // A foot presses thin snow through to the ground and leaves deep snow blue and packed.
     Snow *= 1 - .9 * Print.x * saturate(1 - Depth / 7);
-    float3 White = OLSnowColor * (.90 + .16 * (g2 - .5) + .10 * (g0 - .5));
+
+    // Wind-carved drift relief (sastrugi + soft swells) so deep snow has tactile contours instead of flat paper.
+    float2 WindDir = length(Air.Wind.xy) > .01 ? normalize(Air.Wind.xy) : float2(1, 0);
+    float2 CrossDir = float2(-WindDir.y, WindDir.x);
+    float2 DriftUV = float2(dot(m, WindDir) * .24, dot(m, CrossDir) * .58);
+    float3 DriftA = Texture2DSample(Grain, GrainSampler, DriftUV).rgb;
+    float3 DriftB = Texture2DSample(Grain, GrainSampler, DriftUV * 2.3 + .41).rgb;
+    float DriftDeep = saturate((Depth - 2.0) / 14.0);
+    float Hollow = ((DriftA.b - .5) * .65 + (DriftB.b - .5) * .35) * lerp(.35, 1.0, DriftDeep);
+
+    float3 White = OLSnowColor * (.92 + .18 * Hollow + .12 * (g2 - .5) + .08 * (g0 - .5));
+    // Cool sky-blue shadows in drift hollows vs faintly warmer sunlit crests.
+    White *= lerp(float3(.90, .95, 1.05), float3(1.03, 1.01, .98), saturate(.5 + Hollow * 1.8));
     White *= lerp(float3(1,1,1), float3(.46,.54,.68), Print.x) * (1 + .10 * Print.y);
     // The first centimetres still show the ground's own light and dark.
     float Cloak = Snow * lerp(.80, 1, saturate(Depth / 4));
     S.Color = lerp(S.Color, White, Cloak);
     S.Rough = lerp(S.Rough, .74 - .14 * Print.x, Snow);
     S.Spec = lerp(S.Spec, .22, Snow);
-    S.Shade = lerp(S.Shade, 1 - .30 * Print.x, Snow);
-    // Settled snow rounds off what lies beneath it.
-    float2 Soft = (Texture2DSample(Grain, GrainSampler, m / 3.7).rg - .5) * .16;
+    S.Shade = lerp(S.Shade, (1 - .30 * Print.x) * (1 + .12 * Hollow), Snow);
+    // Settled snow rounds off what lies beneath it, with wind-carved swells and sloped foot banks.
+    float2 Soft = ((DriftA.rg - .5) * .30 + (DriftB.rg - .5) * .16) * lerp(.55, 1.15, DriftDeep);
     // Walls steeper than this turn a step into a dark ring with a pale middle.
-    float3 Bank = normalize(Flat + float3(Soft - Print.zw * clamp(Depth, 2, 6), 0));
-    S.Normal = normalize(lerp(S.Normal, Bank, Snow * lerp(.55, .95, saturate(Depth / 5))));
+    float3 BaseNormal = normalize(lerp(Flat, normalize(Flat + float3(0, 0, 1.15)), FootDrift * .65));
+    float3 Bank = normalize(BaseNormal + float3(Soft - Print.zw * clamp(Depth, 2, 6), 0));
+    S.Normal = normalize(lerp(S.Normal, Bank, Snow * lerp(.55, .92, saturate(Depth / 5))));
 }
 
 // The hearth's ring stones and unburnt logs. Glowing coals boil rain and snow away.
