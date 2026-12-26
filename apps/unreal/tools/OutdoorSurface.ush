@@ -220,10 +220,12 @@ if (BorderGrass > .5)
     float3 blades = Texture2DSample(SwardColor,SwardColorSampler,pastureUV).rgb;
     float2 sward = mul(Texture2DSample(SwardNormal,SwardNormalSampler,pastureUV).rg * 2 - 1,turfAxis);
     float leafDetail = clamp((dot(blades,luma) - .24) * 1.6, -.26, .27);
-    float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.30) *
-        (1 + leafDetail) * lerp(float3(.75,.85,.78),float3(1.18,1.08,.94),smoothstep(.23,.75,groundPatch));
-    float2 bump = sward * .70 + (soil.rg - .5) * .23 + (fine.rg - .5) * .16;
-    float3 pasture = lerp(meadow,bare * float3(.29,.34,.23),.37 * variation.b) * groundGrain;
+    float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.52) *
+        (1 + leafDetail * 1.15) * lerp(float3(.75,.85,.78),float3(1.18,1.08,.94),smoothstep(.23,.75,groundPatch));
+    float2 bump = sward * .88 + (soil.rg - .5) * .28 + (fine.rg - .5) * .20;
+    // Let dark soil show through low troughs between grass tufts on the surrounding lawn too.
+    float turfGap = smoothstep(.18, -.20, leafDetail + .35 * (soil.b - .5) + .22 * (fine.b - .5));
+    float3 pasture = lerp(meadow,bare * float3(.26,.28,.19),saturate(.34 * variation.b + .38 * turfGap)) * groundGrain;
     float upland = smoothstep(8, 23, outside);
     float2 cut = float2(dot(m,float2(.18,-.29)),p.z * .62);
     float banding = Texture2DSample(grain,grainSampler,cut * float2(.28,1.7)).b;
@@ -362,10 +364,17 @@ sward = mul(2*sward/mass.x - 1,turfAxis);
 loamNormal = mul(2*loamNormal/mass.y - 1,soilAxis);
 screeNormal = mul(2*screeNormal/mass.z - 1,turfAxis);
 float leafDetail = clamp((dot(blades,luma) - .24) * 1.6, -.26, .27);
-float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.30) *
-    (1 + leafDetail) * lerp(float3(.79,.89,.82),float3(1.18,1.08,.94),smoothstep(-.29,.28,-region));
-float2 bump = sward * (.70 + .16*resolved) + (soil.rg - .5) * .23 + (fine.rg - .5) * .16;
-float3 pasture = lerp(meadow,bare * float3(.29,.34,.23),.37 * variation.b) * groundGrain;
+// Height of raised turf blades vs low soil troughs, reused from GroundBlend (rise) and SwardColor
+// without adding a sampler (Metal SM5 16-sampler limit).
+float turfHeight = rise.x + .32 * leafDetail + .16 * (fine.b - .5);
+float soilHeight = rise.y + .22 * (soil.b - .5) + .14 * (fine.b - .5);
+float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.54) *
+    (1 + leafDetail * 1.15) * lerp(float3(.79,.89,.82),float3(1.18,1.08,.94),smoothstep(-.29,.28,-region));
+// Let earthy loam peek between grass tufts in natural low pockets so bare turf never reads as flat green paint.
+float turfPocket = smoothstep(.14, -.24, turfHeight) * smoothstep(.18, .78, .55 * variation.b + .45 * soil.b);
+meadow = lerp(meadow, litter * float3(.36,.37,.32) * groundGrain, .42 * turfPocket);
+float2 bump = sward * (.92 + .18*resolved) + (soil.rg - .5) * .28 + (fine.rg - .5) * .20;
+float3 pasture = lerp(meadow,bare * float3(.28,.32,.22),.37 * variation.b) * groundGrain;
 
 // The dedicated bed mesh carries distance to the closest bank and a smooth
 // shallow gravel bar. Other ground meshes have ordinary texture coordinates.
@@ -398,10 +407,11 @@ float earthMask = .12 * cover.r + .22 * (
     Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV - stepUV,0).r +
     Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV + crossUV,0).r +
     Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV - crossUV,0).r);
-// Hold the path centre and unpainted ground. Let the grit and the
-// relative heights of adjacent materials break up only mixed coverage.
-float detail = .25*(soil.b - .5) + .16*(fine.b - .5) + .31*(rise.y - rise.x);
-float soilMix = smoothstep(.06,.88,earthMask + 4*earthMask*(1-earthMask)*detail);
+// Hold the path centre and unpainted ground. Let the relative heights of soil, grit and turf
+// choose which layer wins along mixed edges instead of airbrush-fading one flat colour into another.
+float heightDiff = (soilHeight - turfHeight) * .62 + .22 * (soil.b - .5) + .14 * (fine.b - .5);
+float detail = heightDiff;
+float soilMix = smoothstep(.18,.80,earthMask + 3.6*earthMask*(1-earthMask)*heightDiff);
 // Pull fingers of turf through the corners of the painted mud. Preserve
 // continuous packed earth where a path meets the pool.
 float fringe = distanceIn + .51 * (soil.b - .5) + .36 * (fine.b - .5) + .42 * (drift - .5);
@@ -409,8 +419,8 @@ soilMix *= 1 - pool * (1 - smoothstep(-1.16,-.27,fringe)) * (1 - .46 * smoothste
 soilMix *= 1 - smoothstep(.0,1.5,outside);
 float trackGrit = clamp((dot(scree,luma) - .13) * 1.35, -.17, .16);
 float soilField = region - .048 + .31*shade + .075*edge;
-float boundary = 1 - smoothstep(.035,.24,abs(soilField));
-float exposed = smoothstep(-.245,.245,soilField + boundary*detail);
+float boundary = 1 - smoothstep(.035,.26,abs(soilField));
+float exposed = smoothstep(-.16,.16,soilField + boundary*heightDiff);
 float3 duff = litter * float3(.39,.41,.57) *
     lerp(float3(.80,.79,.73),float3(1.13,1.08,1.01),variation.b);
 // Dry leaf fragments and moss in the damp pockets beneath a closed crown.
@@ -466,12 +476,12 @@ float woodland = shade * organic * (1-edge) * (1-toe);
 land += (litter - duff) * (.8 * woodland);
 land = lerp(land,chips,stoneCover) * groundGrain;
 land *= 1 - .33*toe*toe;
-float2 earthRelief = .29 * (soil.rg - .5) + .33 * (fine.rg - .5) + loamNormal * (.31 + .18*resolved);
-float2 surfaceRelief = lerp(lerp(bump,loamNormal * (.72 + .15*resolved),exposed),earthRelief,tread);
-surfaceRelief = lerp(surfaceRelief,screeNormal * (.61 + .12*resolved),stoneCover);
+float2 earthRelief = .36 * (soil.rg - .5) + .40 * (fine.rg - .5) + loamNormal * (.42 + .22*resolved);
+float2 surfaceRelief = lerp(lerp(bump,loamNormal * (.82 + .18*resolved),exposed),earthRelief,tread);
+surfaceRelief = lerp(surfaceRelief,screeNormal * (.72 + .16*resolved),stoneCover);
 SurfaceNormal = normalize(n + float3(surfaceRelief * float2(1,-1), 0));
 float damp = saturate(edge * (.65 + .43 * groundPatch) + .22 * shade * exposed);
-GroundOcclusion = lerp(.70,.57,shade) * lerp(1,loamArm.x,.78 * organic) * (1-.32*toe);
+GroundOcclusion = lerp(.70,.57,shade) * lerp(1,loamArm.x,.78 * organic) * (1-.32*toe) * (1 - .22 * turfPocket * (1 - tread));
 GroundOcclusion = lerp(GroundOcclusion,lerp(1.,loamArm.x,.5),woodland * (1-stoneCover));
 float dryRoughness = lerp(.88 - .07 * tread,loamArm.y,.83 * organic);
 SurfaceRoughness = lerp(dryRoughness,.57,damp);
@@ -479,11 +489,13 @@ PaintSpecular = lerp(.13,.26,damp);
 land *= 1 - .28 * damp;
 land = lerp(land,pasture,smoothstep(5.,10.75,outside));
 
-// One gravel field from the foot of a scar into the shallows. Skip
-// the neighbourhood search over unbroken turf and the polished tread.
-float loose = max(toe,4*tread*(1-tread)) * smoothstep(.20,.85,wash + .26*soil.b);
+// One gravel field from the foot of a scar across path margins and embedded path grit into the shallows.
+// Skip the neighbourhood search over unbroken interior turf only.
+float edgeGravel = 4 * tread * (1 - tread) * smoothstep(.10, .78, wash + .32 * soil.b);
+float pathGravel = tread * .52 * smoothstep(.28, .78, gritCover + .28 * fine.b + .18 * (rise.z - rise.y));
+float loose = max(toe * smoothstep(.20, .85, wash + .26 * soil.b), max(edgeGravel, pathGravel));
 // Fade the last isolated flecks before the dry-ground early exit.
-loose *= smoothstep(.046,.13,loose);
+loose *= smoothstep(.042,.12,loose);
 float2 gravelUV = m * float2(15.7,19.6) + .78 * soil.rg + .27 * fine.rg;
 float filterWidth = max(length(ddx(gravelUV)),length(ddy(gravelUV)));
 float2 gritUV = m * 1.46 + .02 * soil.rg;
