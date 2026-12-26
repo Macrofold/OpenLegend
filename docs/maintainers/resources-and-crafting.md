@@ -22,7 +22,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 - [x] An empty clay bank says in its name that it is filling again.
 - [x] Hide from wolves, deer and bears.
 - [x] Both maps have their own ore and clay, placed by hand.
-- [ ] Walk to every kind of deposit on South Ridge. On Main, copper, iron and clay were reached and worked.
+- [x] Every kind of deposit can be reached and worked on both maps.
 
 **Exit:** with the right tools, one person can gather every material on each map.
 
@@ -54,7 +54,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 ## RCR05 — Armor
 
 - [x] Worn pieces take their amount off blows and arrows that land where they cover, by [the armor rules](../features/resources-and-crafting/armor.md).
-- [ ] Shields of each metal guard by their own values.
+- [x] Shields of each metal guard by their own values.
 
 **Exit:** the same blow on a covered and an uncovered part gives the two results in [the situations](../features/resources-and-crafting/situations.md#wearing-and-fighting).
 
@@ -70,14 +70,15 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 - [ ] Every ore rock, metal and workshop piece can be told apart at a glance (RCR-D9).
 - [ ] Gear shows on the person who wears or holds it.
-- [ ] Work at a piece has a movement and a sound. A furnace glows while it is used.
+- [x] Work at a piece has a movement, and a furnace glows while it is used.
+- [ ] Someone listens to the sounds of each piece at a normal volume. Building a piece has a movement of its own.
 
 **Exit:** a player names the metal someone is wearing from across a camp.
 
 ## RCR08 — Play and cost
 
-- [ ] One full playthrough from bare hands to a rare metal on each map.
-- [ ] Two people share one workshop, and one leaves in the middle.
+- [ ] One full playthrough from bare hands to a rare metal on each map. On Main, one run reached a steel pick in 31 game hours. Every method was then made once from given materials, up to skysteel and orichalcum.
+- [x] Two people share one workshop, and one leaves in the middle.
 - [ ] Answer [RCR-Q5 to RCR-Q13](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) with several people over several days.
 - [ ] Bring NPCs into metalwork (RCR-D2).
 

@@ -32,7 +32,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Check that more frequent gathering doesn't slow the game ([NRD-X3](../projects/destructible-environment-tech-design.md#experiments)).
 - [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
 - [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
-- [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. On paper, every input can be picked up by hand, including those for the stone axe when the 48 loose flints are gone.
+- [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. The plain start on Main does, with a stone axe after 1 to 3 game hours. Still to check: the other starts and South Ridge.
 - [x] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#decided). He chose fish that come back (NRD-Q20) and low stone walls (NRD-Q21) on December 25, 2026.
 - [ ] Compare South Ridge in the same way before it is used for lasting play.
 
@@ -55,7 +55,10 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] A felled tree is gone at every distance and quality setting, after loading and after rejoining. Its stump, trunk and new growth appear in its place.
 - [x] Everyone sees the same warning, fall and landing. The landing strip shows while the player cuts.
 - [ ] Cut surfaces, fallen trees, stumps and growth for each kind, made through [asset workflows](../asset-workflow.md) (NRD-D2).
-- [ ] Work movements, chips, sounds, captions and the warning. Reduced motion works.
+- [x] Work movements, chips, captions and the warning. Reduced motion holds a still pose without dust.
+- [ ] Someone listens to the work sounds at a normal volume.
+- [ ] Every body has the work movements. Characters put together from separate parts still stand while their tool moves.
+- [ ] See the reason on screen when a cut stops by itself.
 
 **Exit:** a new player can tell what can be cut, where it will fall and when to move, with the sound off and with the interface text hidden, in two separate tries.
 
@@ -83,7 +86,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [x] Field stones, heavy stones and boulders can be broken into loose stones, and stay gone.
 - [x] The maul can be made.
 - [x] [Low stone walls](../features/destructible-environment/low-stone-walls.md) for players: marking a line, laying it section by section, slow crossing for people and animals, taking apart, and trunks that break them.
-- [ ] Their stones, and the rise of whoever crosses them.
+- [x] Their stones, and the rise of whoever crosses them.
 - [ ] NPCs who build walls and take them apart for their own reasons.
 - [ ] Sounds of laying and crossing, and a climbing movement for people and for each kind of animal that walks.
 
