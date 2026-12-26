@@ -2,7 +2,9 @@
 import csv, statistics as st, sys
 from pathlib import Path
 def column(path, name):
-    rows = list(csv.reader(path.open(errors="replace"))); head = rows[0]; at = head.index(name); out = []
+    with path.open(encoding="utf-8", errors="replace") as f:
+        rows = list(csv.reader(f))
+    head = rows[0]; at = head.index(name); out = []
     for row in rows[1:]:
         try: out.append(float(row[at]))
         except (ValueError, IndexError): break   # The engine repeats the header and adds a metadata line at the end.

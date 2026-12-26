@@ -16,6 +16,7 @@ import {
 import { ownNodeStream, waitForOperationResources } from '@open-legend/network/node';
 import {
   chmod,
+  link,
   lstat,
   mkdir,
   opendir,
@@ -229,26 +230,58 @@ export class AssetCache {
     return join(this.root, 'partial', `${key}-${owner}-${attempt}`);
   }
   private async remove(path: string) {
-    await unlink(path).catch((error: unknown) => {
-      if (!codeIs(error, 'ENOENT')) throw error;
-    });
+    try {
+      await unlink(path);
+    } catch (error: unknown) {
+      if (codeIs(error, 'ENOENT')) return;
+      // Windows refuses to unlink files with the read-only attribute set by chmod(0o400).
+      if (process.platform === 'win32' && codeIs(error, 'EPERM')) {
+        await chmod(path, 0o600).catch(() => undefined);
+        await unlink(path).catch((retryError: unknown) => {
+          if (!codeIs(retryError, 'ENOENT')) throw retryError;
+        });
+        return;
+      }
+      throw error;
+    }
   }
 
-  /** Atomic symlink creation publishes a complete PID/token; no empty lock can be orphaned. */
+  /** Publish a complete PID/token atomically. POSIX uses a symlink; Windows uses an NTFS hard link
+   * because unprivileged symlink creation fails with EPERM without Developer Mode. */
+  private async claimLock(path: string, token: string) {
+    if (process.platform !== 'win32') {
+      await symlink(token, path);
+      return;
+    }
+    const staging = join(this.root, `.lock-${token}`);
+    await writeFile(staging, token, { flag: 'wx', encoding: 'utf8' });
+    try {
+      await link(staging, path);
+    } finally {
+      await this.remove(staging);
+    }
+  }
+
+  private async readLock(path: string): Promise<string> {
+    if (process.platform !== 'win32') return readlink(path);
+    return (await readFile(path, 'utf8')).trim();
+  }
+
+  /** Atomic lock publication holds a complete PID/token; no empty lock can be orphaned. */
   private async mutex<T>(action: () => Promise<T>): Promise<T> {
     const path = join(this.root, 'mutex');
     const token = `${process.pid}-${randomUUID()}`;
     const deadline = Date.now() + 30_000;
     for (;;) {
       try {
-        await symlink(token, path);
+        await this.claimLock(path, token);
         break;
       } catch (error) {
         if (!codeIs(error, 'EEXIST')) throw error;
       }
       let current: string;
       try {
-        current = await readlink(path);
+        current = await this.readLock(path);
       } catch (error) {
         if (codeIs(error, 'ENOENT')) continue;
         throw error;
@@ -259,16 +292,16 @@ export class AssetCache {
         const recovery = join(this.root, `recover-${current}`);
         let claimed = false;
         try {
-          await symlink(token, recovery);
+          await this.claimLock(recovery, token);
           claimed = true;
-          const stillCurrent = await readlink(path).catch((error: unknown) => {
+          const stillCurrent = await this.readLock(path).catch((error: unknown) => {
             if (codeIs(error, 'ENOENT')) return undefined;
             throw error;
           });
           if (stillCurrent === current) await this.remove(path);
         } catch (error) {
           if (!codeIs(error, 'EEXIST')) throw error;
-          const recovering = await readlink(recovery).catch((readError: unknown) => {
+          const recovering = await this.readLock(recovery).catch((readError: unknown) => {
             if (codeIs(readError, 'ENOENT')) return undefined;
             throw readError;
           });
@@ -287,7 +320,7 @@ export class AssetCache {
     try {
       return await action();
     } finally {
-      if ((await readlink(path)) !== token)
+      if ((await this.readLock(path)) !== token)
         throw new Error('Asset-cache mutex ownership changed unexpectedly.');
       await this.remove(path);
     }

@@ -29,7 +29,7 @@ last = 'run(Path(__file__).with_name("art-request.json"))'
 if source.count(last) != 1 or "\nmaterials_only = False" not in source:
     sys.exit("This importer has no materials-only mode or its final line changed; update regenerate_art.py.")
 scans = sorted((importer / "Content/CurrentArt").glob("Contact*/*/Materials/grass_medium_01.uasset")) if "plants" in names else []
-plants = [f"{m.parents[1].relative_to(importer / 'Content/CurrentArt')}/StaticMeshes/{m.parents[1].name}" for m in scans]
+plants = [f"{m.parents[1].relative_to(importer / 'Content/CurrentArt').as_posix()}/StaticMeshes/{m.parents[1].name}" for m in scans]
 script = importer / "regenerate.py"
 script.write_text(source.replace(last, 'materials_only = True\n'
     'plan = json.loads(Path(__file__).with_name("art-request.json").read_text(encoding="utf-8"))\n'
@@ -45,9 +45,12 @@ for folder in folders: shutil.copytree(folder, spare / folder.name, dirs_exist_o
 made = [f"{a}.uasset" for n in names for a in GROUPS[n][0]] + [f"{p}.uasset" for p in plants]
 before = {n: (importer / "Content/CurrentArt" / n).stat().st_mtime_ns for n in made if (importer / "Content/CurrentArt" / n).exists()}
 log = work / "logs/regenerate.log"
+editor = engine / ("Engine/Binaries/Win64/UnrealEditor-Cmd.exe" if sys.platform == "win32" else "Engine/Binaries/Mac/UnrealEditor-Cmd")
+extra = ["-RenderOffscreen"] if sys.platform == "win32" else []
 with log.open("wb") as out:
-    code = subprocess.run([str(engine / "Engine/Binaries/Mac/UnrealEditor-Cmd"), str(importer / "CurrentArt.uproject"),
-        "-run=pythonscript", f"-Script={script}", "-unattended", "-AllowCommandletRendering", "-nosplash", "-nop4", "-nosound",
+    code = subprocess.run([str(editor), str(importer / "CurrentArt.uproject"),
+        # Unreal interprets backslash escapes in quoted Windows -Script paths; forward slashes work everywhere.
+        "-run=pythonscript", f"-Script={script.as_posix()}", "-unattended", "-AllowCommandletRendering", *extra, "-nosplash", "-nop4", "-nosound",
         "-stdout", "-FullStdOutLogOutput"], stdout=out, stderr=subprocess.STDOUT, timeout=5400).returncode
 stale = [n for n in made if not (importer / "Content/CurrentArt" / n).exists()
          or (importer / "Content/CurrentArt" / n).stat().st_mtime_ns == before.get(n)]
