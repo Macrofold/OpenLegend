@@ -249,7 +249,7 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
             // Bark is rough, so its own slope counts only in part.
             const FVector Away = Bark ? (Out + Bark->ImpactNormal).GetSafeNormal() : Out;
             Band.Emplace(FRotationMatrix::MakeFromYZ(Away, FVector::UpVector).ToQuat(),
-                Bark ? Bark->ImpactPoint : ToScene(Centre + .5 * Trunk * From), FVector(Wide, Wide, Tall));
+                Bark ? FVector(Bark->ImpactPoint) : ToScene(Centre + .5 * Trunk * From), FVector(Wide, Wide, Tall));
         }
         auto* Part = PlantBatch(Key, *Model, Band, false, false);
         Scenery.Add(Part);
