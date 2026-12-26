@@ -762,8 +762,8 @@ def make_terrain_material(ground_paint, substrate, scans):
         float stillPool = RiverBed > .5 ? saturate(-channel.y) : 0;
         float snowEdge = RiverBed > .5 ? 1 - smoothstep(-.06, .06 + .18 * stillPool, channel.x) : 1;
         float dry = lerp(wetEdge, snowEdge, smoothstep(.2, .8, Air.Ground.g));
-        OLGroundWeather(S, Air, coord, normalize(Parameters.TangentToWorld[2]), Heights, Trail, TrailArea,
-            grain, grainSampler, Finish, max(PaintGround, BorderGrass), soil, hollows, dry);
+        OLGroundWeather(S, Air, coord, normalize(Parameters.TangentToWorld[2]), normalize(Parameters.CameraVector),
+            Heights, Trail, TrailArea, grain, grainSampler, Finish, max(PaintGround, BorderGrass), soil, hollows, dry);
         FinalNormal = S.Normal;
         FinalRough = S.Rough;
         FinalSpec = S.Spec;
