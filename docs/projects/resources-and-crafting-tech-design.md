@@ -313,7 +313,7 @@ Nothing here depends on the computer where this was built.
 - He wants main resources that lead somewhere, not small differences such as kinds of fiber.
 - History is a source of ideas, not a rule. “Stylized medieval, not 100% realism.”
 - Metals work as a ladder that ends in a choice. Give every new top metal a job, not a higher number.
-- A name for a resource has to call up a picture by its sound alone. Clever origins don't help. Mike turned down adamant, siderite and siderium.
+- A name for a resource has to call up a picture by its sound alone, without spelling it out. Clever origins don't help. Mike chose erebite. He turned down adamant, siderite, siderium, starfall, thunderiron and heavensteel.
 
 **Cost**
 

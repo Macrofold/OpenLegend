@@ -95,7 +95,7 @@ Their worth is social. They are gifts, payment, proof of a long journey, and som
 - **Skysteel is part real.** People did make blades from fallen iron. The rippled pattern comes from real patterned steel. That it outdoes every other metal is invention.
 - **Orichalcum is legend.** Ancient writers told of a mountain copper that shone like fire. Nobody agrees on what it was, so it is free to be what the game needs.
 - **Erebite is invented.** Its name comes from Erebus, the Greek darkness under the earth that the dead pass through on their way to Hades. Its violet shine comes from a dark bronze that the ancients prized.
-- **A name has to call up a picture at once.** People shouldn't need its history to like it.
+- **A name has to call up a picture at once.** People shouldn't need its history to like it. It also shouldn't spell the picture out, or sound like a place.
 - **Not used:** names that belong to other games or stories, and metals with powers.
 
 [Materials in history](../../research/natural-resources-and-destruction/materials-in-history.md) has the sources and says what is evidence and what is invention.
