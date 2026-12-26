@@ -31,6 +31,7 @@ TURF, DRESSED_STONE = (.062, .096, .038), (.165, .158, .144)
 OLD_TIMBER, ANTLER = (.092, .058, .035), (.36, .30, .22)
 EREBITE_ORE, EREBITE_BAR, EREBITE_VEIN = (.036, .024, .062), (.046, .032, .076), (.13, .058, .22)
 LIMESTONE_PALE, LIMESTONE_SEAM, LIME_WHITE = (.58, .54, .44), (.41, .37, .29), (.78, .76, .70)
+SLATE_DARK, SLATE_CLEAVE, SLATE_SPLIT = (.078, .105, .148), (.135, .175, .235), (.115, .148, .200)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -54,6 +55,7 @@ PILES = {
     "erebite_ore": ("lumps", EREBITE_ORE, METAL),
     "clay": ("lumps", CLAY, ASH), "charcoal": ("lumps", (.020, .018, .016), CHAR),
     "limestone": ("rubble", LIMESTONE_PALE, STONE), "lime": ("lumps", LIME_WHITE, ASH),
+    "slate": ("slabs", SLATE_DARK, STONE), "slates": ("slates", SLATE_SPLIT, STONE),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -504,6 +506,19 @@ def pile(name):
         for i in range(4):
             block(part, (rng.uniform(-.02, .02) + .09*(i % 2) - .045, .015 + .029*(i // 2), 0.),
                   (.088, .026, .78), rng.uniform(-.05, .05), shade(tint, rng.uniform(.8, 1.1)), kind, bevel=.004)
+    elif shape == "slabs":
+        # Rough cleaved angular slate slabs leaned together in a pile.
+        for i, (x, y, z, yaw, tilt) in enumerate((
+            (-.05, .032, .01, .25, .28), (.06, .038, -.03, -1.1, .34), (.00, .062, .04, .92, -.22),
+            (-.07, .052, -.05, 1.85, .30), (.05, .078, .01, -.45, .24),
+        )):
+            block(part, (x, y, z), (.17, .028, .22), yaw, shade(tint, .85 + .12 * (i % 3)), kind, bevel=.005, tilt=tilt)
+    elif shape == "slates":
+        # Neat overlapping stack of thin split flat roofing slates.
+        for i in range(6):
+            row, col = i // 2, i % 2
+            block(part, ((col - .5) * .13 + rng.uniform(-.012, .012), .010 + row * .017, rng.uniform(-.02, .02)),
+                  (.16, .012, .22), rng.uniform(-.08, .08), shade(tint, .88 + .10 * ((i + row) % 3)), kind, bevel=.003)
     else:
         for i in range(3):
             block(part, (.01*i, .012 + .020*i, -.012*i), (.30 - .02*i, .017, .38 - .03*i), .12*i,
@@ -759,6 +774,28 @@ def mine_step():
     return part
 
 
+def slate_shingle():
+    """Scattered flat blue-gray slate shingles and damp river pebbles on a wash patch (0.9 m)."""
+    part, rng = new_part(), Random("clue slate shingle v2")
+    coarse = sphere(2)
+    # Irregular mossy-silt wash apron with small rounded stream cobbles.
+    worn_fragment(part, coarse, rng, (0., -.005, 0.), (.84, .055, .66), .35, ASH, shade(TURF, .62), soot=0., power=2.2)
+    worn_fragment(part, coarse, rng, (.12, -.004, -.08), (.62, .05, .54), -.5, ASH, shade(FIELDSTONE, .68), soot=0., power=2.4)
+    for x, z, w in ((-.24, .12, .11), (.26, -.08, .09), (-.04, -.22, .10), (.18, .20, .08)):
+        worn_fragment(part, coarse, rng, (x, .012, z), (w, w * .45, w * .82), rng.uniform(0., tau),
+                      STONE, shade(FIELDSTONE, rng.uniform(.75, 1.05)), soot=0., power=2.8)
+    # Overlapping fractured flat blue-slate chips washed along the runnel.
+    for i in range(14):
+        a = tau * i / 14 + rng.uniform(-.25, .25)
+        r = rng.uniform(.04, .33)
+        w, d = rng.uniform(.10, .20), rng.uniform(.12, .22)
+        base = SLATE_CLEAVE if i % 3 else SLATE_DARK
+        worn_fragment(part, coarse, rng, (r * cos(a), .018 + .012 * (i % 3), r * sin(a) * .80),
+                      (w, .026, d), rng.uniform(0., tau), STONE, shade(base, rng.uniform(.78, 1.12)),
+                      soot=0., power=6.5)
+    return part
+
+
 def pieces():
     """Placed pieces, mine clues and piles, by the look that the server sends for each."""
     models = {
@@ -766,6 +803,7 @@ def pieces():
         "workshop.furnace": furnace, "workshop.anvil": anvil,
         "clue.mine-spoil": mine_spoil, "clue.mine-hollow": mine_hollow,
         "clue.mine-hammer": mine_hammer, "clue.mine-antler": mine_antler, "clue.mine-step": mine_step,
+        "clue.slate-shingle": slate_shingle,
     }
     walls = {f"wall.low-stone#half{i}": wall_half(i) for i in range(3)}
     return {key: build() for key, build in models.items()} | walls | {"pile:" + name: pile(name) for name in PILES}
@@ -806,11 +844,65 @@ def limestone_outcrop():
     return fit_unit_box(part)
 
 
+def slate_ledge():
+    """Dark blue-gray cleaved slate outcrop: jagged parallel dipping rock strata and flat talus chips."""
+    part, rng = new_part(), Random("stone.slate.v2")
+    fine, coarse = sphere(3), sphere(2)
+
+    def dipped_slab(center, size, yaw, dip, tint, seed_mesh):
+        """A fractured angular stone slab tilted along one cleavage dip, seated cleanly at y>=0."""
+        tmp = new_part()
+        worn_fragment(tmp, seed_mesh, rng, (0., 0., 0.), size, 0., STONE, tint, soot=0., power=5.8)
+        cd, sd = cos(dip), sin(dip)
+        cy, sy = cos(yaw), sin(yaw)
+        base_v = len(part["positions"]) // 3
+        p, n = tmp["positions"], tmp["normals"]
+        for k in range(0, len(p), 3):
+            x, y, z = p[k], p[k + 1], p[k + 2]
+            tx, ty = x * cd - y * sd, x * sd + y * cd
+            part["positions"].extend((center[0] + tx * cy - z * sy, max(0., center[1] + ty), center[2] + tx * sy + z * cy))
+            nx, ny, nz = n[k], n[k + 1], n[k + 2]
+            tnx, tny = nx * cd - ny * sd, nx * sd + ny * cd
+            part["normals"].extend(unit((tnx * cy - nz * sy, tny, tnx * sy + nz * cy)))
+        part["colors"].extend(tmp["colors"])
+        part["uvs"].extend(tmp["uvs"])
+        part["indices"].extend(i + base_v for i in tmp["indices"])
+
+    # Broad dark slate bedrock collar anchoring the dipping plates to the ground.
+    worn_fragment(part, coarse, rng, (-.04, .00, .02), (.86, .24, .78), .20, STONE, shade(SLATE_DARK, .80), soot=0., power=4.6)
+    worn_fragment(part, coarse, rng, (.22, .00, -.12), (.52, .20, .54), -.30, STONE, shade(SLATE_DARK, .74), soot=0., power=5.0)
+    # Parallel steeply dipping fractured slate leaves (natural chipped tops, flat cleavage planes).
+    slabs = [
+        ((-.22, .06, -.02), (.20, .74, .66), .20, .38, shade(SLATE_DARK, .96), fine),
+        ((-.06, .08, .04), (.19, .86, .74), .18, .40, shade(SLATE_CLEAVE, .95), fine),
+        ((.10, .06, .06), (.18, .68, .62), .22, .39, shade(SLATE_DARK, 1.06), fine),
+        ((.24, .04, -.04), (.17, .50, .52), .16, .36, shade(SLATE_CLEAVE, .88), coarse),
+        ((-.30, .04, .16), (.16, .46, .42), .25, .35, shade(SLATE_DARK, .90), coarse),
+        ((-.02, .05, -.28), (.16, .48, .38), .14, .37, shade(SLATE_CLEAVE, .92), coarse),
+    ]
+    for center, size, yaw, dip, tint, m in slabs:
+        dipped_slab(center, size, yaw, dip, tint, m)
+    # Flat cleaved slate flakes resting naturally on the ground apron.
+    for x, z, w, d, yaw in (
+        (.36, .18, .22, .24, .5), (.28, -.26, .18, .22, 1.2),
+        (-.36, -.22, .22, .18, -.7), (-.26, .34, .20, .24, .9),
+        (.08, .38, .18, .20, -.3),
+    ):
+        worn_fragment(part, coarse, rng, (x, .01, z), (w, .055, d), yaw, STONE,
+                      shade(SLATE_CLEAVE, rng.uniform(.82, 1.12)), soot=0., power=6.2)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
     return (
         {key: ore_rock(key) for key in ORES}
-        | {"clay.bank": clay_bank(False), "clay.dug": clay_bank(True), "stone.limestone": limestone_outcrop()}
+        | {
+            "clay.bank": clay_bank(False),
+            "clay.dug": clay_bank(True),
+            "stone.limestone": limestone_outcrop(),
+            "stone.slate": slate_ledge(),
+        }
         | mines
     )

@@ -459,9 +459,10 @@ function picksFrom(softest: string): Record<string, number> {
   );
 }
 const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
-/** How large the map draws every ore rock, limestone outcrop, clay bank and mine mouth. */
+/** How large the map draws every ore rock, limestone outcrop, slate ledge, clay bank and mine mouth. */
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
 export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
+export const SLATE_ROCK = { height: 0.85, width: 1.45 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
 export const MINE_MOUTH_APPEARANCE = 'mine.rubble';
@@ -596,6 +597,20 @@ const ORES: readonly Ore[] = [
     tools: BASE_ROCK_BREAKER_SPEEDS,
     needs: NEEDS_MAUL,
     radius: LIMESTONE_ROCK.width / 2,
+  },
+  {
+    id: 'slate-ledge',
+    appearance: 'stone.slate',
+    name: 'slate ledge',
+    item: 'slate',
+    ore: 'slate',
+    nameForm: 'mass',
+    quantity: 6,
+    stone: 2,
+    seconds: 600,
+    tools: picksFrom('bronze_pick'),
+    needs: 'You need a bronze pick or better.',
+    radius: SLATE_ROCK.width / 2,
   },
 ];
 const oreKinds = (): [string, SceneryKind][] =>

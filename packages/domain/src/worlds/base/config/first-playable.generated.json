@@ -526,6 +526,7 @@
       { "categoryId": "materials", "kind": "transform", "id": "base:burn-charcoal" },
       { "categoryId": "materials", "kind": "transform", "id": "base:bake-bricks" },
       { "categoryId": "materials", "kind": "transform", "id": "base:burn-lime" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:split-slates" },
       { "categoryId": "materials", "kind": "transform", "id": "base:split-planks" },
       { "categoryId": "materials", "kind": "transform", "id": "base:tan-leather" },
       { "categoryId": "materials", "kind": "transform", "id": "base:smelt-bronze" },
@@ -1251,6 +1252,32 @@
         "retainedTools": [],
         "outputs": [{ "port": "lime", "definitionId": "lime", "quantity": 4 }],
         "station": "base:kiln"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:split-slates",
+        "version": 1,
+        "name": "Split slates",
+        "description": "Split raw slate along its grain into flat roofing slates with a kept hammer or hammering stone.",
+        "workSeconds": 120,
+        "inputs": [{ "role": "slate", "definitionId": "slate", "quantity": 2 }],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "slates", "definitionId": "slates", "quantity": 4 }],
+        "station": "base:workbench"
       }
     },
     {
@@ -4645,6 +4672,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "slate",
+        "version": 1,
+        "name": "Slate",
+        "nameForm": "mass",
+        "description": "Dark blue-gray rock that cleaves along flat seams. Split it at a workbench into slates for roofs, boards and whetstones.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather slate"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "hide",
         "version": 1,
         "name": "Hide",
@@ -4690,6 +4732,20 @@
         "name": "Lime",
         "nameForm": "mass",
         "description": "Fine white lime burned from limestone, for mortar for tall stone walls and white plaster.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "slates",
+        "version": 1,
+        "name": "Slates",
+        "nameForm": "plural",
+        "description": "Thin flat sheets split from slate, for fireproof roofs, writing boards and fine whetstones.",
         "portable": true,
         "packingLoad": 1,
         "properties": [],

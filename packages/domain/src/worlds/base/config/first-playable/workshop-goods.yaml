@@ -123,6 +123,17 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: slate
+    revision: 1
+    version: 1
+    name: Slate
+    nameForm: mass
+    gatherLabel: Gather slate
+    description: Dark blue-gray rock that cleaves along flat seams. Split it at a workbench into slates for roofs, boards and whetstones.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
   - id: hide
     revision: 1
     version: 1
@@ -158,6 +169,16 @@ items:
     name: Lime
     nameForm: mass
     description: Fine white lime burned from limestone, for mortar for tall stone walls and white plaster.
+    icon: category.materials
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: slates
+    revision: 1
+    version: 1
+    name: Slates
+    nameForm: plural
+    description: Thin flat sheets split from slate, for fireproof roofs, writing boards and fine whetstones.
     icon: category.materials
     portable: true
     packingLoad: 1
@@ -441,6 +462,25 @@ methods:
     retainedTools: []
     outputs:
       - { port: lime, item: lime, quantity: 4 }
+    learning: authored-player
+  - id: base:split-slates
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Split slates
+    description: Split raw slate along its grain into flat roofing slates with a kept hammer or hammering stone.
+    station: base:workbench
+    workSeconds: 120
+    inputs:
+      - { role: slate, item: slate, quantity: 2 }
+    retainedTools:
+      - role: hammer
+        quantity: 1
+        allowedItems:
+          - stone
+          - metal:hammer
+    outputs:
+      - { port: slates, item: slates, quantity: 4 }
     learning: authored-player
   - id: base:split-planks
     revision: 1

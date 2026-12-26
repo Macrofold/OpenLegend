@@ -68,18 +68,20 @@ Work is in game seconds with the softest tool that bites. Faster tools divide it
 | Resource  | Softest tool | Work with it | Gives                | On the main map | On South Ridge | Returns |
 | --------- | ------------ | -----------: | -------------------- | --------------: | -------------: | ------- |
 | Limestone | Stone maul   |          480 | 6 limestone, 2 stone |               6 |             12 | Never   |
+| Slate     | Bronze pick  |          600 | 6 slate, 2 stone     |               5 |             11 | Never   |
 
-**Where they lie.** On the main map, six pale layered limestone outcrops sit along the dry northern rise east of the camp, within hauling distance of where people build and clear of the central iron valley. South Ridge adds six more along the high dry southeastern shoulder above the descending track.
+**Where they lie.** On the main map, six pale layered limestone outcrops sit along the dry northern rise east of the camp, within hauling distance of where people build and clear of the central iron valley. Five dark blue-gray slate ledges sit on the southwest slope, hinted downhill by three patches of flat slate shingle washed toward the river bank. South Ridge adds six limestone outcrops along the high dry southeastern shoulder above the descending track, and six slate ledges along the high eastern shoulder with two shingle washes below.
 
 ## Materials
 
-| Material | Where        | From                | Makes      | Work, game seconds | Kept tool    |
-| -------- | ------------ | ------------------- | ---------- | -----------------: | ------------ |
-| Charcoal | Kiln         | 6 wood              | 4 charcoal |                240 |              |
-| Brick    | Kiln         | 4 clay, 1 wood      | 4 bricks   |                240 |              |
-| Lime     | Kiln         | 4 limestone, 2 wood | 4 lime     |                240 |              |
-| Plank    | Workbench    | 1 straight pole     | 2 planks   |                 60 | Cutting tool |
-| Leather  | Tanning rack | 1 hide, 1 wood      | 3 leather  |                240 |              |
+| Material | Where        | From                | Makes      | Work, game seconds | Kept tool       |
+| -------- | ------------ | ------------------- | ---------- | -----------------: | --------------- |
+| Charcoal | Kiln         | 6 wood              | 4 charcoal |                240 |                 |
+| Brick    | Kiln         | 4 clay, 1 wood      | 4 bricks   |                240 |                 |
+| Lime     | Kiln         | 4 limestone, 2 wood | 4 lime     |                240 |                 |
+| Slates   | Workbench    | 2 slate             | 4 slates   |                120 | Hammering stone |
+| Plank    | Workbench    | 1 straight pole     | 2 planks   |                 60 | Cutting tool    |
+| Leather  | Tanning rack | 1 hide, 1 wood      | 3 leather  |                240 |                 |
 
 ## Metals
 

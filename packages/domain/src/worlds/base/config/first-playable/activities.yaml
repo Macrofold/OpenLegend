@@ -86,6 +86,7 @@ catalogue:
     - { categoryId: materials, kind: transform, id: 'base:burn-charcoal' }
     - { categoryId: materials, kind: transform, id: 'base:bake-bricks' }
     - { categoryId: materials, kind: transform, id: 'base:burn-lime' }
+    - { categoryId: materials, kind: transform, id: 'base:split-slates' }
     - { categoryId: materials, kind: transform, id: 'base:split-planks' }
     - { categoryId: materials, kind: transform, id: 'base:tan-leather' }
     - { categoryId: materials, kind: transform, id: 'base:smelt-bronze' }

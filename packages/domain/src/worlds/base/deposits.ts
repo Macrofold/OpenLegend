@@ -9,7 +9,11 @@
  * - What each one gives and which tool it takes is in natural-resources.ts.
  * - South Ridge contains the whole main map, so its list holds only what it adds.
  */
-import type { SceneryInstance } from '@open-legend/spatial';
+import type { SceneryInstance, SurfacePoint } from '@open-legend/spatial';
+import { entitySet } from '../../entity-collection.js';
+import { rootMembershipChanged } from '../../entity-index.js';
+import { worldPlacement } from '../../spatial-state.js';
+import type { Entity, WorldState } from '../../types.js';
 import { MAIN_MINE_MOUTHS, RIDGE_MINE_MOUTHS } from './lost-mines.js';
 import {
   BASE_NATURAL_RESOURCES,
@@ -18,11 +22,14 @@ import {
   MINE_MOUTH,
   MINE_MOUTH_APPEARANCE,
   ORE_ROCK,
+  SLATE_ROCK,
 } from './natural-resources.js';
+import { baseSpatial } from './spatial-definitions.js';
 
 type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: number]>>>;
 const CLAY = 'clay.bank';
 const LIMESTONE = 'stone.limestone';
+const SLATE = 'stone.slate';
 export const MAIN_DEPOSITS: Deposits = {
   'ore.copper': [
     [12, 34.6],
@@ -110,6 +117,13 @@ export const MAIN_DEPOSITS: Deposits = {
     [66.5, 19.5],
     [72.5, 16.5],
   ],
+  [SLATE]: [
+    [26.5, 66.5],
+    [32.5, 72.5],
+    [38.5, 72.5],
+    [23.5, 75.5],
+    [29.5, 78.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -166,6 +180,14 @@ export const RIDGE_DEPOSITS: Deposits = {
     [154.5, 144.5],
     [160.5, 144.5],
   ],
+  [SLATE]: [
+    [186.5, 58.5],
+    [192.5, 58.5],
+    [198.5, 58.5],
+    [204.5, 61.5],
+    [195.5, 64.5],
+    [183.5, 70.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -215,9 +237,11 @@ export function placeDeposits(
         ? CLAY_BANK_SIZE
         : appearance === LIMESTONE
           ? LIMESTONE_ROCK
-          : appearance === MINE_MOUTH_APPEARANCE
-            ? MINE_MOUTH
-            : ORE_ROCK;
+          : appearance === SLATE
+            ? SLATE_ROCK
+            : appearance === MINE_MOUTH_APPEARANCE
+              ? MINE_MOUTH
+              : ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {
@@ -248,4 +272,88 @@ export function placeDeposits(
   if (bad.length && map.seed === AUTHORED_SEED)
     throw new Error(`These deposits need better spots: ${bad.join('; ')}.`);
   return placed;
+}
+
+interface LandClue {
+  readonly id: string;
+  readonly name: string;
+  readonly appearance: string;
+  readonly description: string;
+  readonly x: number;
+  readonly z: number;
+}
+
+/** Flat blue-gray slate shingles washed down below the slate slopes.
+ * docs/features/resources-and-crafting/resources.md#farther-out-better-things */
+const MAIN_SLATE_CLUES: readonly LandClue[] = [
+  {
+    id: 'clue-main-slate-1',
+    name: 'Washed slate shingle',
+    appearance: 'clue.slate-shingle',
+    description:
+      'Flat, dark blue-gray stone chips washed down toward the damp bank—cleaved clean as roof tile from ledges farther up the southwest slope.',
+    x: 17.5,
+    z: 59.5,
+  },
+  {
+    id: 'clue-main-slate-2',
+    name: 'Washed slate shingle',
+    appearance: 'clue.slate-shingle',
+    description:
+      'Thin splinters of blue-gray slate wedged in the grass where rainwater runs off the rising ground just uphill.',
+    x: 23.5,
+    z: 62.5,
+  },
+  {
+    id: 'clue-main-slate-3',
+    name: 'Washed slate shingle',
+    appearance: 'clue.slate-shingle',
+    description:
+      'A scatter of dark, flat-splitting stone fragments carried downhill toward the river from rock faces to the southeast.',
+    x: 17.5,
+    z: 65.5,
+  },
+];
+
+const RIDGE_SLATE_CLUES: readonly LandClue[] = [
+  {
+    id: 'clue-ridge-slate-1',
+    name: 'Washed slate shingle',
+    appearance: 'clue.slate-shingle',
+    description:
+      'Flat blue-gray stone chips gathered at the foot of the eastern ridge, shed from tilted slate ledges higher up the shoulder.',
+    x: 214.5,
+    z: 56.5,
+  },
+  {
+    id: 'clue-ridge-slate-2',
+    name: 'Washed slate shingle',
+    appearance: 'clue.slate-shingle',
+    description: 'Sharp, flat-cleaving dark stone shingle washed down off the eastern slope above.',
+    x: 214.5,
+    z: 62.5,
+  },
+];
+
+/** Install downhill slate-shingle landscape clues on Main, and on South Ridge when active. */
+export function installSlateClues(
+  world: WorldState,
+  ridge: boolean,
+  groundAt: (x: number, z: number) => SurfacePoint,
+): void {
+  const clues = ridge ? [...MAIN_SLATE_CLUES, ...RIDGE_SLATE_CLUES] : MAIN_SLATE_CLUES;
+  for (const clue of clues) {
+    const point = groundAt(clue.x, clue.z);
+    const entity: Entity = {
+      id: clue.id,
+      name: clue.name,
+      appearance: clue.appearance,
+      description: clue.description,
+      kind: 'resource',
+      spatial: baseSpatial('object'),
+      placement: worldPlacement(point, point.surfaceId),
+    };
+    entitySet(world.entities, entity.id, entity);
+    rootMembershipChanged(world, entity.id);
+  }
 }
