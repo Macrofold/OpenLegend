@@ -20,7 +20,7 @@ namespace
 {
     // Degrees that a cracked tree leans before it goes.
     constexpr double CrackedLean = 2.;
-    const FColor CutWood(214, 180, 128), OldWood(112, 92, 72), RockDust(158, 156, 148);
+    const FColor CutWood(214, 180, 128), OldWood(112, 92, 72);
 }
 
 void AOpenLegendScene::UpdateWorkables(const FObject& View, double Seconds)
@@ -266,13 +266,26 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
         Workable.Parts.Add(Part);
         return;
     }
-    const FColor Color = EmbeddedKeys.Contains(Placement.Key) ? RockDust : OldWood;
-    for (int32 I = 0; I < 3 * Quarters; ++I)
+    // The same pieces that its blows throw.
+    const auto* Kind = WorkLooks.Kind(Placement.Key, {});
+    const FString Key = Kind ? TEXT("bit.") + Kind->Piece : FString();
+    auto* Model = Kind ? WorkModel(Key) : nullptr;
+    if (!Model) return;
+    const double Across = FMath::Max(1., Model->GetBoundingBox().GetSize().GetMax());
+    FRandomStream Random(int32(1000. * Placement.Seed) + 17);
+    TArray<FTransform> Pieces;
+    for (int32 I = 0; I < 5 * Quarters; ++I)
     {
-        const double Angle = Placement.Seed + 2.399963 * I, Size = .1 + .05 * (I % 3);
-        const FVector Lies = Placement.Foot + FVector(FMath::Cos(Angle), 0., FMath::Sin(Angle)) * (.55 * Placement.Width + .06 * I);
-        Workable.Parts.Add(PlainPart(FVector(Lies.X, GroundAt(Lies.X, Lies.Z, Lies.Y), Lies.Z), Size, .8 * Size, Color));
+        const double Angle = Placement.Seed + 2.399963 * I, Size = FMath::Lerp(.05, .17, FMath::Square(Random.FRand()));
+        const FVector Lies = Placement.Foot + FVector(FMath::Cos(Angle), 0., FMath::Sin(Angle))
+            * (.5 * Placement.Width + Random.FRandRange(.02f, .4f));
+        // Each rests a little into the grass.
+        Pieces.Emplace(FRotator(Random.FRandRange(-40.f, 40.f), Random.FRandRange(0.f, 360.f), Random.FRandRange(-40.f, 40.f)),
+            ToScene(FVector(Lies.X, GroundAt(Lies.X, Lies.Z, Lies.Y) + .2 * Size, Lies.Z)), FVector(100. * Size / Across));
     }
+    auto* Part = PlantBatch(Key, *Model, Pieces, false, true);
+    Scenery.Add(Part);
+    Workable.Parts.Add(Part);
 }
 
 TOptional<AOpenLegendScene::FSceneryHit> AOpenLegendScene::SceneryAt(const FVector& Start, const FVector& Direction,

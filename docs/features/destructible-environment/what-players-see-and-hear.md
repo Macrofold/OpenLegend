@@ -65,6 +65,8 @@ The far view may take a moment to match. It must never show a cut tree to a pers
 
 ## What a player is told
 
+Each of these appears on screen, not only in the journal. That includes work that stops by itself long after the player asked for it.
+
 | Moment                                      | Message                                                          |
 | ------------------------------------------- | ---------------------------------------------------------------- |
 | Tool too weak                               | “You need an axe.”                                               |

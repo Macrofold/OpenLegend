@@ -17,6 +17,19 @@ class FOwnWork
 public:
     enum class EState { Working, Finished, Blocked, Ended };
 
+    // One of the player's own events.
+    struct FSeen
+    {
+        FString Id, Text;
+        double Time = -1;
+
+        // The view keeps only the latest events, so the one remembered here can be gone.
+        bool IsAfter(const FSeen& Last) const { return !Id.IsEmpty() && Time >= Last.Time && !SameWireText(Id, Last.Id); }
+    };
+
+    // The last time that something got in the way of the player's work, and what it was.
+    static FSeen LatestStop(const FObject& View) { return Newest(View, StoppedEvent); }
+
     FOwnWork(const FObject& View, FString InEvent)
         : Event(MoveTemp(InEvent)), Earlier(Action(View)), SeenAt(FPlatformTime::Seconds())
     {
@@ -61,15 +74,6 @@ public:
 private:
     static constexpr const TCHAR* StoppedEvent = TEXT("action-stopped");
 
-    struct FSeen
-    {
-        FString Id;
-        double Time = -1;
-
-        // The view keeps only the latest events, so the one remembered here can be gone.
-        bool IsAfter(const FSeen& Last) const { return !Id.IsEmpty() && Time >= Last.Time && !SameWireText(Id, Last.Id); }
-    };
-
     void Remember(const FObject& View)
     {
         LastFinished = Newest(View, *Event);
@@ -91,7 +95,7 @@ private:
             const double At = NumberOr(Row, TEXT("time"), -1);
             if (At <= Latest.Time || !SameWireText(String(Row, TEXT("type")), Type)
                 || !SameWireText(String(Row, TEXT("actorId")), Self)) continue;
-            Latest = {String(Row, TEXT("id")), At};
+            Latest = {String(Row, TEXT("id")), String(Row, TEXT("text")), At};
         }
         return Latest;
     }

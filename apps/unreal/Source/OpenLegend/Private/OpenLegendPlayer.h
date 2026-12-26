@@ -334,6 +334,8 @@ private:
     uint64 NextOutcomeOrder = 0, ShownOutcomeOrder = 0;
     double OutcomeUntil = 0;
     FString FallWarning;
+    TOptional<OpenLegend::FOwnWork::FSeen> LastStop;
+    void TellWhyWorkStopped(const OpenLegend::FObject& View);
     void ShowOutcome(FString Text, uint64 Order = 0);
     bool HasVisibleOutcome() const;
     bool bHasPresentedWorld = false;

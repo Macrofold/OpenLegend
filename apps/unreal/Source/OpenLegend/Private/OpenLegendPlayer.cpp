@@ -707,6 +707,8 @@ void AOpenLegendPlayer::ApplyView()
     }
     UpdateStorage(View);
     UpdatePieceWalk(View);
+    // A row of wall has its own words for this.
+    TellWhyWorkStopped(View);
     UpdateWallWork(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
     const auto Access = Object(View, TEXT("access"));
@@ -735,6 +737,7 @@ void AOpenLegendPlayer::ApplyView()
         CancelPick();
         bAttackPointerHeld = false;
         Outcome.Reset();
+        LastStop.Reset();
         ++BuildRequest;
         ResetBuildDraft();
         ClearBoundaryBuildPresentation();
@@ -869,6 +872,17 @@ void AOpenLegendPlayer::ApplyView()
     if (Warning == FallWarning) return;
     FallWarning = MoveTemp(Warning);
     if (!FallWarning.IsEmpty()) ShowOutcome(FallWarning);
+}
+
+// Work can stop by itself long after it was asked for, and a player may not have the journal open.
+void AOpenLegendPlayer::TellWhyWorkStopped(const FObject& View)
+{
+    if (!View) return;
+    auto Stop = FOwnWork::LatestStop(View);
+    // Whatever stopped before this character came into view is old news.
+    const bool bNew = LastStop && Stop.IsAfter(*LastStop);
+    if (bNew) ShowOutcome(Stop.Text);
+    if (bNew || !LastStop) LastStop = MoveTemp(Stop);
 }
 
 void AOpenLegendPlayer::ApplyInputMode()

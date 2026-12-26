@@ -449,8 +449,9 @@ fn places_around(
 }
 const STANCES: usize = 8;
 const STANCE_GAP_METRES: f64 = 0.05;
-/// Room between a worker's body and what they work on, for the arm and the tool.
-const SWING_METRES: f64 = 0.35;
+/// Room between a worker's body and what they work on, for the arm, the tool and the spread
+/// foot of a thick trunk.
+const SWING_METRES: f64 = 0.5;
 
 pub(crate) fn rules(installed: &InstalledWorld) -> Option<&SceneryRules> {
     installed.scenery.as_ref().map(|rules| rules.value())
