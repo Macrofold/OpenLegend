@@ -80,6 +80,17 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: erebite_ore
+    revision: 1
+    version: 1
+    name: Erebite ore
+    nameForm: mass
+    gatherLabel: Gather erebite ore
+    description: Dense black rock with a deep violet shine from a lost mine. Smelt it with a steel bar and plenty of charcoal to make erebite.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
   - id: crystal
     revision: 1
     version: 1
@@ -153,6 +164,7 @@ items:
     revision: 1
     version: 1
     name: Bronze bar
+    gatherLabel: Gather bronze bar
     description: Cast it at a furnace into tools, weapons and armor.
     icon: category.materials
     portable: true
@@ -208,6 +220,15 @@ items:
     version: 1
     name: Orichalcum bar
     description: Hammer it on an anvil into the strongest armor and the quickest weapons.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: erebite_bar
+    revision: 1
+    version: 1
+    name: Erebite bar
+    description: Black metal with a deep violet shine that never bends, chips or breaks. Hammer it on an anvil into a pick that opens the deepest rock.
     icon: category.materials
     portable: true
     packingLoad: 2
@@ -530,6 +551,22 @@ methods:
     retainedTools: []
     outputs:
       - { port: bars, item: orichalcum_bar, quantity: 2 }
+    learning: authored-player
+  - id: base:smelt-erebite
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt erebite
+    description: Melt erebite ore into steel with plenty of charcoal. It holds where every other metal gives way.
+    station: base:furnace
+    workSeconds: 360
+    inputs:
+      - { role: ore, item: erebite_ore, quantity: 2 }
+      - { role: steel, item: steel_bar, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 4 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: erebite_bar, quantity: 2 }
     learning: authored-player
   - id: base:make-leather-cap
     revision: 1

@@ -10,7 +10,14 @@
  * - South Ridge contains the whole main map, so its list holds only what it adds.
  */
 import type { SceneryInstance } from '@open-legend/spatial';
-import { BASE_NATURAL_RESOURCES, CLAY_BANK_SIZE, ORE_ROCK } from './natural-resources.js';
+import { MAIN_MINE_MOUTHS, RIDGE_MINE_MOUTHS } from './lost-mines.js';
+import {
+  BASE_NATURAL_RESOURCES,
+  CLAY_BANK_SIZE,
+  MINE_MOUTH,
+  MINE_MOUTH_APPEARANCE,
+  ORE_ROCK,
+} from './natural-resources.js';
 
 type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: number]>>>;
 const CLAY = 'clay.bank';
@@ -93,6 +100,7 @@ export const MAIN_DEPOSITS: Deposits = {
     [12.4, 49.2],
     [13.4, 52.2],
   ],
+  [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
   'ore.copper': [
@@ -140,6 +148,7 @@ export const RIDGE_DEPOSITS: Deposits = {
     [206, 169],
     [154, 178],
   ],
+  [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
 /** Free ground between a deposit and whatever else people work at. */
@@ -183,7 +192,12 @@ export function placeDeposits(
   const bad: string[] = [];
   const workable = map.scenery.filter((item) => workRadius(item) !== null);
   for (const [appearance, spots] of Object.entries(deposits)) {
-    const { width, height } = appearance === CLAY ? CLAY_BANK_SIZE : ORE_ROCK;
+    const { width, height } =
+      appearance === CLAY
+        ? CLAY_BANK_SIZE
+        : appearance === MINE_MOUTH_APPEARANCE
+          ? MINE_MOUTH
+          : ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {

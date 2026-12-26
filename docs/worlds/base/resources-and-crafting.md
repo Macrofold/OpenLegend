@@ -27,7 +27,7 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 
 ## The lost mines
 
-**Planned, not built.** [The lost mines](../../features/resources-and-crafting/lost-mines.md) says how they behave. These are starting values for the first version, which is worked from the mouth. Work is in game seconds with the softest tool that bites.
+[The lost mines](../../features/resources-and-crafting/lost-mines.md) says how they behave. These values are for the mouth version. Work is in game seconds with the softest tool that bites.
 
 | Layer         | Softest tool | Work with it | Gives                                |
 | ------------- | ------------ | -----------: | ------------------------------------ |
@@ -36,12 +36,14 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 | The seam      | Steel pick   |        1,200 | 2 erebite ore, 2 stone               |
 | The deep face | Erebite pick |        1,200 | 3 erebite ore, 2 gold ore, 1 crystal |
 
-| Rule            | Value                                                                       |
-| --------------- | --------------------------------------------------------------------------- |
-| On the main map | 1 mine with 3 mouths, in the outer country, away from every other rare rock |
-| On South Ridge  | 2 mines with 3 mouths each. One is the main map's.                          |
-| Erebite bar     | Furnace: 2 erebite ore, 1 steel bar, 4 charcoal make 2 bars in 360          |
-| Erebite pick    | Anvil: 2 bars and 1 wood in 240, as other picks. As fast as steel on rock.  |
+| Rule            | Value                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| On the main map | 1 mine with 3 mouths, in the outer wooded country away from every rare rock                  |
+| On South Ridge  | 2 mines with 3 mouths each. One is the main map's; the second lies far south past the track. |
+| Erebite bar     | Furnace: 2 erebite ore, 1 steel bar, 4 charcoal make 2 bars in 360                           |
+| Erebite pick    | Anvil: 2 bars and 1 wood in 240, as other picks. As fast as steel on rock.                   |
+
+**Where they lie.** On the main map, three sunken shaft hollows run uphill in a line through the outer eastern-central woods toward three rubble-choked doorways flanked by grassy spoil heaps, a worn stone hammer and a broken antler pick—well clear of the fallen stars, gold, silver, crystal and mountain copper. On South Ridge, a second lost mine sits high on the far southern ridge beyond the southern track, marked by its own line of three shaft hollows, grassy spoil heaps, a cut bank step and a worn stone hammer. Three residents (Ada, Peacock Mercenary and Mara Reed) carry separate, uncertain hearsay about old diggings in the hills, each in their own words and never as confirmed fact.
 
 **Is it enough?** The three seams of the main map hold 6 ore, which make 6 bars: a pick, and 4 bars for something else. The deep faces hold 9 more, which make 8 bars, with 6 gold ore and 3 crystals. Fourteen bars in all is a little less than the 16 that skysteel and orichalcum make together, for a much longer job.
 
@@ -79,6 +81,7 @@ Harvesting a wolf or a deer gives 1 hide, and a bear 3. Hares and birds give non
 | Gold       | Furnace | 3 gold ore, 1 charcoal                        | 3 bars |                240 |
 | Skysteel   | Furnace | 1 star iron, 1 steel bar, 2 charcoal          | 2 bars |                360 |
 | Orichalcum | Furnace | 2 mountain copper ore, 1 gold bar, 2 charcoal | 2 bars |                360 |
+| Erebite    | Furnace | 2 erebite ore, 1 steel bar, 4 charcoal        | 2 bars |                360 |
 
 **Wood behind a set of gear.** Twenty-five iron bars take 25 charcoal, or 38 wood: two grown trees. The same in steel takes twice that.
 
@@ -130,23 +133,24 @@ How fast each tool works, compared with a flint axe or a stone maul.
 | Iron     |            2 |            2 |
 | Steel    |          2.5 |          2.5 |
 | Skysteel |          3.5 |          3.5 |
+| Erebite  |              |          2.5 |
 
-A metal hammer breaks loose rock, copper and tin as fast as a stone maul. Metal axes and knives do any job that asks for a [cutting tool](first-playable-survival.md), and metal hammers any that asks for a hammering stone.
+An erebite pick breaks ordinary rock and ore as fast as steel, and is the only pick that bites the deep face of a lost mine. A metal hammer breaks loose rock, copper and tin as fast as a stone maul. Metal axes and knives do any job that asks for a [cutting tool](first-playable-survival.md), and metal hammers any that asks for a hammering stone.
 
 ## Weapons
 
 Damage is before armor, out of the usual 100 health. Times are in game seconds. Reach is in meters.
 
-| Shape               | Hands | Bronze | Iron | Steel | Skysteel | Orichalcum | Chance | Reach | Prepare | Recover | Blow  |
-| ------------------- | ----- | -----: | ---: | ----: | -------: | ---------: | -----: | ----: | ------: | ------: | ----- |
-| Knife               | One   |      8 |    9 |    11 |       13 |         11 |   0.85 |   1.3 |       5 |      15 | Edge  |
-| Sword               | One   |     10 |   12 |    14 |       17 |         14 |   0.80 |   1.5 |       8 |      22 | Edge  |
-| Mace                | One   |     11 |   13 |    16 |       19 |            |   0.75 |   1.4 |      12 |      28 | Blunt |
-| Spear               | Two   |     11 |   13 |    16 |       19 |         16 |   0.80 |   2.3 |      16 |      34 | Point |
-| Battle-axe          | Two   |     15 |   18 |    22 |       26 |            |   0.75 |   1.6 |      18 |      38 | Edge  |
-| Axe, as a weapon    | One   |      8 |    9 |    11 |       13 |            |   0.70 |   1.4 |      12 |      28 | Edge  |
-| Pick, as a weapon   | One   |      8 |    9 |    11 |       13 |            |   0.60 |   1.4 |      16 |      34 | Point |
-| Hammer, as a weapon | One   |      8 |    9 |    11 |       13 |            |   0.70 |   1.3 |      12 |      28 | Blunt |
+| Shape               | Hands | Bronze | Iron | Steel | Skysteel | Orichalcum | Erebite | Chance | Reach | Prepare | Recover | Blow  |
+| ------------------- | ----- | -----: | ---: | ----: | -------: | ---------: | ------: | -----: | ----: | ------: | ------: | ----- |
+| Knife               | One   |      8 |    9 |    11 |       13 |         11 |         |   0.85 |   1.3 |       5 |      15 | Edge  |
+| Sword               | One   |     10 |   12 |    14 |       17 |         14 |         |   0.80 |   1.5 |       8 |      22 | Edge  |
+| Mace                | One   |     11 |   13 |    16 |       19 |            |         |   0.75 |   1.4 |      12 |      28 | Blunt |
+| Spear               | Two   |     11 |   13 |    16 |       19 |         16 |         |   0.80 |   2.3 |      16 |      34 | Point |
+| Battle-axe          | Two   |     15 |   18 |    22 |       26 |            |         |   0.75 |   1.6 |      18 |      38 | Edge  |
+| Axe, as a weapon    | One   |      8 |    9 |    11 |       13 |            |         |   0.70 |   1.4 |      12 |      28 | Edge  |
+| Pick, as a weapon   | One   |      8 |    9 |    11 |       13 |            |      11 |   0.60 |   1.4 |      16 |      34 | Point |
+| Hammer, as a weapon | One   |      8 |    9 |    11 |       13 |            |         |   0.70 |   1.3 |      12 |      28 | Blunt |
 
 Orichalcum weapons prepare and recover in three-quarters of these times.
 

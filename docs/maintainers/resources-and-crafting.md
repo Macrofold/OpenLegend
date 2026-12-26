@@ -106,14 +106,14 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 
 [The lost mines](../features/resources-and-crafting/lost-mines.md), worked from the mouth.
 
-- [ ] Four layers in one place. Each shows the next, needs its own tool and gives its fixed amount.
-- [ ] One mine on Main and a second on South Ridge, with spoil heaps, hollows and mouths that belong together. No other rare rock is near.
-- [ ] Looking closely at a clue says what it is.
-- [ ] Erebite ore, bar and pick. The pick opens the deep face. The text for skysteel says that “no other metal is as hard”, which stops being true. Call it the sharpest instead.
-- [ ] A few NPCs have heard of a mine, each in their own words. None of them is told as fact.
-- [ ] The mouth, its layers, a spoil heap and a hollow can be told apart from ordinary rock at a glance.
+- [x] Four layers in one place. Each shows the next, needs its own tool and gives its fixed amount (`mine-rubble` → `mine-timber` → `erebite-seam` → `mine-deep-face` → `mine-worked-out` in `natural-resources.ts`).
+- [x] One mine on Main and a second on South Ridge, with spoil heaps, hollows and mouths that belong together (`lost-mines.ts` + `deposits.ts`). Nearest rare rock is 26.5 m away; the two mines are 110.1 m apart.
+- [x] Looking closely at a clue says what it is (`POST /api/attention` reveals physical descriptions for hollows, spoil heaps, stone hammer, antler pick and cut bank steps without spoiling erebite).
+- [x] Erebite ore, bar and pick (`workshop-goods.yaml`, `metalwork.yaml`, `activities.yaml`). The pick opens the deep face (`tools: { erebite_pick: 1 }` directly; both `steel_pick` and `skysteel_pick` are refused). Skysteel's description now calls it the sharpest instead of the hardest.
+- [x] A few NPCs have heard of a mine, each in their own words (Ada, Peacock Mercenary and Mara Reed in `people.yaml`, merged privately into `actorKnowledge` by `world.ts`). None is stated as fact, and none leaks to the player view.
+- [x] The mouth, its layers, a spoil heap and a hollow can be told apart from ordinary rock at a glance (`workshop.py` and `made_goods.py` stand-in models and icons inspected cold; erebite is obsidian-black with a deep violet shine, clearly darker than iron).
 
-**Exit:** someone with a steel pick finds a mine from its clues without being told where it is, opens all four layers and still finds them open after a restart.
+**Exit:** met on December 26, 2026 — `mine` (`26 passed, 0 failed`), `mine_ridge` (`5 passed, 0 failed`), `dig` (`5 passed, 0 failed`), and `work` (`34 passed, 0 failed`) verified clues, close-look inspection, all 4 layers and exact yields, tool refusals at every tier (including both steel and skysteel refused on the deep face), smelting, forging, melting, restart persistence with visible worked-out landmark names, and private NPC hearsay beliefs. Packaged Unreal client visuals for the new models still await a packaged-client look pass.
 
 ## RCR10 — Walking down into a mine
 

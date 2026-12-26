@@ -455,6 +455,48 @@
     "quantity": 8,
     "parentId": "stag-cache"
   },
+  "mine-main-hollow-1": {
+    "id": "mine-main-hollow-1",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 58, "y": 0.10000000000000009, "z": 54, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-hollow-2": {
+    "id": "mine-main-hollow-2",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 61, "y": 0.10000000000000009, "z": 57.5, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-hollow-3": {
+    "id": "mine-main-hollow-3",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 64, "y": 0.10000000000000007, "z": 61, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-spoil-1": {
+    "id": "mine-main-spoil-1",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 61.5, "y": 0.10000000000000009, "z": 67, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-spoil-2": {
+    "id": "mine-main-spoil-2",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 74.5, "y": 0.10000000000000006, "z": 66.5, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-hammer": {
+    "id": "mine-main-hammer",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 69.5, "y": 0.10000000000000007, "z": 59.5, "surfaceId": "terrain-5-5" }
+  },
+  "mine-main-antler": {
+    "id": "mine-main-antler",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 68, "y": 0.10000000000000007, "z": 72.5, "surfaceId": "terrain-5-5" }
+  },
   "camp-route-marker": {
     "id": "camp-route-marker",
     "change": "retained",

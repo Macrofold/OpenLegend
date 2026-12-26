@@ -2,9 +2,9 @@
 
 [Resources, metals and making things](README.md)
 
-| Status      | Current progress                                                                                                                    | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Not started | The behavior is written. [RCR09 and RCR10](../../maintainers/resources-and-crafting.md#rcr09--erebite-and-the-lost-mines) build it. | 2026-12-26   |
+| Status                | Current progress                                                                                                                                                                                                              | Last updated |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Built (mouth version) | [RCR09](../../maintainers/resources-and-crafting.md#rcr09--erebite-and-the-lost-mines) is built and checked. [RCR10](../../maintainers/resources-and-crafting.md#rcr10--walking-down-into-a-mine) (walkable gallery) is next. | 2026-12-26   |
 
 Jory has walked past the same three hollows for weeks. Today he notices that they lie in a line. He follows it uphill, through birches that are all the same age, to a bank of broken stone too even to be natural. Behind it is the corner of a doorway, cut square, with rock packed to the lintel.
 

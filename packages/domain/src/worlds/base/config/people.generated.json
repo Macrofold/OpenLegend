@@ -56,7 +56,7 @@
         "base:known-camp-basket"
       ],
       "knownPeople": [{ "personRole": "mercenary", "givenName": "Peacock Mercenary" }],
-      "generalBeliefs": ""
+      "generalBeliefs": "# Beliefs\nMy grandmother used to warn us away from old diggings up in the woods east of the valley—she claimed people before anyone's memory cut square doorways into the banks and left mounds of broken stone behind. I never checked whether there was anything left there, or if it was just a story to keep children from twisting an ankle in sunken ground."
     }
   },
   "mercenary": {
@@ -116,7 +116,7 @@
         "base:known-camp-basket"
       ],
       "knownPeople": [{ "personRole": "ada", "givenName": "Ada" }],
-      "generalBeliefs": ""
+      "generalBeliefs": "# Beliefs\nI heard a camp tale on the road about old workings buried somewhere out past the river woods—sunken shafts running in a straight line toward collapsed stone doorways where a forgotten people dug a black metal that would not bend. Most travelers' tales are half wine and half brag, though old miners do leave heaps of broken stone behind them."
     }
   },
   "mara": {
@@ -166,7 +166,7 @@
         "base:known-camp-basket"
       ],
       "knownPeople": [],
-      "generalBeliefs": "# Beliefs\nI left my red-stitched satchel at the Mending Clearing work spot beside the rough stone before a walk; when I returned, the bag was gone and a torn red fastening strap with blue cross-stitching remained. The satchel has “Mara Reed” stitched on the exterior flap and held two lengths of cord when I left it. I saw Tavin carrying a bundle earlier, though I did not see him take my satchel, and I suspect a connection."
+      "generalBeliefs": "# Beliefs\nI left my red-stitched satchel at the Mending Clearing work spot beside the rough stone before a walk; when I returned, the bag was gone and a torn red fastening strap with blue cross-stitching remained. The satchel has “Mara Reed” stitched on the exterior flap and held two lengths of cord when I left it. I saw Tavin carrying a bundle earlier, though I did not see him take my satchel, and I suspect a connection.\n\nA river-crossing trader once told me there are half-buried stone workings farther out in the hills, with grassy mounds of tool-broken rock and old stone hammers lying about. I have not walked that far myself and do not know what they were digging for."
     }
   },
   "tavin": {

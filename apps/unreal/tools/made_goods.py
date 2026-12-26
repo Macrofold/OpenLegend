@@ -584,9 +584,9 @@ def circlet(tint, points=False):
 # Long things lie across their picture from the lower left to the upper right.
 LONG = (axe, battle_axe, pick, hammer, knife, sword, spear, mace, arrow, flint_axe, stone_axe, stone_maul, wooden_club)
 WORN = (helm, breastplate, greaves, shield)
-METALS = {name: PILES[f"{name}_bar"][1] for name in ("bronze", "iron", "steel", "skysteel", "orichalcum")}
-# The two legendary metals aren't made into everything. Skysteel makes tools and orichalcum armor.
-SHAPES = {"skysteel": LONG[:8], "orichalcum": (knife, sword, spear) + WORN}
+METALS = {name: PILES[f"{name}_bar"][1] for name in ("bronze", "iron", "steel", "skysteel", "orichalcum", "erebite")}
+# The top metals aren't made into everything. Skysteel makes tools, orichalcum armor, and erebite its pick.
+SHAPES = {"skysteel": LONG[:8], "orichalcum": (knife, sword, spear) + WORN, "erebite": (pick,)}
 MADE = {f"{metal}_{shape.__name__}": (shape, tint)
         for metal, tint in METALS.items() for shape in SHAPES.get(metal, LONG[:9] + WORN)} | {
     "flint_axe": (flint_axe, None), "stone_axe": (stone_axe, None), "stone_maul": (stone_maul, None),

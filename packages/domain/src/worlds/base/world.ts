@@ -47,6 +47,7 @@ import { worldPlacement } from '../../spatial-state.js';
 import { BASE_PARTICIPATION_POLICY } from './participation.js';
 import { NATIVE_STRIKES } from './strikes.js';
 import { STAG_CONTACT, installFirstThreat } from './first-threat.js';
+import { installLostMineClues } from './lost-mines.js';
 import { addItem, nextRandom, reserveEntityId } from '../../data.js';
 import { BASE_ITEM_HANDLING } from './item-handling.js';
 import { NATIVE_ITEMS, baseItemDefinitions } from './items.js';
@@ -955,6 +956,26 @@ function buildBaseWorld(
           );
           if (!result.ok) throw new Error(result.message);
         }
+        const authoredBeliefs = person.startingKnowledge.generalBeliefs.trim();
+        if (
+          authoredBeliefs &&
+          !world.actorKnowledge?.[actorId]?.general?.text.includes(authoredBeliefs)
+        ) {
+          const priorKnowledge = world.actorKnowledge?.[actorId];
+          const text =
+            (priorKnowledge?.general?.text ? priorKnowledge.general.text + '\n\n' : '') +
+            authoredBeliefs;
+          (world.actorKnowledge ??= {})[actorId] = {
+            ...priorKnowledge,
+            general: {
+              origin: 'authored-starting',
+              subjectId: null,
+              text,
+              revision: (priorKnowledge?.general?.revision ?? 0) + 1,
+              evidenceIds: [],
+            },
+          };
+        }
         if (person.startingKnowledge.knownPeople.length) {
           const priorKnowledge = world.actorKnowledge?.[actorId];
           const text =
@@ -1021,6 +1042,9 @@ function buildBaseWorld(
     });
   populateOuterWilderness(world);
   installFirstThreat(world);
+  installLostMineClues(world, prepared?.landscape === 'ridge', (x, z) =>
+    starterGroundAt(world.map.spatial, x, z),
+  );
   installExpeditions(world);
   installMissingBelonging(world, playerId, people, prepared?.opening.content.conditions);
   const fieldArms = installWatchpost(

@@ -182,16 +182,17 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 ## 7. The lost mines and further resources
 
-**Planned.** Nothing here is built. [The lost mines](../features/resources-and-crafting/lost-mines.md) owns the behavior.
+[The lost mines](../features/resources-and-crafting/lost-mines.md) owns the behavior. The mouth version (RCR09) reuses the existing scenery-layer, entity-inspection, belief and metalwork owners with one tiny generic engine fix for visible non-workable landmarks.
 
 ### Layers from the parts that exist
 
-A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `erebite-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
+A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four workable kinds in a row — `mine-rubble` (`mine.rubble`), `mine-timber` (`mine.timber`), `erebite-seam` (`mine.seam`) and `mine-deep-face` (`mine.deep`) — live in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts). The last one becomes `mine-worked-out` (`mine.worked-out`), which keeps its `look` and sets `work: null` and `grows: null` so the cleared doorway remains a lasting landmark.
 
-- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Erebite is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
-- **Places** go into `deposits.ts`, which refuses slopes, water, paths and people's things. A mouth looks as if it stands in a bank, so its model brings its own mound. Walls beside it can use the solid shapes that [`watchpost.ts`](../../packages/domain/src/worlds/base/watchpost.ts) uses for a ruin.
-- **Spoil heaps and hollows** are kinds with a name and a look. Whether they can also be dug is a choice.
-- **What NPCs have heard** is an ordinary memory or belief in the world's opening data. It must stay out of the shared rules and out of everyone else's view.
+- **Visible non-workable landmark names.** `native/simulation/src/scenery.rs` (`public_changes`) sends `name` whenever a changed scenery object is not falling and either has `work` or has a visible `look`, so both `dug-clay` (“dug-out clay bank, filling again”) and `mine-worked-out` (“worked-out mine mouth”) show their authored names when hovered while `cleared` (`look: null, work: null`) stays invisible and unselectable.
+- **`picksFrom` vs direct tool list.** `picksFrom` keeps every pick at least as fast as the one named. Erebite is as fast as steel (`toolSpeed: 2.5`) and harder, so `mine-deep-face` lists `tools: { erebite_pick: 1 }` directly instead of using `picksFrom` or inflating `erebite_pick` speed. Both `steel_pick` and `skysteel_pick` are refused on the deep face with “You need an erebite pick.”
+- **Places and clues.** [`lost-mines.ts`](../../packages/domain/src/worlds/base/lost-mines.ts) owns the authored coordinates of both mines (Main and South Ridge) so mouths and clues stay together as one coherent place. `deposits.ts` places the `mine.rubble` mouths at `MINE_MOUTH` size (`2.2 × 1.7 m`) through `placeDeposits`, refusing slopes, water, paths, buildings and crowding. `installLostMineClues` installs the inspectable clue entities (`clue.mine-spoil`, `clue.mine-hollow`, `clue.mine-hammer`, `clue.mine-antler`, `clue.mine-step`) as ordinary `kind: 'resource'` entities (matching `first-threat.ts`'s tracks and brush) with physical descriptions that never name erebite.
+- **What NPCs have heard.** Private hearsay lives in `startingKnowledge.generalBeliefs` in [`people.yaml`](../../packages/domain/src/worlds/base/config/first-playable/people.yaml) for Ada, Peacock Mercenary and Mara Reed, and `world.ts` (`installMaterialMethods`) merges each person's authored `generalBeliefs` into `world.actorKnowledge[actorId].general` (preserving existing survival background and Mara's satchel belief). It stays out of shared rules and out of every other actor's view.
+- **Looks.** [`workshop.py`](../../apps/unreal/tools/workshop.py) models the five mine-mouth stages (`mine.rubble`..`mine.worked-out`) in `grounds()`, the five clues (`clue.mine-*`) in `pieces()`, and `erebite_ore` / `erebite_bar` in `PILES` in deep obsidian-violet (clearly darker than iron). [`made_goods.py`](../../apps/unreal/tools/made_goods.py) registers `erebite` with `SHAPES["erebite"] = (pick,)` so the pick model and menu picture generate automatically.
 
 ### Adding a resource
 
@@ -277,9 +278,9 @@ These designs outside `main` touch the same ground. None is merged here. On Dece
 
 - **Branch:** `claude/sleepy-haslett-e4988e` on `origin` holds everything. Continue on it.
 - **`main`:** the same work also exists as one squashed commit, `30d9eacbc`. It is part of this branch's history, so a later merge compares against it. `main` on `origin` doesn't have the work yet. Landing there needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
-- **Built:** every reachable tree and rock can be worked, trees grow back, eight ores, clay, hide, five workshops, five metals for gear, armor, storage, jewelry and low stone walls. The two trackers say what was played.
-- **Asked for on December 26:** [erebite and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
-- **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 is complete (all 5 South Ridge runs reach 9/9 deposits with 0 server stops); RCR09 (erebite and the lost mines) comes next.
+- **Built:** every reachable tree and rock can be worked, trees grow back, eight surface ores, clay, hide, five workshops, six metals for gear (including erebite and the lost mines worked from the mouth on Main and South Ridge), armor, storage, jewelry and low stone walls. The two trackers say what was played.
+- **Asked for on December 26:** [erebite and the lost mines](../features/resources-and-crafting/lost-mines.md) (mouth version complete), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
+- **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 and RCR09 are complete; RCR12 (NPCs who dig and mine) comes next.
 - **Money:** Mike set a budget of $50 for the work that starts from this handoff. No real AI model has been called so far.
 
 ### What you need

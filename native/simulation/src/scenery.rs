@@ -636,7 +636,9 @@ pub(crate) fn public_changes(
         };
         (!change.original || cut > 0 || fall.is_some()).then(|| SceneryChangeView {
             id: change.id.clone(),
-            name: work.filter(|_| fall.is_none()).map(|_| kind.name.clone()),
+            name: (work.is_some() || kind.look.is_some())
+                .then(|| kind.name.clone())
+                .filter(|_| fall.is_none()),
             original: change.original,
             look: kind.look.clone().filter(|_| !change.original),
             cut,

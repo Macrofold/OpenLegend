@@ -33,7 +33,12 @@
     "ore.crystal",
     "ore.star",
     "ore.mountain-copper",
-    "clay.bank"
+    "clay.bank",
+    "mine.rubble",
+    "mine.timber",
+    "mine.seam",
+    "mine.deep",
+    "mine.worked-out"
   ],
   "scenery": {
     "bank-broadleaf": "apps/client/src/props/art-study/source-natural-broadleaf/natural-broadleaf-quiet.glb",
@@ -330,6 +335,7 @@
       },
       "bank-boulder": "break",
       "ore.*": "break",
+      "mine.*": "break",
       "broken-stone": {
         "pick": "break",
         "maul": "break",

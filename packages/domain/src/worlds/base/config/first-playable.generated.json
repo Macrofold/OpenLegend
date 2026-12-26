@@ -534,6 +534,7 @@
       { "categoryId": "materials", "kind": "transform", "id": "base:smelt-gold" },
       { "categoryId": "materials", "kind": "transform", "id": "base:smelt-skysteel" },
       { "categoryId": "materials", "kind": "transform", "id": "base:smelt-orichalcum" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-erebite" },
       { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-cap" },
       { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-coat" },
       { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-leggings" },
@@ -566,6 +567,8 @@
       { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-pick" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-skysteel-pick" },
       { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-pick" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-erebite-pick" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-erebite-pick" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-bronze-hammer" },
       { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-hammer" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-iron-hammer" },
@@ -1408,6 +1411,24 @@
     {
       "learning": "authored-player",
       "definition": {
+        "id": "base:smelt-erebite",
+        "version": 1,
+        "name": "Smelt erebite",
+        "description": "Melt erebite ore into steel with plenty of charcoal. It holds where every other metal gives way.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "ore", "definitionId": "erebite_ore", "quantity": 2 },
+          { "role": "steel", "definitionId": "steel_bar", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 4 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "erebite_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
         "id": "base:make-leather-cap",
         "version": 1,
         "name": "Make a leather cap",
@@ -1814,7 +1835,7 @@
         "id": "base:make-skysteel-axe",
         "version": 1,
         "name": "Make a skysteel axe",
-        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2015,7 +2036,7 @@
         "id": "base:make-skysteel-pick",
         "version": 1,
         "name": "Make a skysteel pick",
-        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2059,6 +2080,59 @@
         ],
         "retainedTools": [],
         "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-erebite-pick",
+        "version": 1,
+        "name": "Make an erebite pick",
+        "description": "A pick for breaking ore out of hard rock. Erebite is black with a deep violet shine, and never bends, chips or breaks.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "erebite_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "pick", "definitionId": "erebite_pick", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "pick",
+          "shapeName": "Pick",
+          "material": "erebite",
+          "materialName": "Erebite",
+          "order": 5
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-erebite-pick",
+        "version": 1,
+        "name": "Melt an erebite pick",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "erebite_pick", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "erebite_bar", "quantity": 1 }],
         "station": "base:furnace"
       }
     },
@@ -2216,7 +2290,7 @@
         "id": "base:make-skysteel-hammer",
         "version": 1,
         "name": "Make a skysteel hammer",
-        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2366,7 +2440,7 @@
         "id": "base:make-skysteel-knife",
         "version": 1,
         "name": "Make a skysteel knife",
-        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 180,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 1 },
@@ -2586,7 +2660,7 @@
         "id": "base:make-skysteel-sword",
         "version": 1,
         "name": "Make a skysteel sword",
-        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 300,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
@@ -2840,7 +2914,7 @@
         "id": "base:make-skysteel-spear",
         "version": 1,
         "name": "Make a skysteel spear",
-        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -3094,7 +3168,7 @@
         "id": "base:make-skysteel-mace",
         "version": 1,
         "name": "Make a skysteel mace",
-        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 300,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
@@ -3295,7 +3369,7 @@
         "id": "base:make-skysteel-battle-axe",
         "version": 1,
         "name": "Make a skysteel battle-axe",
-        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "workSeconds": 360,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 4 },
@@ -4494,6 +4568,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "erebite_ore",
+        "version": 1,
+        "name": "Erebite ore",
+        "nameForm": "mass",
+        "description": "Dense black rock with a deep violet shine from a lost mine. Smelt it with a steel bar and plenty of charcoal to make erebite.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather erebite ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "crystal",
         "version": 1,
         "name": "Crystal",
@@ -4597,7 +4686,8 @@
         "portable": true,
         "packingLoad": 2,
         "properties": [],
-        "icon": "category.materials"
+        "icon": "category.materials",
+        "gatherLabel": "Gather bronze bar"
       }
     },
     {
@@ -4672,6 +4762,19 @@
         "version": 1,
         "name": "Orichalcum bar",
         "description": "Hammer it on an anvil into the strongest armor and the quickest weapons.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "erebite_bar",
+        "version": 1,
+        "name": "Erebite bar",
+        "description": "Black metal with a deep violet shine that never bends, chips or breaks. Hammer it on an anvil into a pick that opens the deepest rock.",
         "portable": true,
         "packingLoad": 2,
         "properties": [],
@@ -4949,7 +5052,7 @@
         "id": "skysteel_axe",
         "version": 1,
         "name": "Skysteel axe",
-        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5037,7 +5140,7 @@
         "id": "skysteel_pick",
         "version": 1,
         "name": "Skysteel pick",
-        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5045,6 +5148,28 @@
         "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
         "melee": {
           "damage": 13,
+          "accuracy": 0.6,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "erebite_pick",
+        "version": 1,
+        "name": "Erebite pick",
+        "description": "A pick for breaking ore out of hard rock. Erebite is black with a deep violet shine, and never bends, chips or breaks.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
           "accuracy": 0.6,
           "range": 1.4,
           "approachRange": 1,
@@ -5125,7 +5250,7 @@
         "id": "skysteel_hammer",
         "version": 1,
         "name": "Skysteel hammer",
-        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid"],
@@ -5213,7 +5338,7 @@
         "id": "skysteel_knife",
         "version": 1,
         "name": "Skysteel knife",
-        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 1,
         "properties": ["rigid", "point"],
@@ -5323,7 +5448,7 @@
         "id": "skysteel_sword",
         "version": 1,
         "name": "Skysteel sword",
-        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5433,7 +5558,7 @@
         "id": "skysteel_spear",
         "version": 1,
         "name": "Skysteel spear",
-        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 4,
         "properties": ["rigid", "point"],
@@ -5543,7 +5668,7 @@
         "id": "skysteel_mace",
         "version": 1,
         "name": "Skysteel mace",
-        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 4,
         "properties": ["rigid"],
@@ -5631,7 +5756,7 @@
         "id": "skysteel_battle_axe",
         "version": 1,
         "name": "Skysteel battle-axe",
-        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.",
         "portable": true,
         "packingLoad": 6,
         "properties": ["rigid", "point"],
@@ -6994,6 +7119,13 @@
             "recoverySeconds": 0
           },
           {
+            "definition": "erebite_pick",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
             "definition": "bronze_mace",
             "impact": 3,
             "seconds": 180,
@@ -7333,7 +7465,7 @@
           "base:known-camp-basket"
         ],
         "knownPeople": [{ "personRole": "mercenary", "givenName": "Peacock Mercenary" }],
-        "generalBeliefs": ""
+        "generalBeliefs": "# Beliefs\nMy grandmother used to warn us away from old diggings up in the woods east of the valley—she claimed people before anyone's memory cut square doorways into the banks and left mounds of broken stone behind. I never checked whether there was anything left there, or if it was just a story to keep children from twisting an ankle in sunken ground."
       }
     },
     "mercenary": {
@@ -7393,7 +7525,7 @@
           "base:known-camp-basket"
         ],
         "knownPeople": [{ "personRole": "ada", "givenName": "Ada" }],
-        "generalBeliefs": ""
+        "generalBeliefs": "# Beliefs\nI heard a camp tale on the road about old workings buried somewhere out past the river woods—sunken shafts running in a straight line toward collapsed stone doorways where a forgotten people dug a black metal that would not bend. Most travelers' tales are half wine and half brag, though old miners do leave heaps of broken stone behind them."
       }
     },
     "mara": {
@@ -7443,7 +7575,7 @@
           "base:known-camp-basket"
         ],
         "knownPeople": [],
-        "generalBeliefs": "# Beliefs\nI left my red-stitched satchel at the Mending Clearing work spot beside the rough stone before a walk; when I returned, the bag was gone and a torn red fastening strap with blue cross-stitching remained. The satchel has “Mara Reed” stitched on the exterior flap and held two lengths of cord when I left it. I saw Tavin carrying a bundle earlier, though I did not see him take my satchel, and I suspect a connection."
+        "generalBeliefs": "# Beliefs\nI left my red-stitched satchel at the Mending Clearing work spot beside the rough stone before a walk; when I returned, the bag was gone and a torn red fastening strap with blue cross-stitching remained. The satchel has “Mara Reed” stitched on the exterior flap and held two lengths of cord when I left it. I saw Tavin carrying a bundle earlier, though I did not see him take my satchel, and I suspect a connection.\n\nA river-crossing trader once told me there are half-buried stone workings farther out in the hills, with grassy mounds of tool-broken rock and old stone hammers lying about. I have not walked that far myself and do not know what they were digging for."
       }
     },
     "tavin": {

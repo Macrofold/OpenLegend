@@ -111,13 +111,13 @@ Hide is stiff and rots as it is. A [tanning rack](workshops.md#the-workshops) tu
 
 Someone who explores should keep meeting things they have never seen. Each kind of country holds something that no nearer one does, and by the time people get there they carry the tool for it.
 
-| Country               | What people can work with by then | What is there today              | What joins it                                       |
-| --------------------- | --------------------------------- | -------------------------------- | --------------------------------------------------- |
-| **Around the start**  | Hands, flint, a stone maul        | Wood, stone, flint, clay, copper | Reeds and turf for a first roof                     |
-| **A morning's walk**  | Bronze, then iron                 | Tin, iron, hide                  | Limestone, slate, salt, resin and amber             |
-| **The outer country** | Iron, then steel                  | Silver, gold, crystal            | Marble, great antler, black oak, river pearls       |
-| **The far edges**     | Steel or better                   | Fallen stars, mountain copper    | Night glass                                         |
-| **Under the earth**   | Steel, then erebite               | Nothing yet                      | [Erebite](lost-mines.md), and rich gold and crystal |
+| Country               | What people can work with by then | What is there today                                        | What joins it                                 |
+| --------------------- | --------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| **Around the start**  | Hands, flint, a stone maul        | Wood, stone, flint, clay, copper                           | Reeds and turf for a first roof               |
+| **A morning's walk**  | Bronze, then iron                 | Tin, iron, hide                                            | Limestone, slate, salt, resin and amber       |
+| **The outer country** | Iron, then steel                  | Silver, gold, crystal                                      | Marble, great antler, black oak, river pearls |
+| **The far edges**     | Steel or better                   | Fallen stars, mountain copper                              | Night glass                                   |
+| **Under the earth**   | Steel, then erebite               | [Erebite](lost-mines.md), gold and crystal (mouth version) | Walkable underground galleries                |
 
 **A new resource has to earn its place.** It leads to at least two things worth having, it does something the others can't, and it looks like nothing else on the map. One that only adds a name stays out.
 

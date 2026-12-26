@@ -459,10 +459,11 @@ function picksFrom(softest: string): Record<string, number> {
   );
 }
 const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
-/** How large the map draws every ore rock and clay bank. Knee to waist high, so that one
- * stands out from the ordinary rock around it. */
+/** How large the map draws every ore rock, clay bank and mine mouth. */
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
+export const MINE_MOUTH = { height: 1.7, width: 2.2 };
+export const MINE_MOUTH_APPEARANCE = 'mine.rubble';
 const CLAY_BANK_HOLDS = 12;
 interface Ore {
   id: string;
@@ -669,6 +670,180 @@ const clayKinds = (): [string, SceneryKind][] => [
   ],
 ];
 
+const MINE_RUBBLE = 'mine-rubble';
+const MINE_TIMBER = 'mine-timber';
+const EREBITE_SEAM = 'erebite-seam';
+const MINE_DEEP_FACE = 'mine-deep-face';
+const MINE_WORKED_OUT = 'mine-worked-out';
+
+/** Four layers in one place, ending in a lasting worked-out landmark.
+ * `mine-deep-face` names `{ erebite_pick: 1 }` directly instead of using `picksFrom`
+ * so `erebite_pick` stays at steel speed (2.5) while still being the only pick hard
+ * enough to bite the deepest face.
+ * docs/worlds/base/resources-and-crafting.md#the-lost-mines */
+const mineKinds = (): [string, SceneryKind][] => [
+  [
+    MINE_RUBBLE,
+    {
+      name: 'collapsed mine mouth',
+      look: { appearance: MINE_MOUTH_APPEARANCE, ...MINE_MOUTH },
+      work: {
+        label: 'Clear rubble',
+        title: 'Clear a collapsed mine mouth',
+        description: 'Gives 8 stone. Squared stone posts show behind the fallen rock.',
+        starts: 'started clearing a collapsed mine mouth.',
+        done: 'cleared the rubble from a mine mouth.',
+        finished: 'That rubble is already cleared.',
+        seconds: 900,
+        tools: BASE_ROCK_BREAKER_SPEEDS,
+        bareHands: null,
+        needs: NEEDS_MAUL,
+        radius: MINE_MOUTH.width / 2,
+        height: 0.6,
+        products: [brokenStone(8)],
+        becomes: MINE_TIMBER,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    MINE_TIMBER,
+    {
+      name: 'fallen mine timber',
+      look: { appearance: 'mine.timber', ...MINE_MOUTH },
+      work: {
+        label: 'Clear timber',
+        title: 'Clear fallen mine timber',
+        description:
+          'Gives 8 wood, 2 stone and 1 bronze bar. Old seasoned props and roof stone block the doorway.',
+        starts: 'started clearing fallen mine timber.',
+        done: 'cleared the fallen timber from a mine mouth.',
+        finished: 'That timber is already cleared.',
+        seconds: 900,
+        ...IRON_AND_UP,
+        bareHands: null,
+        radius: MINE_MOUTH.width / 2,
+        height: 0.6,
+        products: [
+          woodSupply('Old mine timbers', 8),
+          brokenStone(2),
+          {
+            item: 'bronze_bar',
+            name: 'Scrap bronze bar',
+            nameForm: 'count',
+            appearance: 'broken-stone',
+            quantity: 1,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+        ],
+        becomes: EREBITE_SEAM,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    EREBITE_SEAM,
+    {
+      name: 'erebite seam',
+      look: { appearance: 'mine.seam', ...MINE_MOUTH },
+      work: {
+        label: 'Work seam',
+        title: 'Work an erebite seam',
+        description: 'Gives 2 erebite ore and 2 stone. Black rock with a deep violet shine.',
+        starts: 'started working an erebite seam.',
+        done: 'worked out an erebite seam.',
+        finished: 'That seam is already worked out.',
+        seconds: 1200,
+        ...STEEL_AND_UP,
+        bareHands: null,
+        radius: MINE_MOUTH.width / 2,
+        height: 0.6,
+        products: [
+          {
+            item: 'erebite_ore',
+            name: 'Erebite ore',
+            nameForm: 'mass',
+            appearance: 'broken-stone',
+            quantity: 2,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+          brokenStone(2),
+        ],
+        becomes: MINE_DEEP_FACE,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    MINE_DEEP_FACE,
+    {
+      name: 'deep mine face',
+      look: { appearance: 'mine.deep', ...MINE_MOUTH },
+      work: {
+        label: 'Work deep face',
+        title: 'Work a deep mine face',
+        description:
+          'Gives 3 erebite ore, 2 gold ore and 1 crystal. Rock harder than any steel pick can bite.',
+        starts: 'started working a deep mine face.',
+        done: 'worked out a deep mine face.',
+        finished: 'That deep face is already worked out.',
+        seconds: 1200,
+        tools: { erebite_pick: 1 },
+        bareHands: null,
+        needs: 'You need an erebite pick.',
+        radius: MINE_MOUTH.width / 2,
+        height: 0.6,
+        products: [
+          {
+            item: 'erebite_ore',
+            name: 'Erebite ore',
+            nameForm: 'mass',
+            appearance: 'broken-stone',
+            quantity: 3,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+          {
+            item: 'gold_ore',
+            name: 'Gold ore',
+            nameForm: 'mass',
+            appearance: 'broken-stone',
+            quantity: 2,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+          {
+            item: 'crystal',
+            name: 'Crystal',
+            nameForm: 'count',
+            appearance: 'broken-stone',
+            quantity: 1,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+        ],
+        becomes: MINE_WORKED_OUT,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    MINE_WORKED_OUT,
+    {
+      name: 'worked-out mine mouth',
+      look: { appearance: 'mine.worked-out', ...MINE_MOUTH },
+      work: null,
+      grows: null,
+    },
+  ],
+];
+
 const treeSizes = (species: Species) => [
   { below: 1, kind: `${species.id}-seedling` },
   { below: 3, kind: `${species.id}-sapling` },
@@ -699,12 +874,14 @@ export const BASE_NATURAL_RESOURCES = {
     ],
     ...Object.fromEntries(ORES.map((rock) => [rock.appearance, [{ below: 1000, kind: rock.id }]])),
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
+    [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
   } as Record<string, { below: number; kind: string | null }[]>,
   kinds: Object.fromEntries([
     ...SPECIES.flatMap(treeKinds),
     ...rockKinds(),
     ...oreKinds(),
     ...clayKinds(),
+    ...mineKinds(),
   ]) as Record<string, SceneryKind>,
   /** A picked supply of one of these gains one piece after each period, up to the
    * amount it had before anyone picked it. Everything else is finite. */

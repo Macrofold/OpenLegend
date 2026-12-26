@@ -94,6 +94,7 @@ catalogue:
     - { categoryId: materials, kind: transform, id: 'base:smelt-gold' }
     - { categoryId: materials, kind: transform, id: 'base:smelt-skysteel' }
     - { categoryId: materials, kind: transform, id: 'base:smelt-orichalcum' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-erebite' }
     - { categoryId: armor, kind: transform, id: 'base:make-leather-cap' }
     - { categoryId: armor, kind: transform, id: 'base:make-leather-coat' }
     - { categoryId: armor, kind: transform, id: 'base:make-leather-leggings' }

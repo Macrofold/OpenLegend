@@ -27,6 +27,9 @@ TIMBER, PALE_TIMBER, BARK = (.155, .092, .050), (.235, .150, .083), (.075, .050,
 CLAY, BAKED_CLAY, BRICK = (.215, .120, .072), (.265, .130, .070), (.235, .082, .045)
 IRON, CORD, HIDE, LEATHER = (.105, .108, .115), (.26, .19, .11), (.36, .235, .145), (.17, .078, .036)
 SHADOW = (.006, .005, .004)
+TURF, DRESSED_STONE = (.062, .096, .038), (.165, .158, .144)
+OLD_TIMBER, ANTLER = (.092, .058, .035), (.36, .30, .22)
+EREBITE_ORE, EREBITE_BAR, EREBITE_VEIN = (.036, .024, .062), (.046, .032, .076), (.13, .058, .22)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -47,13 +50,14 @@ PILES = {
     "iron_ore": ("lumps", (.20, .072, .038), STONE), "silver_ore": ("lumps", (.40, .40, .40), METAL),
     "gold_ore": ("lumps", (.62, .39, .11), METAL), "star_iron": ("lumps", (.12, .14, .20), METAL),
     "mountain_copper_ore": ("lumps", (.62, .235, .095), METAL), "crystal": ("shards", (.36, .60, .92), METAL),
+    "erebite_ore": ("lumps", EREBITE_ORE, METAL),
     "clay": ("lumps", CLAY, ASH), "charcoal": ("lumps", (.020, .018, .016), CHAR),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
     "steel_bar": ("bars", (.47, .49, .52), METAL), "silver_bar": ("bars", (.80, .80, .78), METAL),
     "gold_bar": ("bars", (.95, .62, .17), METAL), "skysteel_bar": ("bars", (.19, .27, .47), METAL),
-    "orichalcum_bar": ("bars", (.93, .39, .16), METAL),
+    "orichalcum_bar": ("bars", (.93, .39, .16), METAL), "erebite_bar": ("bars", EREBITE_BAR, METAL),
 }
 
 
@@ -536,14 +540,236 @@ def wall_half(variant):
     return part
 
 
+def mine_mouth(stage):
+    """A squared stone doorway set into a grassy earthen bank, in each of its five stages.
+    Fitted to a unit box so the map scales it to MINE_MOUTH (2.2 x 1.7 m)."""
+    part, rng = new_part(), Random("mine " + stage)
+    coarse, fine = sphere(2), sphere(3)
+    # Earthen bank wrapping the back and sides, sloping naturally up behind the lintel.
+    mound = [
+        (-.26, .00, .74, .96, .92), (-.16, -.36, .62, .76, .54), (-.16, .36, .62, .76, .54),
+        (-.36, -.24, .58, .86, .56), (-.36, .24, .58, .86, .56), (.02, -.44, .44, .54, .34),
+        (.02, .44, .44, .54, .34), (-.18, .00, .60, .34, .82),
+    ]
+    for i, (x, z, w, h, d) in enumerate(mound):
+        top = i == len(mound) - 1
+        y = .62 if top else 0.
+        tint = shade(TURF if top or i < 5 else FIELDSTONE, rng.uniform(.82, 1.16))
+        worn_fragment(part, fine if i < 3 else coarse, rng, (x, y, z), (w, h, d),
+                      rng.uniform(-.15, .15), ASH if top else STONE, tint, soot=0., power=2.4)
+    # Squared dressed-stone jambs and heavy lintel facing +X so the doorway reads at a glance.
+    for side in (-1, 1):
+        for course in range(4):
+            y = .10 + course * .165
+            block(part, (.18, y, side * .28), (.20, .155, .14), rng.uniform(-.03, .03),
+                  shade(DRESSED_STONE, rng.uniform(.86, 1.12)), STONE, bevel=.012)
+    block(part, (.19, .76, 0.), (.24, .145, .74), .01, shade(DRESSED_STONE, 1.04), STONE, bevel=.014)
+    # Dark interior backing behind the lintel so every open stage has depth.
+    block(part, (-.02, .37, 0.), (.26, .68, .44), 0., SHADOW, ASH, bevel=.02)
+
+    if stage == "rubble":
+        # Fallen rock packed almost to the lintel and spilling out in front of the posts.
+        stones = [
+            (.20, .02, .00, .28, .26, .38), (.26, .00, -.16, .24, .22, .22), (.26, .00, .15, .24, .24, .24),
+            (.22, .20, -.10, .26, .24, .28), (.22, .22, .11, .26, .22, .26), (.18, .40, .00, .24, .24, .34),
+            (.18, .46, -.12, .20, .20, .20), (.18, .46, .12, .20, .20, .20), (.34, .00, .02, .22, .15, .28),
+            (.38, .00, -.14, .16, .11, .16), (.37, .00, .16, .15, .10, .17),
+        ]
+        for x, y, z, w, h, d in stones:
+            worn_fragment(part, coarse, rng, (x, y, z), (w, h, d), rng.uniform(0., tau), STONE,
+                          shade(FIELDSTONE, rng.uniform(.75, 1.25)), soot=0., power=4.8)
+    elif stage == "timber":
+        # Crossed seasoned timber props jammed in the doorway with roof stones and a scrap bronze glint.
+        beams = [
+            ((.16, .02, -.20), (.24, .68, .12), .046), ((.24, .02, .19), (.14, .66, -.14), .044),
+            ((.19, .18, -.22), (.26, .34, .22), .038), ((.14, .46, -.20), (.22, .52, .20), .040),
+            ((.28, .03, -.16), (.34, .10, .16), .034),
+        ]
+        for i, (a, b, r) in enumerate(beams):
+            pole(part, a, b, r, shade(OLD_TIMBER, .85 + .1 * (i % 3)), i * 1.4, kind=CHAR, ends=TIMBER)
+        for x, y, z, w in ((.22, .00, -.06, .18), (.20, .00, .14, .16), (.16, .24, .02, .18)):
+            worn_fragment(part, coarse, rng, (x, y, z), (w, w * .72, w * .9), rng.uniform(0., tau),
+                          STONE, shade(FIELDSTONE, rng.uniform(.8, 1.15)), soot=0., power=4.5)
+        block(part, (.27, .055, -.02), (.05, .032, .14), .38, (.55, .30, .115), METAL, bevel=.005)
+    elif stage == "seam":
+        # Exposed black rock face with violet metallic veins filling the recessed doorway.
+        seam_blocks = [
+            (.11, .02, .00, .20, .30, .42), (.10, .26, -.08, .20, .28, .26), (.10, .28, .10, .20, .26, .24),
+            (.08, .48, .00, .18, .22, .40),
+        ]
+        for x, y, z, w, h, d in seam_blocks:
+            worn_fragment(part, fine, rng, (x, y, z), (w, h, d), rng.uniform(-.3, .3), METAL,
+                          shade(EREBITE_ORE, rng.uniform(.85, 1.2)), soot=0., power=4.2)
+        for y, z, yaw in ((.16, -.08, .2), (.28, .06, -.3), (.42, -.03, .15), (.54, .09, -.2)):
+            worn_fragment(part, sphere(1), rng, (.18, y, z), (.09, .07, .15), yaw, METAL,
+                          shade(EREBITE_VEIN, rng.uniform(.8, 1.25)), soot=0., power=3.0)
+    elif stage == "deep":
+        # Recessed deep face: obsidian-violet rock studded with gold grains and violet crystals.
+        for x, y, z, w, h, d in ((.05, .02, .00, .18, .32, .40), (.04, .30, .00, .18, .34, .40)):
+            worn_fragment(part, fine, rng, (x, y, z), (w, h, d), rng.uniform(-.2, .2), METAL,
+                          shade(EREBITE_ORE, rng.uniform(.75, 1.1)), soot=0., power=4.6)
+        for y, z in ((.18, -.10), (.36, .08), (.50, -.04)):
+            shard(part, (.10, y, z), unit((1., .22, z * .6)), .16, .024, (.36, .60, .92))
+            shard(part, (.11, y + .04, z - .04), unit((1., -.15, -.3)), .12, .018, EREBITE_VEIN)
+        for y, z in ((.14, .11), (.29, -.12), (.45, .10), (.56, -.08), (.24, .02)):
+            worn_fragment(part, sphere(1), rng, (.12, y, z), (.055, .048, .055), rng.uniform(0., tau),
+                          METAL, (.86, .53, .125), soot=0., power=2.5)
+    else:
+        # Worked-out doorway: empty dark interior, intact cut posts/lintel and a few chips on the sill.
+        block(part, (.16, .02, 0.), (.26, .04, .44), 0., shade(DRESSED_STONE, .75), STONE, bevel=.008)
+        for x, z, w in ((.28, -.12, .08), (.32, .09, .07), (.24, .03, .06)):
+            worn_fragment(part, sphere(1), rng, (x, .01, z), (w, w * .55, w * .85), rng.uniform(0., tau),
+                          STONE, shade(FIELDSTONE, rng.uniform(.8, 1.1)), soot=0., power=5.0)
+    return fit_unit_box(part)
+
+
+def mine_spoil():
+    """Grassy mound of angular tool-broken stone (1.6 m across, 0.55 m high)."""
+    part, rng = new_part(), Random("clue spoil")
+    sides, rings = 48, 12
+    points, colors, faces = [], [], []
+    for row in range(rings + 1):
+        f = row / rings
+        for i in range(sides):
+            a = tau * i / sides
+            r = (.78 + .07 * sin(3 * a) + .04 * cos(5 * a + 1.)) * f
+            x, z = r * cos(a), r * sin(a) * .82
+            y = .46 * max(0., 1. - f * f * 1.04) * (1. + .08 * sin(7 * x + 5 * z))
+            points.append((x, max(0., y), z))
+            tone = .85 + .22 * mottling(x, y, z, 1.5)
+            tint = mix(FIELDSTONE, TURF, max(0., min(1., (y - .12) / .24)))
+            colors.append(shade(tint, tone))
+            if row:
+                here, after = row * sides + i, row * sides + (i + 1) % sides
+                faces.extend(((here - sides, after - sides, here), (after - sides, after, here)))
+    mesh(part, points, faces, colors, [(p[0], p[2]) for p in points], ASH)
+    coarse = sphere(2)
+    for k in range(22):
+        a = tau * (k + .3 * rng.random()) / 22
+        r = rng.uniform(.18, .72)
+        h = max(0., .42 * (1. - (r / .78) ** 2))
+        w = rng.uniform(.10, .20)
+        worn_fragment(part, coarse, rng, (r * cos(a), h, r * sin(a) * .82), (w, w * .7, w * .85),
+                      rng.uniform(0., tau), STONE, shade(FIELDSTONE, rng.uniform(.78, 1.32)), soot=0., power=6.0)
+    return part
+
+
+def mine_hollow():
+    """Sunken grass-grown shaft ring (1.9 m across) with dark collapsed centre and rim stones."""
+    part, rng = new_part(), Random("clue hollow")
+    sides, rings = 56, 14
+    points, colors, faces = [], [], []
+    for row in range(rings + 1):
+        f = row / rings
+        for i in range(sides):
+            a = tau * i / sides
+            r = (.95 + .05 * sin(3 * a + .8) + .03 * cos(5 * a)) * f
+            x, z = r * cos(a), r * sin(a)
+            # Raised lip at f ~ 0.68 dipping to a dark flat floor inside.
+            y = .02 + .24 * exp(-((f - .68) / .17) ** 2) - .04 * (1. - f)
+            y *= 1. - max(0., f - .90) * 9.5
+            points.append((x, max(0., y), z))
+            tint = mix(SHADOW, TURF, max(0., min(1., (f - .28) / .35)))
+            colors.append(shade(tint, .85 + .20 * mottling(x, y, z, 2.2)))
+            if row:
+                here, after = row * sides + i, row * sides + (i + 1) % sides
+                faces.extend(((here - sides, after - sides, here), (after - sides, after, here)))
+    mesh(part, points, faces, colors, [(p[0], p[2]) for p in points], ASH)
+    coarse = sphere(2)
+    for k in range(14):
+        a = tau * k / 14 + rng.uniform(-.15, .15)
+        r = rng.uniform(.46, .68)
+        w = rng.uniform(.12, .22)
+        worn_fragment(part, coarse, rng, (r * cos(a), .09, r * sin(a)), (w, w * .55, w * .85), a,
+                      STONE, shade(FIELDSTONE, rng.uniform(.72, 1.25)), soot=0., power=5.2)
+    return part
+
+
+def mine_hammer():
+    """Heavy grooved ovoid stone pounding maul resting half-buried on mossy turf."""
+    part, rng = new_part(), Random("clue hammer")
+    worn_fragment(part, sphere(2), rng, (0., 0., 0.), (.44, .08, .36), .3, ASH, shade(TURF, .9), soot=0., power=2.2)
+    # Turned cobble lying on its side with a pecked central hafting groove and battered poles.
+    sides = 24
+    profile = [
+        (-.16, .048), (-.15, .072), (-.11, .092), (-.055, .095),
+        (-.032, .073), (.0, .068), (.032, .073),
+        (.055, .095), (.11, .092), (.15, .072), (.16, .048),
+    ]
+    points, colors, faces = [], [], []
+    yaw = .32
+    cy, sy = cos(yaw), sin(yaw)
+    for row, (lx, r) in enumerate(profile):
+        groove = abs(lx) < .038
+        end = abs(lx) > .145
+        base = shade(FIELDSTONE, .62) if groove else (shade(DRESSED_STONE, 1.06) if end else shade(FIELDSTONE, 1.02))
+        for i in range(sides):
+            a = tau * i / sides
+            bump = 1. + .04 * sin(3 * a + 9 * lx) + .025 * cos(5 * a - 7 * lx)
+            ly, lz = r * bump * .88 * sin(a), r * bump * cos(a)
+            px = lx * cy - lz * sy
+            pz = lx * sy + lz * cy
+            py = .105 + ly
+            points.append((px, py, pz))
+            colors.append(shade(base, .88 + .18 * mottling(px, py, pz, 2.5)))
+            if row:
+                here, after = row * sides + i, row * sides + (i + 1) % sides
+                faces.extend(((here - sides, here, after - sides), (after - sides, here, after)))
+    # Cap both battered ends.
+    for end_row, lx, rev in ((0, -.162, False), (len(profile) - 1, .162, True)):
+        center = len(points)
+        points.append((lx * cy, .105, lx * sy))
+        colors.append(shade(DRESSED_STONE, 1.08))
+        for i in range(sides):
+            a, b = end_row * sides + i, end_row * sides + (i + 1) % sides
+            faces.append((center, b, a) if rev else (center, a, b))
+    mesh(part, points, faces, colors, [(p[0], p[2]) for p in points], STONE)
+    return part
+
+
+def mine_antler():
+    """Curved weathered stag antler pick with gnarled burr and worn brow tine on a flat stone."""
+    part, rng = new_part(), Random("clue antler")
+    worn_fragment(part, sphere(2), rng, (0., 0., 0.), (.54, .07, .42), -.2, STONE, shade(FIELDSTONE, .88), soot=0., power=4.0)
+    # Burr crown at the base of the beam.
+    worn_fragment(part, sphere(2), rng, (-.25, .085, -.07), (.068, .062, .068), .4, ASH, shade(ANTLER, .84), soot=0., power=2.5)
+    # Sweeping curved main beam tapering gently toward the broken tip.
+    beam = [(-.24, .09, -.06), (-.11, .11, .00), (.04, .125, .02), (.17, .12, -.02), (.26, .105, -.09)]
+    radii = [.024, .021, .018, .015, .011]
+    for i in range(len(beam) - 1):
+        pole(part, beam[i], beam[i + 1], radii[i], shade(ANTLER, .92 + .04 * i), 1. + i,
+             kind=ASH, ends=shade(ANTLER, .85), tip=radii[i + 1] / radii[i], bow=.02)
+    # Curved worn brow tine curving forward like a pick point.
+    pole(part, (-.19, .095, -.03), (-.16, .09, .10), .019, shade(ANTLER, .88), 3.1, kind=ASH, ends=ANTLER, tip=.78, bow=.03)
+    pole(part, (-.16, .09, .10), (-.10, .082, .19), .015, shade(ANTLER, .96), 4.0, kind=ASH, ends=shade(ANTLER, 1.08), tip=.48, bow=.02)
+    # Short secondary bez tine.
+    pole(part, (.02, .122, .02), (.07, .135, .13), .013, shade(ANTLER, 1.02), 5.0, kind=ASH, ends=ANTLER, tip=.45, bow=.02)
+    return part
+
+
+def mine_step():
+    """Three narrow stone steps cut square into a small grassy bank."""
+    part, rng = new_part(), Random("clue step")
+    worn_fragment(part, sphere(2), rng, (-.30, 0., 0.), (.58, .42, 1.02), 0., ASH, TURF, soot=0., power=2.5)
+    for i in range(3):
+        block(part, (.22 - i * .17, .07 + i * .135, rng.uniform(-.015, .015)), (.22, .135, .86 - i * .06),
+              rng.uniform(-.02, .02), shade(DRESSED_STONE, .94 + .06 * i), STONE, bevel=.014)
+    return part
+
+
 def pieces():
-    """Placed pieces and piles, by the look that the server sends for each."""
-    models = {"workshop.workbench": workbench, "workshop.kiln": kiln, "workshop.tanning-rack": tanning_rack,
-              "workshop.furnace": furnace, "workshop.anvil": anvil}
+    """Placed pieces, mine clues and piles, by the look that the server sends for each."""
+    models = {
+        "workshop.workbench": workbench, "workshop.kiln": kiln, "workshop.tanning-rack": tanning_rack,
+        "workshop.furnace": furnace, "workshop.anvil": anvil,
+        "clue.mine-spoil": mine_spoil, "clue.mine-hollow": mine_hollow,
+        "clue.mine-hammer": mine_hammer, "clue.mine-antler": mine_antler, "clue.mine-step": mine_step,
+    }
     walls = {f"wall.low-stone#half{i}": wall_half(i) for i in range(3)}
     return {key: build() for key, build in models.items()} | walls | {"pile:" + name: pile(name) for name in PILES}
 
 
 def grounds():
     """Things the map places, by the look that it gives each."""
-    return {key: ore_rock(key) for key in ORES} | {"clay.bank": clay_bank(False), "clay.dug": clay_bank(True)}
+    mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
+    return {key: ore_rock(key) for key in ORES} | {"clay.bank": clay_bank(False), "clay.dug": clay_bank(True)} | mines

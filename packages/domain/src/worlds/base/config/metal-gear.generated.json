@@ -7,6 +7,7 @@
   { "item": "iron_pick", "shape": "pick", "toolSpeed": 2 },
   { "item": "steel_pick", "shape": "pick", "toolSpeed": 2.5 },
   { "item": "skysteel_pick", "shape": "pick", "toolSpeed": 3.5 },
+  { "item": "erebite_pick", "shape": "pick", "toolSpeed": 2.5 },
   { "item": "bronze_hammer", "shape": "hammer", "toolSpeed": 1.5 },
   { "item": "iron_hammer", "shape": "hammer", "toolSpeed": 2 },
   { "item": "steel_hammer", "shape": "hammer", "toolSpeed": 2.5 },

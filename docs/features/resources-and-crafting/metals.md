@@ -6,14 +6,14 @@ Metals are how a person's progress shows. This chapter says what each metal is, 
 
 ## The ladder
 
-| Metal          | Look                                     | Made from                                 | Worked at | Known for                                                                                            |
-| -------------- | ---------------------------------------- | ----------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| **Bronze**     | Warm brown-gold                          | Copper ore, a little tin ore, charcoal    | Furnace   | The first metal. Needs no anvil. Opens iron.                                                         |
-| **Iron**       | Dark gray                                | Iron ore, plenty of charcoal              | Anvil     | The metal there is enough of. Opens silver, gold and crystal.                                        |
-| **Steel**      | Bright gray                              | Iron bars, more charcoal                  | Anvil     | The best that anyone can count on. Opens the rarest rock.                                            |
-| **Skysteel**   | Blue-black, with pale ripples like water | Star iron, a steel bar, charcoal          | Anvil     | **The keenest edge.** The best tools and the hardest-hitting blades.                                 |
-| **Orichalcum** | Red-gold, as if lit from inside          | Mountain copper ore, a gold bar, charcoal | Anvil     | **Light and hard to break.** The best armor and the quickest weapons.                                |
-| **Erebite**    | Black, with a violet shine               | Erebite ore, a steel bar, charcoal        | Anvil     | **It never gives way.** Opens the deepest rock. From [the lost mines](lost-mines.md). Not built yet. |
+| Metal          | Look                                     | Made from                                 | Worked at | Known for                                                                             |
+| -------------- | ---------------------------------------- | ----------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| **Bronze**     | Warm brown-gold                          | Copper ore, a little tin ore, charcoal    | Furnace   | The first metal. Needs no anvil. Opens iron.                                          |
+| **Iron**       | Dark gray                                | Iron ore, plenty of charcoal              | Anvil     | The metal there is enough of. Opens silver, gold and crystal.                         |
+| **Steel**      | Bright gray                              | Iron bars, more charcoal                  | Anvil     | The best that anyone can count on. Opens the rarest rock.                             |
+| **Skysteel**   | Blue-black, with pale ripples like water | Star iron, a steel bar, charcoal          | Anvil     | **The keenest edge.** The best tools and the hardest-hitting blades.                  |
+| **Orichalcum** | Red-gold, as if lit from inside          | Mountain copper ore, a gold bar, charcoal | Anvil     | **Light and hard to break.** The best armor and the quickest weapons.                 |
+| **Erebite**    | Black, with a violet shine               | Erebite ore, a steel bar, charcoal        | Anvil     | **It never gives way.** Opens the deepest rock. From [the lost mines](lost-mines.md). |
 
 And two for beauty:
 

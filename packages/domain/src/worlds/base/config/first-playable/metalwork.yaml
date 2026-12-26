@@ -77,7 +77,7 @@ metals:
     makes: *common
   - id: skysteel
     name: Skysteel
-    description: Skysteel is blue-black with pale ripples, and no other metal is as hard.
+    description: Skysteel is blue-black with pale ripples, and no other metal takes a sharper edge.
     bar: skysteel_bar
     working: forging
     toolSpeed: 3.5
@@ -97,6 +97,17 @@ metals:
     pace: 0.75
     weight: 0.5
     makes: [knife, sword, spear, helm, breastplate, greaves, shield]
+  - id: erebite
+    name: Erebite
+    description: Erebite is black with a deep violet shine, and never bends, chips or breaks.
+    bar: erebite_bar
+    working: forging
+    toolSpeed: 2.5
+    armorStops: null
+    shield: null
+    pace: 1
+    weight: 1
+    makes: [pick]
 
 # In the order that a list shows them. A weapon's damage has one number for each metal that makes it.
 shapes:
@@ -127,7 +138,7 @@ shapes:
     tool: true
     ports: [main-hand]
     melee: { accuracy: 0.6, range: 1.4, approachRange: 1, windupSeconds: 16, recoverySeconds: 34 }
-    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13 }
+    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13, erebite: 11 }
   - id: hammer
     name: Hammer
     description: A hammer for shaping metal on an anvil and breaking up loose rock.

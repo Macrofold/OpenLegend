@@ -60,6 +60,6 @@
 
 ## RCR-L10 — Erebite comes only from the lost mines
 
-**Planned · Restrictiveness: Medium.** It is found nowhere in the open, and only an erebite pick works the deepest part of a mine. Players can clear an old mine and can't dig a new one.
+**Current · Restrictiveness: Medium.** It is found nowhere in the open, and only an erebite pick works the deepest part of a mine. Players can clear an old mine and can't dig a new one.
 
 **Reason / tradeoff:** The place is the point. A person who never finds a mine never makes erebite, so nothing else may need it. The first bars have to pay for the pick that opens the rest, which [RCR-Q21](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) watches.
