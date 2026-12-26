@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "Misc/ConfigCacheIni.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendGroundScatter.h"
 #include "OpenLegendHorizon.h"
 #include "OpenLegendShelves.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -394,6 +395,14 @@ double AOpenLegendScene::DressRiverMargins(TArray<FSceneryPlacement>& Dressing, 
             Dressing.Add({Key, FVector(X, Bed.Y - H*.07, Z), W, H, Rng.FRand()*91., true});
         }
     }
+    ScatterGroundDetail({
+        MapWidth, MapHeight, Cross, TerrainLayers, Built, Sward, Brush, StoneForms, FloorForms,
+        &RiverStone, &LowGrass, &BloomGrass, &RiverFern, &HillShrub, Sample,
+        [&](const FString& Key, FVector Foot, double Width, double Height, double Seed, bool bShadow)
+        {
+            Dressing.Add({Key, Foot, Width, Height, Seed, bShadow});
+        },
+    });
     return FadeFrom;
 }
 
@@ -876,8 +885,11 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             // Keep the dense, low layer local. The ground and taller
             // understorey remain visible across the valley.
             const bool bSward = Sward.Contains(Pair.Key);
-            if (bSward || (!Brush.IsEmpty() && Pair.Key == Brush[BrushSorrel]))
-                Part->SetCullDistances(0, 5300);
+            if (bSward || Pair.Key == LowGrass || Pair.Key == BloomGrass
+                || (!Brush.IsEmpty() && Pair.Key == Brush[BrushSorrel]))
+                Part->SetCullDistances(0, 5600);
+            else if (!bShadow && (Pair.Key == RiverStone || StoneForms.Contains(Pair.Key) || FloorForms.Contains(Pair.Key)))
+                Part->SetCullDistances(0, 3400);
             Part->SetNumCustomDataFloats(1);
             Part->AddInstances(Transforms, false, false, false);
             // Rock and forest-floor scans keep their own materials, so the weather goes over them as a coat.
