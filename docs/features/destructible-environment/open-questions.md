@@ -19,14 +19,9 @@ Statuses: **Open** (nobody has decided), **Working answer** (in use until decide
 | NRD-Q7  | Does the player pick which way a tree falls?            | No. The cut decides, and the character picks a sensible side. Someone who wants it to land elsewhere cuts from another side. | Mike, December 25, 2026 |
 | NRD-Q8  | Do berries and reeds grow back too?                     | Yes, both, together with tree regrowth. Patches refill to what they held at the start.                                       | Mike, December 25, 2026 |
 | NRD-Q9  | Are homes protected while all their owners are offline? | Each world decides. Players are told before they build.                                                                      | Mike, December 25, 2026 |
+| NRD-Q19 | Which rule does our own world use for that?             | A separate project decides and builds it, on its own branch. Nothing waits for it here.                                      | Mike, December 26, 2026 |
 | NRD-Q20 | Do fish come back too?                                  | Yes, together with tree regrowth. Each fishing place refills to what it held at the start.                                   | Mike, December 25, 2026 |
 | NRD-Q21 | What is stone for before stone buildings arrive?        | [Low stone walls](low-stone-walls.md), together with breaking loose rock.                                                    | Mike, December 25, 2026 |
-
-## Questions for Mike
-
-| ID      | Question                                                                            | Working answer                 | Recommendation and what it affects                                                                                                           | Status         | Needed before                          |
-| ------- | ----------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------- |
-| NRD-Q19 | Which rule does **our own world** use for homes while all their owners are offline? | Open: no protection, as today. | Choose when the [protected rule](#design-tasks) (NRD-D22) is designed. Today only light camp fences can be broken, so little is at risk yet. | Working answer | Stage 5 reaches strangers in our world |
 
 ## Questions to settle by playing
 

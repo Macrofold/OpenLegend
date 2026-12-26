@@ -2,7 +2,7 @@
 
 [Base world](README.md) · [Feature specification](../../features/resources-and-crafting/README.md) · [Limits](../../limits/resources-and-crafting.md) · [Delivery](../../maintainers/resources-and-crafting.md)
 
-**Selected starting values, December 25, 2026.** The [tracker](../../maintainers/resources-and-crafting.md) says which of them work today. None has been tuned by play. The [feature specification](../../features/resources-and-crafting/README.md) says how everything here behaves. This page gives the bundled world's materials, places, amounts and times.
+**Selected starting values, December 25 and 26, 2026.** The [tracker](../../maintainers/resources-and-crafting.md) says which of them work today. None has been tuned by play. The [feature specification](../../features/resources-and-crafting/README.md) says how everything here behaves. This page gives the bundled world's materials, places, amounts and times.
 
 **Reading the times.** At normal speed one real second is one game minute (60 game seconds). See the [clock](time.md#clock-and-fallback-horizon).
 
@@ -24,6 +24,26 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 **Where they lie on the main map.** Copper stands at the Stone Bank, in reach of the camp. Iron lies along the middle of the valley and near the outer supplies. Tin is past them, at the far end. Silver and gold lie apart in the south and the north-east. The two fallen stars and the mountain copper are in the outer country where wolves and bears roam.
 
 **Is it enough?** All the iron makes 96 bars. A full set of tools, one weapon, armor and a shield takes 25, and an anvil 5. That equips three or four people. Forty-eight copper and 16 tin make 64 bars of bronze, so copper and tin run out together. The two stars make 8 bars of skysteel, enough for a sword, an axe and a pick. Nine mountain copper make 8 bars of orichalcum, enough for a breastplate and a knife.
+
+## The lost mines
+
+**Planned, not built.** [The lost mines](../../features/resources-and-crafting/lost-mines.md) says how they behave. These are starting values for the first version, which is worked from the mouth. Work is in game seconds with the softest tool that bites.
+
+| Layer         | Softest tool | Work with it | Gives                                |
+| ------------- | ------------ | -----------: | ------------------------------------ |
+| Rubble        | Stone maul   |          900 | 8 stone                              |
+| Fallen timber | Iron pick    |          900 | 8 wood, 2 stone, 1 bronze bar        |
+| The seam      | Steel pick   |        1,200 | 2 adamant ore, 2 stone               |
+| The deep face | Adamant pick |        1,200 | 3 adamant ore, 2 gold ore, 1 crystal |
+
+| Rule            | Value                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| On the main map | 1 mine with 3 mouths, in the outer country, away from every other rare rock |
+| On South Ridge  | 2 mines with 3 mouths each. One is the main map's.                          |
+| Adamant bar     | Furnace: 2 adamant ore, 1 steel bar, 4 charcoal make 2 bars in 360          |
+| Adamant pick    | Anvil: 2 bars and 1 wood in 240, as other picks. As fast as steel on rock.  |
+
+**Is it enough?** The three seams of the main map hold 6 ore, which make 6 bars: a pick, and 4 bars for something else. The deep faces hold 9 more, which make 8 bars, with 6 gold ore and 3 crystals. Fourteen bars in all is a little less than the 16 that skysteel and orichalcum make together, for a much longer job.
 
 ## Clay
 

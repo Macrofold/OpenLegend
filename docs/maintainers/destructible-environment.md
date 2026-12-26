@@ -2,6 +2,8 @@
 
 **Status: trees, loose rock, regrowth and low stone walls are built, December 25, 2026. What still has to be built or checked is open below.** NRD stands for natural resources and destruction. The [feature specification](../features/destructible-environment/README.md) owns behavior, and the [technical design](../projects/destructible-environment-tech-design.md) owns how it is built and what to do next. The [bundled world profile](../worlds/base/natural-resources.md) owns kinds, tools, times and amounts. [Limits](../limits/destructible-environment.md) records bounds. [DG38](needs-design.md#dg38--trees-rocks-and-a-changeable-world) places this among other design work.
 
+**Read the [handoff](../projects/resources-and-crafting-tech-design.md#project-resync) first.** One line of work now continues this tracker and [RCR](resources-and-crafting.md) together: natural resources, where they occur and how people collect them.
+
 Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS](changing-supplies.md), fire with [HM](heat-and-materials.md), larger buildings with [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes), map size with [SW](spatial-world.md) and tree artwork with [AD](art-direction.md).
 
 ## Order of work
@@ -103,7 +105,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [ ] Apply the shared rules to the [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes) kit: visible strain, a warning before removal, staged collapse, repair and rubble.
 - [ ] Add moving whole logs and stones (NRD-D9) if something uses them.
-- [ ] Each world has a rule for [homes while their owners are offline](../features/destructible-environment/buildings-and-furniture.md#while-people-are-away), shown before joining and before building. Offer the protected rule only after its design (NRD-D22). Before strangers share our own world, ask Mike for its setting (NRD-Q19).
+- Homes while their owners are offline: the [rule for each world](../features/destructible-environment/buildings-and-furniture.md#while-people-are-away), its protection and our own setting belong to a separate project since December 26, 2026.
 
 **Exit:** a player can tell which post holds the roof, take the building down safely, and see a careless person fail to.
 

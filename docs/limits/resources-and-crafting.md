@@ -2,7 +2,7 @@
 
 [Feature specification](../features/resources-and-crafting/README.md) · [Bundled world values](../worlds/base/resources-and-crafting.md) · [Delivery](../maintainers/resources-and-crafting.md) · [Tracking rules](README.md)
 
-**Selected December 25, 2026.** The [tracker](../maintainers/resources-and-crafting.md) says what is delivered. These are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed.
+**Selected December 25 and 26, 2026.** The [tracker](../maintainers/resources-and-crafting.md) says what is delivered. These are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed.
 
 ## RCR-L01 — Ore is finite
 
@@ -56,4 +56,10 @@
 
 **Current · Restrictiveness: Very safe.** NPCs can use, wear, trade and be given what players make. They aren't offered the new methods, the workshop pieces or low walls when they decide what to do.
 
-**Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.
+**Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. The same holds for breaking rock, digging clay and working ore, which [RCR12](../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine) is to add. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.
+
+## RCR-L10 — Adamant comes only from the lost mines
+
+**Planned · Restrictiveness: Medium.** It is found nowhere in the open, and only an adamant pick works the deepest part of a mine. Players can clear an old mine and can't dig a new one.
+
+**Reason / tradeoff:** The place is the point. A person who never finds a mine never makes adamant, so nothing else may need it. The first bars have to pay for the pick that opens the rest, which [RCR-Q21](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) watches.

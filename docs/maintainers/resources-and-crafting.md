@@ -1,6 +1,6 @@
 # Resources, metals and making things — RCR
 
-**Status: stages 1 and 2 of the specification are built, December 25, 2026. What still has to be built or checked is open below.** The [feature specification](../features/resources-and-crafting/README.md) owns behavior, and the [technical design](../projects/resources-and-crafting-tech-design.md) owns how it is built. The [bundled world profile](../worlds/base/resources-and-crafting.md) owns materials, amounts and values. [Limits](../limits/resources-and-crafting.md) records bounds. [DG39](needs-design.md#dg39--resources-metals-and-crafting) records the design decision.
+**Status: stages 1 and 2 of the specification are built, December 25, 2026. The lost mines come next. What still has to be built or checked is open below.** The [feature specification](../features/resources-and-crafting/README.md) owns behavior, and the [technical design](../projects/resources-and-crafting-tech-design.md) owns how it is built. The [bundled world profile](../worlds/base/resources-and-crafting.md) owns materials, amounts and values. [Limits](../limits/resources-and-crafting.md) records bounds. [DG39](needs-design.md#dg39--resources-metals-and-crafting) records the design decision.
 
 Trees, loose rock and digging stay with [NRD](destructible-environment.md), animals and food with [CS](changing-supplies.md), fire with [HM](heat-and-materials.md), and houses with [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes).
 
@@ -14,6 +14,15 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 | RCR06 | 1 and 2                    | RCR02–RCR05    |
 | RCR07 | 1 and 2                    | RCR04, RCR06   |
 | RCR08 | Every stage                | Stages 1 and 2 |
+| RCR13 | Before long play           | Nothing        |
+| RCR09 | The lost mines             | RCR01, RCR04   |
+| RCR12 | NPCs                       | RCR01          |
+| RCR11 | More resources             | RCR09          |
+| RCR10 | The lost mines, on foot    | RCR09, RCR-D12 |
+
+**Who continues what.** On December 26, 2026 Mike limited this project to [natural resources and how people collect them](../features/resources-and-crafting/README.md#who-works-on-what). These stay here: RCR01, the rocks and piles in RCR07, the playthrough in RCR08, and RCR09 to RCR13. The open boxes in RCR02, RCR03, RCR05 and RCR06, worn gear in RCR07 and NPC metalwork in RCR08 go to the project that owns crafting.
+
+**Next, in this order:** RCR13, RCR09, RCR12, RCR11, then RCR10 as an experiment.
 
 ## RCR01 — Ore, clay and hide in the world
 
@@ -80,9 +89,54 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 - [ ] One full playthrough from bare hands to a rare metal on each map. On Main, one run reached a steel pick in 31 game hours. Every method was then made once from given materials, up to skysteel and orichalcum.
 - [x] Two people share one workshop, and one leaves in the middle.
 - [ ] Answer [RCR-Q5 to RCR-Q13](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) with several people over several days.
-- [ ] Bring NPCs into metalwork (RCR-D2).
+- [ ] Bring NPCs into metalwork (RCR-D2). Goes to the project that owns crafting.
 
 **Exit:** the questions have answers, or named reasons to keep waiting.
+
+## RCR13 — The world keeps running while people work
+
+Found on December 26, 2026 by playing the [packed checks](../../art-direction/studies/2026-12-25-natural-resources/README.md) on South Ridge at 8 times speed.
+
+- [ ] **The server must not stop.** In one of three runs it ended with `Work(Contract(Effects))`. Each body effect, such as hunger, may be counted 1,024 times in one game second, and going past that ends the server. Someone pressed against a person or an animal probably moves in microscopic steps, which would do it. Find what creates the steps. Raising the number only hides it.
+- [ ] **Walk around someone who stands still.** On South Ridge a person blocks the straight way from the start to the clay and copper. The walker waits behind them for good, in every run. Players meet this in their first minutes.
+
+**Exit:** the South Ridge check reaches all nine kinds of deposit in five runs, and no server stops.
+
+## RCR09 — Adamant and the lost mines
+
+[The lost mines](../features/resources-and-crafting/lost-mines.md), worked from the mouth.
+
+- [ ] Four layers in one place. Each shows the next, needs its own tool and gives its fixed amount.
+- [ ] One mine on Main and a second on South Ridge, with spoil heaps, hollows and mouths that belong together. No other rare rock is near.
+- [ ] Looking closely at a clue says what it is.
+- [ ] Adamant ore, bar and pick. The pick opens the deep face.
+- [ ] A few NPCs have heard of a mine, each in their own words. None of them is told as fact.
+- [ ] The mouth, its layers, a spoil heap and a hollow can be told apart from ordinary rock at a glance.
+
+**Exit:** someone with a steel pick finds a mine from its clues without being told where it is, opens all four layers and still finds them open after a restart.
+
+## RCR10 — Walking down into a mine
+
+- [ ] Prepare RCR-D12 with one small gallery as an [experiment](../projects/resources-and-crafting-tech-design.md#experiments): a roof overhead, darkness, the camera, footsteps, a route in and out, and a fall of rock that opens the way when cleared.
+- [ ] Decide from it whether to build the rest, and bring the result to Mike.
+
+**Exit:** two people walk in, clear a fall, go on and come out again, and what they saw and heard was right.
+
+## RCR11 — More resources, farther out
+
+- [ ] Add the [next resources](../features/resources-and-crafting/resources.md#farther-out-better-things) one at a time, those that another project waits for first. Each has its place, look, tool, amount and at least two uses that somebody has agreed to.
+- [ ] Lower what a new world sends to a player on South Ridge before adding much there. It is [3.37 MB of 4](../projects/resources-and-crafting-tech-design.md#checks-on-cost).
+- [ ] What grows, washes up or is shed comes back.
+
+**Exit:** each kind of country holds something that no nearer one does, and a player who explores finds it without a list.
+
+## RCR12 — NPCs who dig and mine
+
+- [ ] An NPC who lacks something and sees a rock, clay bank or ore they have the tool for can choose to work it, as they can a tree.
+- [ ] They stop when they have enough, and remember and share where they saw it.
+- [ ] The list of choices stays short. Measure what the offer adds to a decision, as [NRD-X2](../projects/destructible-environment-tech-design.md#experiments) did for trees.
+
+**Exit:** an NPC who was asked for clay or copper brings a real, limited amount of it, and carries on with their own life.
 
 ## Later stages
 

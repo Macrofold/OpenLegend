@@ -15,6 +15,7 @@ This chapter says which resources there are, where people find them and what the
 | **Somewhere to keep it all**            | A chest that is theirs, a pack that holds a day's digging          | Planks, leather, iron, clay             | 1     |
 | **Something beautiful to wear or give** | A crown. A pendant for a friend. A reason to go back for gold.     | Silver, gold, crystal                   | 2     |
 | **A legend**                            | Metal from a fallen star, and the story of where it was found      | Star iron, mountain copper              | 2     |
+| **A secret of the past**                | A buried doorway that nobody has opened in a thousand years        | [Adamant](lost-mines.md)                | Next  |
 | **A hall that glows at night**          | Lanterns, candles, colored windows                                 | Glass, beeswax, resin, iron             | 3     |
 | **Colors that say whose camp this is**  | A banner on the gate, a red cloak, a rug by the fire               | Wool, flax, dyes                        | 4     |
 | **A table people come back to**         | Bread, honey, a stew in a real pot, meat that lasts the winter     | Grain, honey, salt, clay, iron          | 5     |
@@ -54,6 +55,8 @@ An ore rock is a loose rock of about knee to waist height that holds something b
 | **Crystal**         | Split open, with clear violet points inside    | Crystal             | Iron pick               |
 | **Fallen star**     | Black and pitted, half sunk in scorched ground | Star iron           | Steel pick              |
 | **Mountain copper** | Dark rock with veins like banked embers        | Mountain copper ore | Steel pick              |
+
+**Adamant ore** doesn't stand in the open. It lies in [the lost mines](lost-mines.md), behind what fell in.
 
 ### Where ore lies
 
@@ -104,22 +107,58 @@ Hide is stiff and rots as it is. A [tanning rack](workshops.md#the-workshops) tu
 
 **Hunting has a second reason now.** A camp that wants leather armor has to go looking for the animals that would rather be left alone.
 
+## Farther out, better things
+
+Someone who explores should keep meeting things they have never seen. Each kind of country holds something that no nearer one does, and by the time people get there they carry the tool for it.
+
+| Country               | What people can work with by then | What is there today              | What joins it                                       |
+| --------------------- | --------------------------------- | -------------------------------- | --------------------------------------------------- |
+| **Around the start**  | Hands, flint, a stone maul        | Wood, stone, flint, clay, copper | Reeds and turf for a first roof                     |
+| **A morning's walk**  | Bronze, then iron                 | Tin, iron, hide                  | Limestone, slate, salt, resin and amber             |
+| **The outer country** | Iron, then steel                  | Silver, gold, crystal            | Marble, great antler, black oak, river pearls       |
+| **The far edges**     | Steel or better                   | Fallen stars, mountain copper    | Night glass                                         |
+| **Under the earth**   | Steel, then adamant               | Nothing yet                      | [Adamant](lost-mines.md), and rich gold and crystal |
+
+**A new resource has to earn its place.** It leads to at least two things worth having, it does something the others can't, and it looks like nothing else on the map. One that only adds a name stays out.
+
+**The land hints at it.** Slate shows in a stream bed before anyone finds the slope it came from. Black oak stains the water of its bog. People learn to read the ground, and NPCs who live there already can.
+
+**Not everything runs out.** Rock is finite. What grows, washes up, crusts over or is shed comes back: reeds, resin, salt, pearls and antler.
+
+## NPCs collect too
+
+NPCs live by the same rules as players. They walk to the same places, need the same tools, take as long and get as much. An NPC who has a use for something can choose to go and get it: cut a tree, break a rock, dig clay, work an ore.
+
+- **They need a reason.** They lack it for something they can make or mend, someone asked them for it, or they mean to trade it.
+- **They take what they need** and stop. Nobody clears a hillside out of habit.
+- **They use what they know.** An NPC remembers where they saw red rock and can tell someone else. They don't know about ore they never saw or heard of.
+- **It costs them.** Hours spent digging are hours not spent eating, guarding or talking, and they weigh that.
+- **They notice when others take it.** A person who has been saving a copper rock may object when it is gone.
+
+Today NPCs pick up supplies, harvest animals and [cut trees](../../worlds/base/natural-resources.md#felling). They aren't yet offered rock, clay or ore. [RCR12](../../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine) adds that.
+
 ## What the later stages add
 
-These are chosen now so that the first stages leave room for them. Each waits for the [system it needs](README.md#what-is-included).
+These are chosen now so that the first stages leave room for them. Those with a stage number wait for the [system it needs](README.md#what-is-included). **Next** means that only the resource itself is missing.
 
-| Resource              | Found as                                       | Worked into                                 | Leads to                                                                                    | Stage |
-| --------------------- | ---------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- | ----- |
-| **Sand**              | Pale beds beside water                         | **Glass**, in the furnace with charcoal ash | Lanterns, bottles, window panes. With a dye or a metal, colored glass.                      | 3     |
-| **Beeswax and honey** | Wild hives high in old trees. The bees object. | Candles. Wax models for casting.            | Light, sweet food, and finer jewelry and bells                                              | 3, 5  |
-| **Resin**             | Felled conifers                                | Pitch                                       | Torches, waterproof boats and barrels                                                       | 3     |
-| **Wool and flax**     | Sheep, and blue-flowered fields                | Cloth, on a loom                            | Clothes, tents, sails, banners, rugs                                                        | 4     |
-| **Dyes**              | Plants, lichen, a certain snail                | Color                                       | Any cloth or leather in a chosen color. Purple is the hardest to get, as it was in history. | 4     |
-| **Salt**              | Springs and a white crust on certain rocks     | Used as it is                               | Meat and fish that keep, and a reason to travel                                             | 5     |
-| **Grain**             | Fields people plant                            | Flour and bread                             | Food that feeds a town                                                                      | 5     |
-| **Limestone**         | Pale rock                                      | Lime, in the kiln                           | Mortar for tall stone walls, and white plaster to paint on                                  | 6     |
-| **Marble**            | White rock, far away                           | Blocks                                      | Floors, columns, statues                                                                    | 6     |
-| **Horn and antler**   | Deer and stags                                 | Plates and tips                             | Strong bows, combs, handles                                                                 | Later |
+| Resource              | Found as                                                       | Worked into                                 | Leads to                                                                                    | Stage |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- | ----- |
+| **Sand**              | Pale beds beside water                                         | **Glass**, in the furnace with charcoal ash | Lanterns, bottles, window panes. With a dye or a metal, colored glass.                      | 3     |
+| **Beeswax and honey** | Wild hives high in old trees. The bees object.                 | Candles. Wax models for casting.            | Light, sweet food, and finer jewelry and bells                                              | 3, 5  |
+| **Resin**             | Felled conifers                                                | Pitch                                       | Torches, waterproof boats and barrels                                                       | 3     |
+| **Wool and flax**     | Sheep, and blue-flowered fields                                | Cloth, on a loom                            | Clothes, tents, sails, banners, rugs                                                        | 4     |
+| **Dyes**              | Plants, lichen, a certain snail                                | Color                                       | Any cloth or leather in a chosen color. Purple is the hardest to get, as it was in history. | 4     |
+| **Salt**              | Springs and a white crust on certain rocks                     | Used as it is                               | Meat and fish that keep, and a reason to travel                                             | 5     |
+| **Grain**             | Fields people plant                                            | Flour and bread                             | Food that feeds a town                                                                      | 5     |
+| **Limestone**         | Pale rock                                                      | Lime, in the kiln                           | Mortar for tall stone walls, and white plaster to paint on                                  | 6     |
+| **Marble**            | White rock, far away                                           | Blocks                                      | Floors, columns, statues                                                                    | 6     |
+| **Horn and antler**   | Deer and stags. Great antlers lie where an old stag shed them. | Plates and tips                             | Strong bows, combs, handles, a hall worth boasting about                                    | Next  |
+| **Reeds and turf**    | Reed beds and thick grass                                      | Bundles and sods                            | The first roof that keeps rain out. Ordinary, but every early house wants them.             | Next  |
+| **Slate**             | Dark rock on a slope that splits in sheets                     | Slates                                      | Roofs that can't burn, writing boards, whetstones                                           | Next  |
+| **Black oak**         | Trunks that lay in a bog for centuries                         | Dark, very hard timber                      | Great beams, chests and carved doors                                                        | Next  |
+| **Amber**             | River gravel, and under the oldest conifers                    | Beads                                       | Jewelry in a color no metal has, and a sweet smoke when burned                              | Next  |
+| **River pearls**      | Mussel beds in clear, cold water                               | Used as they are                            | Jewelry, and a gift that needs no smith                                                     | Next  |
+| **Night glass**       | A frozen black flow, far out                                   | Blades and mirrors                          | The keenest edge of all, which chips at the first hard knock                                | Next  |
 
 **Not planned:** many kinds of wood, stone or fiber that differ only in name. A world can add a second kind of timber when some job truly needs it.
 

@@ -68,7 +68,7 @@ Buildings don't decay with time in this design.
 | **Protected** | While every owner of a home is offline, people can't break it.                                 |
 
 - **Players know before they invest.** The rule is shown before someone joins the world, and again in the building preview.
-- **Our own world is Open for now.** Mike picks its [final setting](open-questions.md#questions-for-mike) before strangers share it.
+- **Our own world is Open for now.** A separate project decides its final setting and builds the protection.
 - **Protected needs [its own design](open-questions.md#design-tasks) first.** It has to say who counts as an owner, what happens when a fight is already under way, whether accidents count, and what becomes of a home that nobody returns to. Until then, every world is Open.
 
 ## Buildings that were already there

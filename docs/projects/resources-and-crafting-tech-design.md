@@ -1,10 +1,10 @@
 # Resources, metals and making things: technical design
 
-| Status      | Current progress                                                                                                         | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Stages 1 and 2 are built. The [tracker](../maintainers/resources-and-crafting.md) says what is checked and what is left. | 2026-12-25   |
+| Status      | Current progress                                                                                                                                                                                             | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Stages 1 and 2 are built, and the lost mines come next. The [tracker](../maintainers/resources-and-crafting.md) says what is checked and what is left, and [Project resync](#project-resync) is the handoff. | 2026-12-26   |
 
-This page says how to build stages 1 and 2 of the [resources and crafting specification](../features/resources-and-crafting/README.md). The [bundled world profile](../worlds/base/resources-and-crafting.md) owns every number, and the [limits page](../limits/resources-and-crafting.md) owns every cap. Later stages wait for their own [design tasks](../features/resources-and-crafting/open-questions.md#design-tasks).
+This page says how stages 1 and 2 are built, and what is known about [the lost mines and further resources](#7-the-lost-mines-and-further-resources), for the [resources and crafting specification](../features/resources-and-crafting/README.md). The [bundled world profile](../worlds/base/resources-and-crafting.md) owns every number, and the [limits page](../limits/resources-and-crafting.md) owns every cap. Later stages wait for their own [design tasks](../features/resources-and-crafting/open-questions.md#design-tasks).
 
 ## The shape of it
 
@@ -180,6 +180,38 @@ The build panel already lists hearth choices. It shows several materials, and it
 
 Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. [`goods_pictures.py`](../../apps/unreal/tools/goods_pictures.py) draws each material's menu picture from the model of its pile. It draws tools, weapons, armor, storage and jewelry from [`made_goods.py`](../../apps/unreal/tools/made_goods.py), which models each shape once and colors it for every metal. Other items without approved art show the icon of their group. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
 
+## 7. The lost mines and further resources
+
+**Planned.** Nothing here is built. [The lost mines](../features/resources-and-crafting/lost-mines.md) owns the behavior.
+
+### Layers from the parts that exist
+
+A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `adamant-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
+
+- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Adamant is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
+- **Places** go into `deposits.ts`, which refuses slopes, water, paths and people's things. A mouth looks as if it stands in a bank, so its model brings its own mound. Walls beside it can use the solid shapes that [`watchpost.ts`](../../packages/domain/src/worlds/base/watchpost.ts) uses for a ruin.
+- **Spoil heaps and hollows** are kinds with a name and a look. Whether they can also be dug is a choice.
+- **What NPCs have heard** is an ordinary memory or belief in the world's opening data. It must stay out of the shared rules and out of everyone else's view.
+
+### Adding a resource
+
+Six places, in this order. Mountain copper is a complete example to follow.
+
+1. `natural-resources.ts`: the kind, its tool, time and products.
+2. `config/first-playable/workshop-goods.yaml`: the item, its gather label, and a method only if [the working rule](../features/resources-and-crafting/README.md#who-works-on-what) allows one. A new metal is a row in `metalwork.yaml`.
+3. `deposits.ts`: places on both maps.
+4. `outdoor-art.json`: the look, so that the map may send it.
+5. [`workshop.py`](../../apps/unreal/tools/workshop.py): the rock in `ORES` and the pile in `PILES`. The menu picture follows from the pile.
+6. `pnpm config:generate`, `pnpm config:check`, `pnpm typecheck`, a new server and a new world.
+
+### NPCs who dig
+
+[`felling.rs`](../../native/simulation/src/capture/npc_candidates/felling.rs) offers only work that ends in a fall, so rock, clay and ore never reach an NPC. What it does for trees is mostly general: sources in sight, one offer for everything a source gives, nothing already carried, nothing while they are collecting. Widen it instead of writing a second one. The question of who might stand under a tree applies only to what falls. The hard part is a **reason**: “lacks it” is enough for wood, and would send everyone after every ore. Offer ore only to someone who knows a method that uses it, or was asked for it.
+
+### Going underground
+
+The [spatial rules](../spatial-world.md#ground-structures-and-levels) allow stacked floors, stairs and roofs. Nothing in the game uses them for an enclosed place yet. Known obstacles: routes can't gain ground during play ([NRD-D6](../features/destructible-environment/open-questions.md#design-tasks)), so a cleared fall can't open a way. There is no darkness that a lamp answers (RCR-D4). The camera follows from behind and above. A map holds 400 solid shapes ([LA138](../limits/spatial.md#la138)). Try one gallery beside the main map before designing a mine.
+
 ## Checks on cost
 
 | Path                       | Work added                                    | Bound                                         |
@@ -197,10 +229,12 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 ## Experiments
 
-| ID     | Change                                        | Why it isn't certain                                                                     | Compare before and after                                                                                          | State       |
-| ------ | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------- |
-| RCR-X1 | Method rows without counts, plus a count list | It changes a message that every open client reads, and an error would show wrong amounts | Bytes of the first view and of the view after one item changes. Counts shown against the bag for 20 mixed changes | Built, on   |
-| RCR-X2 | Workshop pieces block walking                 | It adds solid shapes that no fence owns to route finding, sight and remembered places    | Route time and failures at a camp with ten pieces, for players, NPCs and animals. Nobody gets stuck beside one    | Not started |
+| ID     | Change                                        | Why it isn't certain                                                                     | Compare before and after                                                                                                                     | State       |
+| ------ | --------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| RCR-X1 | Method rows without counts, plus a count list | It changes a message that every open client reads, and an error would show wrong amounts | Bytes of the first view and of the view after one item changes. Counts shown against the bag for 20 mixed changes                            | Built, on   |
+| RCR-X3 | NPCs are offered rock, clay and ore           | More choices make every decision longer, and a poor reason would send everyone digging   | The same saved situations with and without the offer: length of the request, what is chosen, and who collects something they don't need      | Not started |
+| RCR-X4 | One walkable gallery under a roof             | Darkness, the camera, hearing and ground that opens during play are all untried          | Time for a route and a look inside and outside, what two people see and hear of each other, and whether a cleared fall can be walked through | Not started |
+| RCR-X2 | Workshop pieces block walking                 | It adds solid shapes that no fence owns to route finding, sight and remembered places    | Route time and failures at a camp with ten pieces, for players, NPCs and animals. Nobody gets stuck beside one                               | Not started |
 
 Each is tested alone, on correctness and on cost, and is easy to switch back.
 
@@ -222,13 +256,14 @@ Work in this order. Each step builds and leaves the game playable.
 
 ## Work in other branches
 
-Three designs outside `main` touch the same ground. None is merged here.
+These designs outside `main` touch the same ground. None is merged here. Branch names are as of December 26, 2026.
 
-| Work                               | What it shares                                                                | How this design fits                                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Frontier weapons (`WPN01`–`WPN08`) | Iron weapons from salvage, `authored-player` learning, item `characteristics` | Separate files and ids. Its iron sword and axe should become two rows of the metal table when they meet. |
-| Construction                       | Planks, bricks and iron fittings. Stations are “placed as themselves”.        | Those materials are made here, and pieces are placed whole.                                              |
-| Skills and item quality            | Every method belongs to one skill                                             | `group` and `station` give each method one kind of work.                                                 |
+| Work                                                                     | What it shares                                                                | How this design fits                                                                                     |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Frontier weapons (`WPN01`–`WPN08`), `claude/musing-murdock-a89e0d`       | Iron weapons from salvage, `authored-player` learning, item `characteristics` | Separate files and ids. Its iron sword and axe should become two rows of the metal table when they meet. |
+| Construction, `claude/modest-raman-3e3135`                               | Planks, bricks and iron fittings. Stations are “placed as themselves”.        | Those materials are made here, and pieces are placed whole.                                              |
+| Skills and item quality, `claude/distracted-elbakyan-85f2aa`, local only | Every method belongs to one skill                                             | `group` and `station` give each method one kind of work.                                                 |
+| Weather, `claude/kind-darwin-06c6c8`                                     | Nothing yet                                                                   | Separate.                                                                                                |
 
 ## Maintained records
 
@@ -236,13 +271,65 @@ Three designs outside `main` touch the same ground. None is merged here.
 
 ## Project resync
 
-**Now.** Every [step](#steps) is built. RCR-X2, solid workshop pieces, is not. The [tracker](../maintainers/resources-and-crafting.md) lists what still has to be played.
+**This section hands over the whole line of work, December 26, 2026.** It covers this project and [trees and rocks](destructible-environment-tech-design.md#project-resync). The conversation that produced it is archived.
 
-**Worth knowing.**
+### Current state and next action
 
-- The server embeds `config/first-playable.generated.json`. After a content change run `pnpm config:generate` and rebuild the server.
-- `pnpm config:check` and `pnpm typecheck` catch most content mistakes before a build.
-- A hearth is placed by `commands/run/hearth.rs`, `movement/advance/hearth.rs` and `execution/hearth.rs`. Its messages are in `packages/domain/src/hearth-placement-messages.json`.
-- A new development world is needed to see new content. Saved worlds keep the definitions they were made with.
+- **Branch:** `claude/sleepy-haslett-e4988e`, on `origin`. Continue on it.
+- **Local `main` holds the same work** up to `440612a12`, squashed into `30d9eacbc`, which hasn't been pushed. That commit is merged into the branch, so later merges compare against it. Landing on `main` or pushing it needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
+- **Built:** every reachable tree and rock can be worked, trees grow back, eight ores, clay, hide, five workshops, five metals for gear, armor, storage, jewelry and low stone walls. The two trackers say what was played.
+- **Asked for on December 26:** [adamant and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
+- **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 comes first, because a server that stops spoils every long check.
+- **Money:** Mike raised the limit for this line of work to $50. About $14 is spent, plus two short cloud runs that weren't looked up. No real AI model has been called.
 
-**Read next.** [Trees and rocks technical design](destructible-environment-tech-design.md) for workable objects and supplies, then the [weapon and armor numbers](../worlds/base/resources-and-crafting.md#weapons).
+### Kept files
+
+| What                                               | Where                                                                                                                                                                                                                                                      |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pictures, models, tools, check scripts and results | Private S3 archive with an exact file list: [study record](../../art-direction/studies/2026-12-25-natural-resources/README.md)                                                                                                                             |
+| Newest packaged Mac client, from `268c5219c`       | `/Volumes/OLResources/pkg14/package/Mac/OpenLegend.app`, on a disk image, `ol-client.sparseimage`, on the external drive. Mount it if the path is missing. `pkg1` to `pkg13` beside it are older builds of the same client. Ask Mike before deleting them. |
+| Rust build folder, 20 GB                           | `/Volumes/Extreme SSD 1/openlegend-natural-resources/target`. Pass it as `CARGO_TARGET_DIR`. Its binaries are older than the branch, so build again.                                                                                                       |
+| Language files that the server needs               | `/Volumes/Extreme SSD 1/ol-main-refresh.ISuOmc/release/language`, or run `scripts/rust-game-server-language.sh`                                                                                                                                            |
+
+Free space on December 26: 13 GB on the internal drive, 27 GB on the external one.
+
+### Learnings so far
+
+**Building and content**
+
+- The server embeds `config/first-playable.generated.json`. After a content change run `pnpm config:generate`, rebuild the server and make a new world. A saved world keeps the definitions it was made with.
+- `pnpm config:check` and `pnpm typecheck` catch most content mistakes before a build. A deposit in a bad spot stops the world's build and lists every bad spot.
+- Trees and rocks that nobody can reach stay scenery. If something new can't be selected, check first that its place is reachable.
+
+**Playing it**
+
+- The [packed checks](../../art-direction/studies/2026-12-25-natural-resources/README.md) play a real server without a window and find most faults in a minute or two. They found three server stops that reading the code hadn't. Two are fixed, and RCR13 is the third. Run the matching one after every change, and a long mixed run before calling anything finished.
+- Look at pictures from a packaged client as well. The checks can't see. White cones for stones, eggs for flint, invisible cut marks and a camera inside a hood were all found only by looking.
+- Both fixed server stops had one pattern: something changed or vanished while another system was partway through a list of it. Suspect that first.
+- Give a check its own time limit and report a timeout as a timeout. One “failure” was only a limit set too short.
+
+**Design**
+
+- Mike turns down choices that ask for detail. He dropped an arrow for steering a falling tree. One click, then watching the result, is the pattern.
+- He wants main resources that lead somewhere, not small differences such as kinds of fiber.
+- History is a source of ideas, not a rule. “Stylized medieval, not 100% realism.”
+- Metals work as a ladder that ends in a choice. Give every new top metal a job, not a higher number.
+
+**Cost**
+
+- A whole view of a new world is 1.24 MB on Main and 3.37 MB on South Ridge. The server refuses to start above 4 MB. Trees are most of it.
+- Low walls slow only fast-forward, because everybody nearby keeps noticing each section. Two hundred is the limit. The same will hold for any large number of separate things in sight.
+- An NPC's request lists every method they know. That is why methods are taught to players only.
+
+### Known gaps nobody is working on
+
+- Nobody has listened to the sounds. The reason for an interrupted cut was never seen on screen.
+- What a real AI model chooses hasn't been measured. It needs a key or a model that Mike starts.
+- No playthrough has reached a rare metal from bare hands. The best run had a steel pick after 31.3 game hours and was killed by a deer at 34.9.
+- Trunks and workshop pieces aren't solid.
+- An empty “Actions” title bar once stayed on screen after choosing an attack.
+- Characters put together from separate parts stand still while their tool moves.
+
+### References in use
+
+[Lost mines](../features/resources-and-crafting/lost-mines.md) · [Resources by distance](../features/resources-and-crafting/resources.md#farther-out-better-things) · [Open questions](../features/resources-and-crafting/open-questions.md) · [World values for metals](../worlds/base/resources-and-crafting.md) and [for trees and rocks](../worlds/base/natural-resources.md) · [Limits](../limits/resources-and-crafting.md) · [Materials in history](../research/natural-resources-and-destruction/materials-in-history.md) · [Building the client](../production-workflows/unreal/build-and-play.md) · [World and Greco-Roman research](../../research/README.md)

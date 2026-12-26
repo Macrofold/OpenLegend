@@ -312,7 +312,7 @@ What is settled, and what each stage still needs before code.
 
 ## Project resync
 
-**Current state and next action.** See the [tracker](../maintainers/destructible-environment.md). Follow [Order of work](#order-of-work).
+**Current state and next action.** Trees, regrowth, loose rock and low walls are built. The [shared handoff](resources-and-crafting-tech-design.md#project-resync) covers this project too: branch, kept files, learnings and what comes next. The [tracker](../maintainers/destructible-environment.md) has the open boxes.
 
 **Learnings so far.**
 

@@ -72,7 +72,7 @@
 
 ## NRD-L12 — Rock never returns, and there are no tunnels
 
-**Selected by Mike · Restrictiveness: Medium.** Broken rock is gone for good. Outcrops are worked from the open side and from the top down, to the level of the ground at the foot of the face. Nobody can dig a tunnel or a cave.
+**Selected by Mike · Restrictiveness: Medium.** Broken rock is gone for good. Outcrops are worked from the open side and from the top down, to the level of the ground at the foot of the face. Nobody can dig a tunnel or a cave. [Lost mines](../features/resources-and-crafting/lost-mines.md), which Mike added on December 26, 2026, are places a world's author made: people clear what fell in and cut nothing new.
 
 **Reason / tradeoff:** Places keep their history. An old world could run short, so outcrops are large and tools last. The top-down order is a design choice that keeps quarrying safe without collapse rules.
 

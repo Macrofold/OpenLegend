@@ -35,7 +35,7 @@ Breaking a field stone, a heavy stone or a boulder is one [job](working-with-too
 An outcrop is a mass of rock made of blocks. Players work it from the outside inward.
 
 1. **Work an open face.** Only a block with a side open to the air can be worked, and only if a person can stand where they can reach it.
-2. **Work from the top down.** The block being worked must have nothing on top of it. The character starts with the highest one they can reach. This keeps rock from hanging over people, and it means a quarry can't become a tunnel.
+2. **Work from the top down.** The block being worked must have nothing on top of it. The character starts with the highest one they can reach. This keeps rock from hanging over people, and it means a quarry can't become a tunnel. What people of the past dug is another matter: [the lost mines](../resources-and-crafting/lost-mines.md) can be found and cleared.
 3. **Take the block out.** It breaks into loose stones and whatever else it held.
 4. **The face moves back.** The next block is now open.
 
