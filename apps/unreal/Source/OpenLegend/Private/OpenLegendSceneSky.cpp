@@ -86,42 +86,78 @@ void AOpenLegendScene::SettleOnFigures()
     if (SinceSettled < .5f || !CoatPaint) return;
     const float Passed = SinceSettled;
     SinceSettled = 0.f;
-    const auto Cover = [this](const auto& Parts, float Wet, float Snowy)
+    const float Lying = LyingSnow(Air);
+    const auto Cover = [this](const auto& Parts, float Wet, float Snowy, float Open, bool bLiving, bool bInstanced)
     {
+        const bool bShow = Wet > 0.f || Snowy > 0.f || (Open > 0.f && (bLiving || !bInstanced));
+        // Compute one combined vertical span across all sub-parts (e.g., Mutable head/torso/dress)
+        // so foot/boot snow stays at the figure's ground level rather than repeating on upper part seams.
+        float FootZ = 0.f, TopZ = 0.f;
+        if (!bInstanced && bShow)
+        {
+            bool bAnyBounds = false;
+            for (const auto& Part : Parts)
+            {
+                if (!Part.IsValid()) continue;
+                const FBoxSphereBounds Box = Part->Bounds;
+                const float MinZ = float(Box.Origin.Z - Box.BoxExtent.Z);
+                const float MaxZ = float(Box.Origin.Z + Box.BoxExtent.Z);
+                if (!bAnyBounds) { FootZ = MinZ; TopZ = MaxZ; bAnyBounds = true; }
+                else { FootZ = FMath::Min(FootZ, MinZ); TopZ = FMath::Max(TopZ, MaxZ); }
+            }
+        }
         for (const auto& Part : Parts)
         {
             if (!Part.IsValid()) continue;
-            Part->SetOverlayMaterial(Wet + Snowy > 0.f ? CoatPaint.Get() : nullptr);
-            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Wet, Snowy));
+            const bool bActive = bInstanced ? (Wet + Snowy > 0.f) : bShow;
+            Part->SetOverlayMaterial(bActive ? CoatPaint.Get() : nullptr);
+            Part->SetCustomPrimitiveDataVector4(0, FVector4(Wet, Snowy, FootZ, TopZ));
+            Part->SetCustomPrimitiveDataFloat(4, bLiving ? -Open : Open);
         }
+    };
+    const auto CoverPicture = [](UPrimitiveComponent* Mask, float Wet, float Snowy, float Open, bool bLiving)
+    {
+        if (!Mask) return;
+        Mask->SetCustomPrimitiveDataVector4(0, FVector4(Wet, Snowy, Open, bLiving ? 1.f : 0.f));
     };
     const auto Settle = [&](FBodyArt& Art, const FVector& Foot)
     {
-        // Only skies that are falling need the roof checked. Clothes made by the wardrobe darken by themselves.
+        // Living people darken in rain, catch light snow during snowfall, and carry subtle boot/hem snow
+        // when standing in lying snow. Clothes made by the wardrobe darken by themselves.
         const bool bFalling = Air.Rain + Air.Snow > .02f;
-        if (!bFalling && Art.Wet + Art.Snowy <= 0.f) return;
-        const float Open = bFalling ? 1.f - Weather->RoofOver(Foot) : 0.f;
+        const bool bLyingOpen = Lying > .02f;
+        if (!bFalling && !bLyingOpen && Art.Wet + Art.Snowy <= 0.f) return;
+        const float Open = (bFalling || bLyingOpen) ? 1.f - Weather->RoofOver(Foot) : 0.f;
         const float Wet = Art.Mutable ? 0.f : FMath::Min(1.f, 2.5f * Air.Rain) * Open;
-        const float Snowy = FMath::Clamp(1.6f * (Air.Snow - Air.Rain), 0.f, 1.f) * Open;
+        const float TargetSnow = FMath::Clamp(1.6f * (Air.Snow - Air.Rain), 0.f, 1.f) * Open;
         // Rain soaks in within half a minute, dries over two and washes snow off. Snow is shaken off sooner.
         Art.Wet = FMath::FInterpConstantTo(Art.Wet, Wet, Passed, Wet > Art.Wet ? 1.f / 30.f : 1.f / 120.f);
-        Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, Snowy, Passed, Snowy > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
-        Cover(Art.Parts, Art.Wet, Art.Snowy);
+        Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, TargetSnow, Passed, TargetSnow > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
+        const float ShowOpen = (Art.Wet > 0.f || Art.Snowy > 0.f || Lying > .02f) ? Open : 0.f;
+        Cover(Art.Parts, Art.Wet, Art.Snowy, ShowOpen, true, false);
+        CoverPicture(Art.PictureMask.Get(), Art.Wet, Art.Snowy, ShowOpen, true);
     };
-    // Things and the dead lie still, so they carry what lies on the ground around them.
-    const float Lying = LyingSnow(Air);
-    Cover(SceneryRocks, Air.GroundWet, Lying);
-    const auto SettleOnThing = [&](FBodyArt& Art, const FVector& Foot)
+    // Instanced rocks & scattered pebbles compute roof shelter and ground height directly in OLCoat.
+    Cover(SceneryRocks, Air.GroundWet, Lying, 1.f, false, true);
+    const auto SettleOnThing = [&](FBodyArt& Art, UStaticMeshComponent* FallbackMesh, const FVector& Foot)
     {
-        const bool bAny = Air.GroundWet > .02f || Lying > .02f;
+        const bool bAny = Air.GroundWet > .02f || Lying > .02f || Air.Snow > .02f;
         if (!bAny && Art.Wet + Art.Snowy <= 0.f) return;
-        // The hearth's own material already answers the weather. On a bush the coat would fill the gaps between leaves.
+        // The hearth's own material already answers the weather; masked-leaf bushes use ContactLeaf/ScanCutout.
         if (Art.Paths.StartsWith(TEXT("staticFire|")) || Art.Parts.ContainsByPredicate(
             [](const auto& Part) { return Part.IsValid() && HasLeaves(*Part); })) return;
         const float Open = bAny ? 1.f - Weather->RoofOver(Foot) : 0.f;
         Art.Wet = Air.GroundWet * Open;
         Art.Snowy = Lying * Open;
-        Cover(Art.Parts, Art.Wet, Art.Snowy);
+        if (!Art.Parts.IsEmpty())
+            Cover(Art.Parts, Art.Wet, Art.Snowy, bAny ? Open : 0.f, false, false);
+        else if (Art.PictureMask.IsValid())
+            CoverPicture(Art.PictureMask.Get(), Art.Wet, Art.Snowy, bAny ? Open : 0.f, false);
+        else if (FallbackMesh && FallbackMesh->IsVisible())
+        {
+            TArray<TWeakObjectPtr<UMeshComponent>, TInlineAllocator<1>> One = { FallbackMesh };
+            Cover(One, Art.Wet, Art.Snowy, bAny ? Open : 0.f, false, false);
+        }
     };
     Settle(OwnArt, OwnSceneLocation);
     // Only living people and animals have a walk blocker.
@@ -129,7 +165,7 @@ void AOpenLegendScene::SettleOnFigures()
     {
         const FVector Foot = OpenLegend::ToScene(Entry.Value.ShownFoot);
         if (Entry.Value.WalkBlocker.IsValid()) Settle(Entry.Value.Art, Foot);
-        else SettleOnThing(Entry.Value.Art, Foot);
+        else SettleOnThing(Entry.Value.Art, Entry.Value.Mesh.Get(), Foot);
     }
 }
 

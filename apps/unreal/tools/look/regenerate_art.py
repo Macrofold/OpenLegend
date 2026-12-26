@@ -10,9 +10,11 @@ GROUPS = {
     "canopy": (["Presentation/Canopy"], "foliage_material()"),
     "trunk": (["Presentation/Trunk"], 'bark_material(plan["barkScans"])'),
     "fire": (["Hearth/HearthSurface", "Hearth/FireVolume"], 'make_fire_materials(plan["draft"])'),
-    # The gatherable plants made from the grass scan: one material, then the three meshes that use it.
-    "plants": (["Presentation/ScanCutout"], 'cutout = scan_cutout_material(); [cut_out_grass_scan(unreal.load_asset('
-               'f"/Game/CurrentArt/{p}"), cutout) for p in PLANTS]'),
+    # Gatherable plants and masked-leaf static contacts (grass scans, berry bushes, shrubs, ferns, saplings).
+    "plants": (["Presentation/ScanCutout", "Presentation/ContactLeaf"],
+               'cutout = scan_cutout_material(); leaf = contact_leaf_material(); '
+               '[cut_out_grass_scan(unreal.load_asset(f"/Game/CurrentArt/{p}"), cutout) for p in PLANTS]; '
+               '[weather_contact_leaves(unreal.load_asset(f"/Game/CurrentArt/{c}"), leaf) for c in CONTACTS]'),
     "reveal": (["Presentation/PictureSilhouette", "Presentation/SceneryReveal"], "make_reveal_materials()"),
     "terrain": (["Presentation/TerrainTiles", "Presentation/RiverSurface"],
                 'make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"])'),
@@ -30,16 +32,19 @@ if source.count(last) != 1 or "\nmaterials_only = False" not in source:
     sys.exit("This importer has no materials-only mode or its final line changed; update regenerate_art.py.")
 scans = sorted((importer / "Content/CurrentArt").glob("Contact*/*/Materials/grass_medium_01.uasset")) if "plants" in names else []
 plants = [f"{m.parents[1].relative_to(importer / 'Content/CurrentArt').as_posix()}/StaticMeshes/{m.parents[1].name}" for m in scans]
+contact_meshes = sorted((importer / "Content/CurrentArt").glob("Contact*/*/StaticMeshes/*.uasset")) if "plants" in names else []
+contacts = [f"{m.relative_to(importer / 'Content/CurrentArt').with_suffix('').as_posix()}" for m in contact_meshes]
 script = importer / "regenerate.py"
 script.write_text(source.replace(last, 'materials_only = True\n'
     'plan = json.loads(Path(__file__).with_name("art-request.json").read_text(encoding="utf-8"))\n'
     # One editor start costs minutes, so try every group and report all their errors together.
-    f'import traceback\nfailed = []\nPLANTS = {plants}\n'
+    f'import traceback\nfailed = []\nPLANTS = {plants}\nCONTACTS = {contacts}\n'
     + "\n".join(f"try: {GROUPS[n][1]}\nexcept Exception: failed.append({n!r}); print('GROUP FAILED', {n!r}, traceback.format_exc())"
                 for n in GROUPS if n in names)
     + '\nif failed: raise RuntimeError(f"Failed groups: {failed}")\nprint("REGENERATED")\n'), encoding="utf-8")
 for shader in tools.glob("*.ush"): shutil.copy2(shader, importer / shader.name)
-folders = [importer / "Content/CurrentArt" / f for f in ("Presentation", "Hearth")] + [m.parents[2] for m in scans]
+contact_dirs = sorted({m.parents[2] for m in contact_meshes})
+folders = [importer / "Content/CurrentArt" / f for f in ("Presentation", "Hearth")] + contact_dirs
 spare = importer / "Saved/previous"
 for folder in folders: shutil.copytree(folder, spare / folder.name, dirs_exist_ok=True)
 made = [f"{a}.uasset" for n in names for a in GROUPS[n][0]] + [f"{p}.uasset" for p in plants]

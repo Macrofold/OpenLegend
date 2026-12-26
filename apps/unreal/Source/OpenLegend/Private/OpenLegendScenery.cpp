@@ -895,19 +895,35 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             // Rock and forest-floor scans keep their own materials, so the weather goes over them as a coat.
             const bool bScan = Pair.Key == RiverStone || StoneForms.Contains(Pair.Key) || FloorForms.Contains(Pair.Key);
             if (bScan) SceneryRocks.Add(Part);
-            // The coat takes the height of the river's surface, because snow lies only above it.
-            const auto Waterline = [this](const FVector& Foot)
+            // The coat takes the river surface height only for rocks actually in or bordering water;
+            // dry-land stones and pebbles sit above any water plane so they take rain and bury in snow.
+            const auto Waterline = [this](const FVector& Foot, double ScaleZ) -> float
             {
+                const int32 CX = FMath::FloorToInt(Foot.X), CZ = FMath::FloorToInt(Foot.Z);
+                const int32 Pad = ScaleZ >= .12 ? 1 : 0;
+                bool bNearWater = false;
+                if (MapWidth > 0 && MapHeight > 0 && WadingCells.Num() == MapWidth * MapHeight)
+                {
+                    for (int32 Dx = -Pad; Dx <= Pad && !bNearWater; ++Dx)
+                        for (int32 Dz = -Pad; Dz <= Pad && !bNearWater; ++Dz)
+                        {
+                            const int32 X = CX + Dx, Z = CZ + Dz;
+                            if (X >= 0 && X < MapWidth && Z >= 0 && Z < MapHeight && WadingCells[X * MapHeight + Z])
+                                bNearWater = true;
+                        }
+                }
+                if (!bNearWater) return -1000000.f;
                 const auto* Floor = Surfaces.FindByPredicate(
                     [&Foot](const FSurface& S) { return S.bTerrain && S.Contains(Foot); });
-                return 100. * (WaterLevel + (Floor ? Floor->HeightAt(Foot) : 0.));
+                return float(100. * (WaterLevel + (Floor ? Floor->HeightAt(Foot) : 0.)));
             };
             // Wind takes height in metres. Field plants retain the source
             // dimensions, whereas the trees use normalized one-metre bounds.
             const double Unit = bSward || Brush.Contains(Pair.Key)
                 ? .02 * Model->GetBounds().BoxExtent.Z : 1.;
             for (int32 Index = 0; Index < Transforms.Num(); ++Index)
-                Part->SetCustomDataValue(Index, 0, bScan ? Waterline(ToWorld(Transforms[Index].GetLocation()))
+                Part->SetCustomDataValue(Index, 0, bScan
+                    ? Waterline(ToWorld(Transforms[Index].GetLocation()), Transforms[Index].GetScale3D().Z)
                     : Unit * Transforms[Index].GetScale3D().Z, false);
             Part->SetBoundsScale(1.06f);
             Part->RegisterComponent();

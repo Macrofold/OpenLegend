@@ -511,15 +511,136 @@ float3 OLSway(float2 Pos, float Weight, float Height, float Seconds, FOLAir Air,
     return float3(Air.Wind.xy * Over + float2(-Air.Wind.y, Air.Wind.x) * Across, -Drop - Pressed);
 }
 
-// A thin coat drawn over people and animals, whose own materials come from the model files.
-// Returns the coat's color and writes how much of the figure it hides.
-float3 OLCoat(float3 N, float Wet, float Snowy, out float Hides, out float Rough)
+// A thin coat drawn over people, animals, rocks and props, whose own materials come from the model files.
+// Bounds: x = foot Z cm, y = top Z cm (TopZ <= FootZ + 1 marks instanced rocks/pebbles using Heights),
+// z = signed open-sky share (+Open for static props/rocks, -Open for living figures, 0 when under a roof).
+// Returns the coat's color and writes how much of the surface it hides (Hides), plus Rough and Spec.
+float3 OLCoat(float3 P, float3 N, FOLAir Air, Texture2D Heights, Texture2D Grain, SamplerState GrainSampler,
+    float Wet, float Snowy, float3 Bounds, out float Hides, out float Rough, out float Spec)
 {
-    float Soaked = Wet * saturate(N.z * .6 + .75);
-    float Dusted = Snowy * smoothstep(.35, .85, N.z);
-    Hides = max(Dusted * .80, Soaked * .30);
-    Rough = lerp(.32, .75, saturate(Dusted * 2));
-    return lerp(float3(.010,.011,.013), OLSnowColor, saturate(Dusted * .80 / max(Hides, .001)));
+    bool bRock = Bounds.y <= Bounds.x + 1.0;
+    bool bLiving = !bRock && Bounds.z < 0;
+    float Open = bRock ? OLOpenSky(Heights, Air, P, N) : abs(Bounds.z);
+    float UseWet = Wet * (bRock ? Open : 1);
+    float UseSnow = Snowy * (bRock ? Open : 1);
+    float Depth = Air.Ground.b;
+
+    // Triplanar world grain so snow rims, banks and windward plaster never smear vertically on sides.
+    float2 sq = (abs(N.x) > abs(N.y) ? P.yz : P.xz) * .01;
+    float sg0 = Texture2DSample(Grain, GrainSampler, sq / .58).b;
+    float sg1 = Texture2DSample(Grain, GrainSampler, sq / 1.9 + .27).b;
+    float SideGrain = .50 * sg0 + .50 * sg1;
+
+    float2 OutXY = length(N.xy) > .01 ? normalize(N.xy) : float2(0, 0);
+    float Leeward = saturate(dot(OutXY, Air.Wind.xy));
+    float IntoWind = saturate(-dot(OutXY, Air.Plaster.xy));
+
+    float Soaked = UseWet * saturate(N.z * .55 + .75);
+    float Snow = 0;
+    if (bLiving)
+    {
+        // Living people & animals: shoulder/head dusting during active snowfall (avoiding chalky lines
+        // on bare collarbones in calm weather), subtle boot/hem snow cuff from walking through deep snow,
+        // and faint windward cloak flecks in blizzards.
+        float Span = max(Bounds.y - Bounds.x, 40.0);
+        float AboveFoot = P.z - Bounds.x;
+        float TopSnow = OLSnowShare(UseSnow, smoothstep(.46, .88, N.z), SideGrain) * .72;
+        float BootH = clamp(Depth * .58 * (.55 + .75 * SideGrain), 0.0, 18.0);
+        float BootSnow = (1 - smoothstep(.35 * BootH, BootH, AboveFoot)) * step(-2.0, AboveFoot)
+            * smoothstep(3.0, 12.0, Depth) * Open * (.55 + .45 * SideGrain) * .70;
+        float Plaster = Air.Plaster.b * .38 * SideGrain * smoothstep(.25, .85, IntoWind)
+            * smoothstep(.20, .55, AboveFoot / Span) * Open;
+        Snow = saturate(max(max(TopSnow, BootSnow), Plaster));
+    }
+    else if (bRock)
+    {
+        // Instanced boulders & scattered pebbles: bury small pebbles cleanly under deep snow while giving
+        // tall boulders top caps, downwind-deeper foot banks, side crevices and remembered windward plaster.
+        float AboveGround = P.z - OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy);
+        float TopSnow = OLSnowShare(UseSnow, smoothstep(.32, .78, N.z), SideGrain);
+        float BankH = clamp(Depth * (.68 + .72 * Leeward) * (.55 + .80 * SideGrain), 2.5, 28.0);
+        float FootSnow = (1 - smoothstep(.35 * BankH, BankH, AboveGround)) * step(-6.0, AboveGround)
+            * smoothstep(.18, .75, UseSnow);
+        float Dust = .24 * smoothstep(.54, .90, SideGrain) * smoothstep(-.20, .35, N.z) * UseSnow;
+        float Plaster = Air.Plaster.b * lerp(.42, .84, SideGrain) * smoothstep(.15, .82, IntoWind)
+            * Open * step(.01, Snowy);
+        Snow = saturate(max(max(TopSnow, FootSnow), max(Dust, Plaster)));
+    }
+    else
+    {
+        // Static props (barrels, chests, signposts, boxes, ovoid markers, fallen bodies): top snow, uneven
+        // overhanging lip, downwind-deeper foot bank, light side flecks and remembered windward plaster.
+        float Span = max(Bounds.y - Bounds.x, 12.0);
+        float BelowTop = Bounds.y - P.z;
+        float AboveFoot = P.z - Bounds.x;
+        float TopSnow = OLSnowShare(UseSnow, smoothstep(.28, .75, N.z), SideGrain);
+        float Lip = clamp(min(Depth * (.36 + .68 * SideGrain), Span * .24), 1.5, 14.0);
+        float Rim = (1 - smoothstep(.38 * Lip, Lip, BelowTop)) * step(-1.0, BelowTop)
+            * smoothstep(-.15, .35, N.z) * smoothstep(.20, .80, UseSnow);
+        float BankH = clamp(min(Depth * (.65 + .75 * Leeward) * (.48 + .80 * SideGrain), Span * .42), 2.5, 26.0);
+        float FootSnow = (1 - smoothstep(.35 * BankH, BankH, AboveFoot)) * step(-4.0, AboveFoot)
+            * smoothstep(.18, .80, UseSnow);
+        float Dust = .18 * smoothstep(.56, .92, SideGrain) * smoothstep(-.15, .35, N.z) * UseSnow;
+        float Plaster = Air.Plaster.b * lerp(.40, .82, SideGrain) * smoothstep(.15, .82, IntoWind) * Open;
+        Snow = saturate(max(max(TopSnow, max(Rim, FootSnow)), max(Dust, Plaster)));
+    }
+
+    float SnowHide = Snow * (bLiving ? .78 : .95);
+    float WetHide = Soaked * .28;
+    Hides = max(SnowHide, WetHide);
+    float WetRough = lerp(.58, .38, saturate(N.z * .7 + .3));
+    Rough = lerp(WetRough, .74, saturate(SnowHide / max(Hides, .001)));
+    Spec = .22;
+    return lerp(float3(.010, .011, .013), OLSnowColor * .96, saturate(SnowHide / max(Hides, .001)));
+}
+
+// Weather on painted 2D cutout illustrations (targets, signs, painted characters): keeps artwork and
+// outlines crisp while adding wet darkening, top silhouette snow rims, base foot drifts and windward flecks.
+void OLPictureWeather(inout float3 Paint, out float Rough, out float Spec, FOLAir Air, float3 P,
+    float2 UV, float3 SizeCm, float AlphaUp1, float AlphaUp2, float4 Share)
+{
+    Rough = .84;
+    Spec = .16;
+    float Wet = Share.x, Snowy = Share.y, Open = Share.z;
+    bool bLiving = Share.w > .5;
+    if (Wet + Snowy + Air.Ground.b * Open + Air.Plaster.b * Open <= .005) return;
+
+    float2 p = P.xy * .01 + float2(UV.x * 3.1, UV.y * 4.7);
+    float Grain = saturate(.5 + .28 * sin(p.x * 7.3 + p.y * 5.1) + .22 * cos(p.x * 13.7 - p.y * 11.3));
+    if (Wet > .005)
+    {
+        Paint *= 1 - .24 * Wet;
+        Rough = lerp(Rough, .54, Wet);
+        Spec = lerp(Spec, .22, Wet);
+    }
+
+    float Depth = Air.Ground.b;
+    float AboveFoot = (1 - UV.y) * max(SizeCm.y, 15.0);
+    // Pixels right below a transparent sky pixel sit on the painted top silhouette rim.
+    float TopRim = saturate((1 - AlphaUp1) * .9 + (1 - AlphaUp2) * .45) * (.55 + .45 * Grain);
+    float Snow = 0;
+    if (bLiving)
+    {
+        float BootH = clamp(Depth * .95 * (.60 + .65 * Grain), 0.0, 26.0);
+        float Boot = (1 - smoothstep(.35 * BootH, BootH, AboveFoot)) * smoothstep(3.0, 12.0, Depth) * Open * .66;
+        // Light dusting on hair/shoulder top edges; keep face clear.
+        float Cap = TopRim * max(Snowy, .16 * smoothstep(4.0, 18.0, Depth) * Open) * .50;
+        Snow = saturate(max(Boot, Cap));
+    }
+    else
+    {
+        float BankH = clamp(min(Depth * .78 * (.52 + .78 * Grain), SizeCm.y * .34), 2.5, 24.0);
+        float Foot = (1 - smoothstep(.32 * BankH, BankH, AboveFoot)) * smoothstep(.18, .75, Snowy);
+        float Cap = TopRim * smoothstep(.18, .75, Snowy) * .92;
+        // Keep painted bullseye/details legible in calm snow; blizzard plaster coats harder.
+        float Dust = .14 * smoothstep(.62, .94, Grain) * Snowy;
+        float Plaster = Air.Plaster.b * lerp(.26, .62, Grain) * Open;
+        Snow = saturate(max(max(Cap, Foot), max(Dust, Plaster)));
+    }
+    if (Snow <= .005) return;
+    Paint = lerp(Paint, OLSnowColor * (.94 + .06 * Grain), Snow * (bLiving ? .80 : .92));
+    Rough = lerp(Rough, .74, Snow);
+    Spec = lerp(Spec, .22, Snow);
 }
 
 // Smooth value noise from 0 to 1 that repeats after Period cells.
