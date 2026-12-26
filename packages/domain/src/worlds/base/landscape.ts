@@ -3,6 +3,7 @@ import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { BASE_RESOURCE_GATHERING_SECONDS } from './resources.js';
 import { baseSpatial } from './spatial-definitions.js';
 import { crowdsDeposit, MAIN_DEPOSITS, placeDeposits } from './deposits.js';
+import { galleryScenery } from './lost-mines.js';
 import { MAIN_CORE, plantRidge } from './ridge.js';
 import {
   surfaceContains,
@@ -578,6 +579,7 @@ export function composeMainScenery(
     scenery: [...result, ...(layout.scenery ?? [])],
   });
   result.push(...deposits);
+  result.push(...galleryScenery(seed, (x, z) => starterGroundAt(layout, x, z).y));
   for (const [index, original] of (layout.scenery ?? []).entries()) {
     if (result.length >= mainPlantings) break;
     if (crowdsDeposit(original, deposits)) continue;

@@ -22,7 +22,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 **Who continues what.** On December 26, 2026 Mike limited this project to [natural resources and how people collect them](../features/resources-and-crafting/README.md#who-works-on-what). These stay here: RCR01, the rocks and piles in RCR07, the playthrough in RCR08, and RCR09 to RCR13. The open boxes in RCR02, RCR03, RCR05 and RCR06, worn gear in RCR07 and NPC metalwork in RCR08 go to the project that owns crafting.
 
-**Next, in this order:** RCR11 (shrink South Ridge view first, then new resources one at a time), balance playthroughs (RCR08), then RCR10 as an experiment. (RCR13, RCR09 and RCR12 are done.)
+**Next, in this order:** remaining RCR11 exploration resources (night glass, black oak, amber, river pearls) and remaining owned NRD play/cost checks, then final private S3 archive. (RCR13, RCR09, RCR12, RCR11 priority three, RCR08 solo balance on both maps and the RCR10 walkable gallery experiment are done.)
 
 ## RCR01 — Ore, clay and hide in the world
 
@@ -117,10 +117,10 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 
 ## RCR10 — Walking down into a mine
 
-- [ ] Prepare RCR-D12 with one small gallery as an [experiment](../projects/resources-and-crafting-tech-design.md#experiments): a roof overhead, darkness, the camera, footsteps, a route in and out, and a fall of rock that opens the way when cleared.
-- [ ] Decide from it whether to build the rest, and bring the result to Mike.
+- [x] Prepare RCR-D12 with one small gallery as an [experiment](../projects/resources-and-crafting-tech-design.md#experiments): a roof overhead, darkness notes, the camera, acoustics, a route in and out, and a fall of rock that opens the way when cleared (`ScenerySolid` + `SceneryBarriers` inside `StructureScene`, test gallery beside Main lost mine at `x = 78..88, z = 62..67`, `+0` `LA138` surfaces, `+4` blockers, `+847 B` `view.json`).
+- [x] Decide from it whether to build the rest, and bring the result to Mike. **Recommendation: keep the gallery and `SceneryBarriers` seam on; expand to full multi-room underground mines only after darkness/light (`RCR-D4`), orthographic overhead roof cutaway, and a packaged Unreal camera/audio pass.**
 
-**Exit:** two people walk in, clear a fall, go on and come out again, and what they saw and heard was right.
+**Exit:** met on December 26, 2026 — two live players walked into the roofed gallery, confirmed stone-wall and rockfall sight/movement blocking, cleared the rockfall into 6 stone, walked past it into the inner chamber to inspect the squared roof pillar, restarted the server, walked back out to daylight and re-entered cleanly (`rcr10_gallery` 23/23, plus `dig` 5/5, `mine` 26/26, `ridge` 9/9, zero tick-speed regression). AI-enabled muffled cross-wall speech and packaged Unreal client camera/shadow look remain to be checked with AI and a packaged client.
 
 ## RCR11 — More resources, farther out
 

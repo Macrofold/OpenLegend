@@ -72,11 +72,21 @@ export interface SceneryWork {
   becomes: string;
   falls: SceneryFall | null;
 }
+export interface ScenerySolid {
+  halfX: number;
+  halfZ: number;
+  height: number;
+  movement: boolean;
+  sight: boolean;
+  acousticTransmission: number;
+  material: string;
+}
 export interface SceneryKind {
   name: string;
   look: { appearance: string; height: number; width: number } | null;
   work: SceneryWork | null;
   grows: { into: string; seconds: number; spreadSeconds: number } | null;
+  solid?: ScenerySolid | null;
 }
 
 /** The metal tools of one shape, each at its metal's speed unless one is given for all. */
@@ -467,6 +477,8 @@ export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
 export const MINE_MOUTH_APPEARANCE = 'mine.rubble';
+export const GALLERY_FALL = { height: 2.5, width: 3.8 };
+export const GALLERY_FALL_APPEARANCE = 'mine.gallery-fall';
 const CLAY_BANK_HOLDS = 12;
 interface Ore {
   id: string;
@@ -761,6 +773,7 @@ const MINE_TIMBER = 'mine-timber';
 const EREBITE_SEAM = 'erebite-seam';
 const MINE_DEEP_FACE = 'mine-deep-face';
 const MINE_WORKED_OUT = 'mine-worked-out';
+const GALLERY_FALL_KIND = 'gallery-fall';
 
 /** Four layers in one place, ending in a lasting worked-out landmark.
  * `mine-deep-face` names `{ erebite_pick: 1 }` directly instead of using `picksFrom`
@@ -928,6 +941,42 @@ const mineKinds = (): [string, SceneryKind][] => [
       grows: null,
     },
   ],
+  [
+    GALLERY_FALL_KIND,
+    {
+      name: 'gallery rockfall',
+      look: { appearance: GALLERY_FALL_APPEARANCE, ...GALLERY_FALL },
+      work: {
+        label: 'Clear rockfall',
+        title: 'Clear the gallery rockfall',
+        description: 'Gives 6 stone and opens the passage behind it.',
+        starts: 'started clearing the gallery rockfall.',
+        done: 'cleared the gallery rockfall.',
+        finished: 'That rockfall is already cleared.',
+        seconds: 480,
+        tools: BASE_ROCK_BREAKER_SPEEDS,
+        bareHands: null,
+        needs: NEEDS_MAUL,
+        // Keep the working contact point 0.30 m in front of solid.halfX (0.75 m) so a miner's
+        // reach ray from the vestibule never hits the rockfall's own sight/movement barrier.
+        radius: 1.05,
+        height: 0.9,
+        products: [brokenStone(6)],
+        becomes: CLEARED,
+        falls: null,
+      },
+      grows: null,
+      solid: {
+        halfX: 0.75,
+        halfZ: 2.0,
+        height: 2.6,
+        movement: true,
+        sight: true,
+        acousticTransmission: 0.05,
+        material: 'stone',
+      },
+    },
+  ],
 ];
 
 const treeSizes = (species: Species) => [
@@ -962,6 +1011,7 @@ export const BASE_NATURAL_RESOURCES = {
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
     'antler.shed': [{ below: 1000, kind: SHED_ANTLER }],
     [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
+    [GALLERY_FALL_APPEARANCE]: [{ below: 1000, kind: GALLERY_FALL_KIND }],
   } as Record<string, { below: number; kind: string | null }[]>,
   kinds: Object.fromEntries([
     ...SPECIES.flatMap(treeKinds),

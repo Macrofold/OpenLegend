@@ -10,16 +10,20 @@
 //! docs/projects/destructible-environment-tech-design.md
 use crate::{
     execution::ExecutionError,
-    geometry::{PlacementStance, SceneryInstance, SightRay},
-    host::retained_size::heap_record,
-    install::{DefinitionIdentity, RetainedDefinitions},
-    scheduled::Scheduled,
+    geometry::{PlacementStance, SceneryInstance, SightRay, SpatialBlocker, SpatialLayout},
+    host::{
+        ByteBudget, ResidentReservation,
+        retained_size::{HeapBytes, heap_record},
+    },
+    install::{DefinitionIdentity, InstallError, RetainedDefinitions},
+    scheduled::{Scheduled, ScheduledRows},
     simulation::{InstalledWorld, PhysicalState, SimulationState},
     state::{Bounds, Point, SurfacePoint},
     worlds::InstalledActionMessage,
 };
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use std::{mem::size_of, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -99,6 +103,19 @@ pub(crate) struct SceneryGrowth {
     /// Each place waits its own fixed share of this in addition.
     pub spread_seconds: f64,
 }
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ScenerySolid {
+    /// Half-extents along world X and Z in metres; allows spanning a passage wall-to-wall
+    /// while keeping the face behind `work.radius` so a worker's reach ray stays clear.
+    pub half_x: f64,
+    pub half_z: f64,
+    pub height: f64,
+    pub movement: bool,
+    pub sight: bool,
+    pub acoustic_transmission: f64,
+    pub material: String,
+}
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SceneryKind {
@@ -109,6 +126,8 @@ pub(crate) struct SceneryKind {
     pub work: Option<SceneryWork>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub grows: Option<SceneryGrowth>,
+    #[serde(default, deserialize_with = "crate::values::deserialize_nullable")]
+    pub solid: Option<ScenerySolid>,
 }
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -169,7 +188,8 @@ heap_record!(SceneryWork {
     label, title, description, starts, done, finished, tools, needs, products, becomes, falls
 });
 heap_record!(SceneryGrowth { into });
-heap_record!(SceneryKind { name, look, work, grows });
+heap_record!(ScenerySolid { material });
+heap_record!(SceneryKind { name, look, work, grows, solid });
 heap_record!(SceneryMatch { kind });
 heap_record!(SceneryEvents { worked, cracked, landed });
 heap_record!(SceneryRefusals {
@@ -215,6 +235,12 @@ impl SceneryRules {
                     && value.grows.as_ref().is_none_or(|growth| {
                         kind(&growth.into) && positive(growth.seconds) && not_negative(growth.spread_seconds)
                     })
+                    && value.solid.as_ref().is_none_or(|solid| {
+                        [solid.half_x, solid.half_z, solid.height].into_iter().all(positive)
+                            && solid.acoustic_transmission.is_finite()
+                            && (0.0..=1.0).contains(&solid.acoustic_transmission)
+                            && crate::values::is_safe_record_id(&solid.material)
+                    })
                     && value.work.as_ref().is_none_or(|work| {
                         kind(&work.becomes)
                             && [work.seconds, work.radius, work.height].into_iter().all(positive)
@@ -245,6 +271,90 @@ impl SceneryRules {
     }
     pub(crate) fn kind(&self, id: &str) -> Option<(&str, &SceneryKind)> {
         self.kinds.get_key_value(id).map(|(id, kind)| (id.as_str(), kind))
+    }
+}
+
+/// Immutable cut of every solid scenery barrier currently standing (e.g. a clearable fall).
+/// Carried inside `StructureScene` beside low walls so movement, sight, hearing and routing
+/// share one authoritative snapshot, and clearing the scenery opens the passage in one step.
+pub struct SceneryBarriers {
+    blockers: Vec<SpatialBlocker>,
+    _storage: ResidentReservation,
+}
+
+/// Reaches slightly below the foot so sloped ground leaves no hairline gap beneath a barrier.
+const BARRIER_FOOT_METRES: f64 = 0.1;
+
+impl SceneryBarriers {
+    pub(crate) fn prepare(
+        spatial: &SpatialLayout,
+        rules: Option<&SceneryRules>,
+        changes: &ScheduledRows<SceneryChange>,
+        epsilon: f64,
+        budget: &ByteBudget,
+    ) -> Result<Option<Arc<Self>>, InstallError> {
+        let Some(rules) = rules.filter(|rules| rules.kinds.values().any(|kind| kind.solid.is_some()))
+        else {
+            return Ok(None);
+        };
+        let mut blockers = Vec::new();
+        for original in spatial.scenery.iter().flatten() {
+            let kind = match changes.get(&original.id) {
+                Some(change) => rules.kind(&change.kind).ok_or(InstallError::CurrentFormat)?.1,
+                None => {
+                    let Some((_, kind)) = rules.original(original) else {
+                        continue;
+                    };
+                    if !spatial.surfaces.iter().any(|surface| {
+                        surface.contains_xz(original.position.x, original.position.z, epsilon)
+                    }) {
+                        continue;
+                    }
+                    kind
+                }
+            };
+            let Some(solid) = &kind.solid else {
+                continue;
+            };
+            let at = original.position;
+            blockers.push(SpatialBlocker {
+                id: format!("scenery-solid:{}", original.id),
+                bounds: Bounds {
+                    min: Point {
+                        x: at.x - solid.half_x,
+                        y: at.y - BARRIER_FOOT_METRES,
+                        z: at.z - solid.half_z,
+                    },
+                    max: Point {
+                        x: at.x + solid.half_x,
+                        y: at.y + solid.height,
+                        z: at.z + solid.half_z,
+                    },
+                },
+                boxes: None,
+                panel: None,
+                non_walkable: None,
+                movement: solid.movement,
+                sight: solid.sight,
+                acoustic_transmission: solid.acoustic_transmission,
+                material: solid.material.clone(),
+            });
+        }
+        if blockers.is_empty() {
+            return Ok(None);
+        }
+        let bytes = size_of::<Self>()
+            .checked_add(3 * size_of::<usize>())
+            .and_then(|n| n.checked_add(blockers.heap_bytes()?))
+            .ok_or(InstallError::Capacity)?;
+        Ok(Some(Arc::new(Self {
+            blockers,
+            _storage: budget.reserve_record(bytes).map_err(|_| InstallError::Capacity)?,
+        })))
+    }
+
+    pub fn blockers(&self) -> &[SpatialBlocker] {
+        &self.blockers
     }
 }
 

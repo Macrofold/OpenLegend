@@ -42,7 +42,8 @@
     "mine.timber",
     "mine.seam",
     "mine.deep",
-    "mine.worked-out"
+    "mine.worked-out",
+    "mine.gallery-fall"
   ],
   "scenery": {
     "bank-broadleaf": "apps/client/src/props/art-study/source-natural-broadleaf/natural-broadleaf-quiet.glb",
@@ -339,6 +340,7 @@
       },
       "bank-boulder": "break",
       "ore.*": "break",
+      "stone.*": "break",
       "mine.*": "break",
       "broken-stone": {
         "pick": "break",

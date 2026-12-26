@@ -134,22 +134,60 @@ impl CoreMutation<'_> {
         open.then_some(site)
     }
 
-    /// Growing is the same change without supplies.
+    /// Growing is the same change without supplies. When a solid scenery barrier appears
+    /// or clears, publish the next immutable structure cut in the same step so movement,
+    /// sight, sound and routing open or close atomically.
     pub(crate) fn turn_scenery(&mut self, id: &str, into: &str) -> Result<(), ExecutionError> {
         let installed = self.state.installed.clone();
         let rules = scenery::rules(&installed).ok_or(ExecutionError::Invariant)?;
         let object = scenery::object(&installed, &self.state.physical, id)
             .ok_or(ExecutionError::Invariant)?;
         let (_, kind) = rules.kind(into).ok_or(ExecutionError::Invariant)?;
+        let solid_changed = object.kind.solid.is_some() || kind.solid.is_some();
         let now = self.state.physical.header.sim_time;
+        let next_at = kind.grows.as_ref().map(|growth| now + object.growth_seconds(growth));
         self.set_scenery(SceneryChange {
             id: id.into(),
             kind: into.into(),
             original: false,
             work: 0.0,
-            next_at: kind.grows.as_ref().map(|growth| now + object.growth_seconds(growth)),
+            next_at,
             fall: None,
-        })
+        })?;
+        if solid_changed {
+            self.publish_scenery_barriers()?;
+        }
+        Ok(())
+    }
+
+    fn publish_scenery_barriers(&mut self) -> Result<(), ExecutionError> {
+        let installed = &self.state.installed;
+        let physical = &mut self.state.physical;
+        let budget = &self.journal.budget;
+        let problem = |problem| match problem {
+            crate::install::InstallError::Capacity => ExecutionError::Capacity,
+            _ => ExecutionError::Invariant,
+        };
+        let barriers = scenery::SceneryBarriers::prepare(
+            &installed.geometry.spatial,
+            scenery::rules(installed),
+            &physical.scenery,
+            installed.spatial.epsilon,
+            budget,
+        )
+        .map_err(problem)?;
+        let next = crate::assembly::scene::StructureScene::with_barriers(
+            installed.geometry.spatial.revision,
+            physical.structures.as_deref(),
+            barriers,
+            budget,
+        )
+        .map_err(problem)?;
+        self.journal.physical.reserve(size_of::<Undo>())?;
+        let before = physical.structures.replace(next);
+        physical.entities.forget_route_quotes();
+        self.journal.physical.undo.push(Undo::StructureScene(before));
+        Ok(())
     }
 
     pub(super) fn leave_supply(

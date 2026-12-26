@@ -817,6 +817,71 @@ def slate_shingle():
     return part
 
 
+def mine_pillar():
+    """Weathered ancient coursed-stone roof pillar inside an old gallery, with a flush dark vein."""
+    part, rng = new_part(), Random("clue mine pillar v2")
+    coarse = sphere(2)
+    # Uneven weathered base slab + four slightly offset coursed stone blocks (ancient dry-laid feel).
+    block(part, (0., .09, 0.), (.76, .18, .76), .04, shade(DRESSED_STONE, .80), STONE, bevel=.025)
+    courses = [
+        ((.00, .28, .00), (.56, .24, .56), .02, .90),
+        ((.01, .52, -.01), (.53, .24, .55), -.03, .96),
+        ((-.01, .76, .01), (.55, .24, .53), .03, .88),
+        ((.00, .99, .00), (.52, .22, .54), -.01, .93),
+    ]
+    for pos, size, yaw, tone in courses:
+        block(part, pos, size, yaw, shade(DRESSED_STONE, tone), STONE, bevel=.026)
+    # Broad cap stone bearing the weight of the roof.
+    block(part, (0., 1.19, 0.), (.68, .18, .68), .02, shade(DRESSED_STONE, .82), STONE, bevel=.024)
+    # Subtle flush dark mineral streak cutting diagonally across two middle courses (not a protruding lump).
+    for i in range(5):
+        t = (i - 2) / 2.0
+        block(part, (.265, .58 + t * .11, t * .09), (.025, .075, .055), .15,
+              shade(EREBITE_VEIN, .48 + .10 * (i % 2)), METAL, bevel=.006)
+    # Broken stone chips and fallen mortar rubble tucked around the foot of the plinth.
+    for x, z, w in ((-.40, .26, .16), (.42, -.20, .15), (.26, .38, .14), (-.32, -.36, .15), (.08, -.42, .12)):
+        worn_fragment(part, coarse, rng, (x, .01, z), (w, w * .52, w * .85), rng.uniform(0., tau),
+                      STONE, shade(FIELDSTONE, rng.uniform(.74, 1.06)), soot=.04, power=4.8)
+    return part
+
+
+def gallery_fall():
+    """Massive choked mine rockfall: angular fallen roof boulders jammed floor-to-ceiling over a talus apron."""
+    part, rng = new_part(), Random("mine.gallery-fall.v2")
+    fine, coarse = sphere(3), sphere(2)
+    # Build in roughly equal X and Z (~0.92 x 0.92) so fit_unit_box preserves natural chunky rock proportions
+    # without stretching any side blocks into thin spikes.
+    boulders = [
+        # Heavy interlocking lower boulders packed tightly across the full base
+        ((-.24, .00, -.22), (.42, .42, .42), .25, .90, fine),
+        ((.22, .00, -.20), (.44, .44, .40), -.32, .84, fine),
+        ((-.22, .00, .24), (.42, .40, .42), .48, .96, fine),
+        ((.24, .00, .22), (.40, .46, .42), -.18, .88, fine),
+        ((.00, .00, .00), (.48, .50, .48), .12, .78, fine),
+        # Middle jammed collapse tier of broken roof slabs and dressed stones
+        ((-.18, .34, -.06), (.40, .42, .42), -.22, .94, fine),
+        ((.18, .36, .08), (.42, .44, .40), .31, .82, fine),
+        ((.02, .32, -.22), (.38, .38, .36), .16, .86, coarse),
+        ((-.04, .34, .22), (.38, .40, .36), -.28, .92, coarse),
+        # High wedged crown stones reaching the roof
+        ((-.10, .64, -.08), (.36, .36, .34), .20, .80, coarse),
+        ((.12, .66, .08), (.36, .34, .36), -.19, .90, coarse),
+        ((.00, .74, .00), (.32, .26, .32), .42, .85, coarse),
+    ]
+    for center, size, yaw, tone, m in boulders:
+        base = DRESSED_STONE if tone > .90 else FIELDSTONE
+        worn_fragment(part, m, rng, center, size, yaw, STONE, shade(base, tone), soot=.08, power=4.6)
+    # Natural polygonal scree collar around the foot (all roughly equidimensional, never thin).
+    for i in range(14):
+        a = tau * i / 14 + rng.uniform(-.15, .15)
+        r = rng.uniform(.34, .44)
+        w = rng.uniform(.13, .21)
+        worn_fragment(part, coarse, rng, (r * cos(a), .01, r * sin(a)),
+                      (w, w * rng.uniform(.55, .78), w * rng.uniform(.82, 1.15)),
+                      rng.uniform(0., tau), STONE, shade(FIELDSTONE, rng.uniform(.70, 1.08)), soot=.05, power=5.0)
+    return fit_unit_box(part)
+
+
 def pieces():
     """Placed pieces, mine clues and piles, by the look that the server sends for each."""
     models = {
@@ -824,6 +889,7 @@ def pieces():
         "workshop.furnace": furnace, "workshop.anvil": anvil,
         "clue.mine-spoil": mine_spoil, "clue.mine-hollow": mine_hollow,
         "clue.mine-hammer": mine_hammer, "clue.mine-antler": mine_antler, "clue.mine-step": mine_step,
+        "clue.mine-pillar": mine_pillar,
         "clue.slate-shingle": slate_shingle,
     }
     walls = {f"wall.low-stone#half{i}": wall_half(i) for i in range(3)}
@@ -958,6 +1024,7 @@ def antler_shed(bare=False):
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
+    mines["mine.gallery-fall"] = gallery_fall()
     return (
         {key: ore_rock(key) for key in ORES}
         | {

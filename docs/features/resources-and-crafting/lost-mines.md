@@ -2,9 +2,9 @@
 
 [Resources, metals and making things](README.md)
 
-| Status                | Current progress                                                                                                                                                                                                              | Last updated |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Built (mouth version) | [RCR09](../../maintainers/resources-and-crafting.md#rcr09--erebite-and-the-lost-mines) is built and checked. [RCR10](../../maintainers/resources-and-crafting.md#rcr10--walking-down-into-a-mine) (walkable gallery) is next. | 2026-12-26   |
+| Status                             | Current progress                                                                                                                                                                                                                               | Last updated |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Built (mouth + gallery experiment) | [RCR09](../../maintainers/resources-and-crafting.md#rcr09--erebite-and-the-lost-mines) and the [RCR10](../../maintainers/resources-and-crafting.md#rcr10--walking-down-into-a-mine) walkable gallery experiment are built, played and kept on. | 2026-12-26   |
 
 Jory has walked past the same three hollows for weeks. Today he notices that they lie in a line. He follows it uphill, through birches that are all the same age, to a bank of broken stone too even to be natural. Behind it is the corner of a doorway, cut square, with rock packed to the lintel.
 
@@ -75,7 +75,15 @@ The first version is worked from the doorway, in daylight. The deeper aim is a m
 - **It can always be left** by the way people came.
 - **Better things lie deeper**, so a party that prepares gets farther than one person with a pick.
 
-This needs its [own design](open-questions.md#design-tasks) (RCR-D12): enclosed space, light, the camera, hearing, finding a way in the dark, and ground that opens when a fall is cleared. Until then, layers 3 and 4 are reached from the mouth.
+### First gallery experiment
+
+Before building a full underground mine, one short cut-stone gallery stands beside the main lost mine so enclosed movement, hearing, sight and clearable falls can be proven on their own ([RCR-D12](open-questions.md#design-tasks), experiment [RCR-X4](../../projects/resources-and-crafting-tech-design.md#experiments)):
+
+- **Walk in and out under a solid roof.** An open squared mouth faces west toward the old workings. Inside, stone side walls, a stone back wall and an overhead stone roof enclose a short level passage wide enough for two people to stand or pass with care.
+- **A rockfall shuts the inner chamber.** Halfway down the gallery, fallen stone packs the passage from wall to wall and floor to roof. While it stands, nobody can walk past it, see past it or hear cleanly through it.
+- **Clearing the fall opens the way.** Breaking the rockfall with a stone maul or better yields loose stone and opens the inner chamber behind it—holding an old squared roof pillar—for everyone who enters afterward, including after a restart.
+- **Stone walls muffle sound and block sight.** Someone standing inside under the roof is hidden from people outside behind the stone walls, and voices through stone are faint or unheard compared with speaking in the open passage.
+- **What the experiment does not solve yet.** Darkness that demands a lantern or torch waits on [light](open-questions.md#design-tasks) (RCR-D4): the roof casts shade in daylight, but people can still see the far wall without a lamp. Perspective follow and shoulder cameras pull under the roof, while pure top-down overhead view still looks at the top of the roof slab until a roof cutaway is added. Until full galleries are ready, layers 3 and 4 of the lost mines stay reachable from the mouth.
 
 ## Where they lie
 

@@ -9,11 +9,12 @@
  *   clues without blocking `placeDeposits` from placing the 2.2 m mouths.
  * docs/worlds/base/resources-and-crafting.md#the-lost-mines
  */
-import type { SurfacePoint } from '@open-legend/spatial';
+import type { SceneryInstance, SurfacePoint } from '@open-legend/spatial';
 import { entitySet } from '../../entity-collection.js';
 import { rootMembershipChanged } from '../../entity-index.js';
 import { worldPlacement } from '../../spatial-state.js';
 import type { Entity, WorldState } from '../../types.js';
+import { GALLERY_FALL, GALLERY_FALL_APPEARANCE } from './natural-resources.js';
 import { baseSpatial } from './spatial-definitions.js';
 
 type Spot = readonly [x: number, z: number];
@@ -194,4 +195,135 @@ export function installLostMineClues(
     entitySet(world.entities, entity.id, entity);
     rootMembershipChanged(world, entity.id);
   }
+}
+
+/** RCR10 / RCR-X4 experimental walkable gallery beside the main lost mine.
+ * Uses flat ground at y = 0.1 (+0 LA138 surfaces), 4 stone blockers (side/back walls + roof slab),
+ * 1 west-facing entrance passage, and 1 clearable solid rockfall dividing outer vestibule from
+ * inner chamber.
+ * docs/projects/resources-and-crafting-tech-design.md#going-underground-rcr-d12 */
+export const TEST_GALLERY = {
+  minX: 78,
+  maxX: 88,
+  minZ: 62,
+  maxZ: 67,
+  wallThickness: 0.6,
+  headroom: 2.5,
+  roofThickness: 0.8,
+  rockfall: { x: 83, z: 64.5 },
+  pillar: { x: 86, z: 64.5 },
+} as const;
+
+export function galleryReservations() {
+  return [
+    {
+      minX: TEST_GALLERY.minX - 1.5,
+      maxX: TEST_GALLERY.maxX + 1.5,
+      minZ: TEST_GALLERY.minZ - 1.5,
+      maxZ: TEST_GALLERY.maxZ + 1.5,
+    },
+  ];
+}
+
+export function installTestGallery(
+  world: WorldState,
+  groundAt: (x: number, z: number) => SurfacePoint,
+): void {
+  const {
+    minX,
+    maxX,
+    minZ,
+    maxZ,
+    wallThickness: t,
+    headroom,
+    roofThickness,
+    pillar,
+  } = TEST_GALLERY;
+  const floor = Math.min(groundAt(minX, minZ).y, groundAt(maxX, maxZ).y);
+  const roofMinY = floor + headroom;
+  const wallTop = roofMinY;
+  const roofMaxY = roofMinY + roofThickness;
+  world.map.spatial.blockers.push(
+    {
+      id: 'gallery:north-wall',
+      material: 'stone',
+      movement: true,
+      sight: true,
+      acousticTransmission: 0.04,
+      bounds: {
+        min: { x: minX, y: floor - 0.1, z: minZ },
+        max: { x: maxX, y: wallTop, z: minZ + t },
+      },
+    },
+    {
+      id: 'gallery:south-wall',
+      material: 'stone',
+      movement: true,
+      sight: true,
+      acousticTransmission: 0.04,
+      bounds: {
+        min: { x: minX, y: floor - 0.1, z: maxZ - t },
+        max: { x: maxX, y: wallTop, z: maxZ },
+      },
+    },
+    {
+      id: 'gallery:east-wall',
+      material: 'stone',
+      movement: true,
+      sight: true,
+      acousticTransmission: 0.04,
+      bounds: {
+        min: { x: maxX - t, y: floor - 0.1, z: minZ + t },
+        max: { x: maxX, y: wallTop, z: maxZ - t },
+      },
+    },
+    {
+      id: 'gallery:roof',
+      material: 'stone',
+      movement: true,
+      sight: true,
+      acousticTransmission: 0.08,
+      bounds: { min: { x: minX, y: roofMinY, z: minZ }, max: { x: maxX, y: roofMaxY, z: maxZ } },
+    },
+  );
+  const midZ = (minZ + maxZ) / 2;
+  (world.map.spatial.passages ??= []).push({
+    id: 'gallery:mouth',
+    mouths: [groundAt(minX - 0.2, midZ), groundAt(minX + 0.2, midZ)],
+    width: maxZ - minZ - 2 * t,
+    height: headroom,
+  });
+  world.map.spatial.revision++;
+
+  const pillarPoint = groundAt(pillar.x, pillar.z);
+  const relic: Entity = {
+    id: 'gallery-inner-pillar',
+    name: 'Squared roof pillar',
+    appearance: 'clue.mine-pillar',
+    description:
+      'A squared stone pillar left standing to bear the roof of this old gallery. Faint pick-marks line the corner, and a narrow dark streak runs across the stone behind it.',
+    kind: 'resource',
+    spatial: baseSpatial('object'),
+    placement: worldPlacement(pillarPoint, pillarPoint.surfaceId),
+  };
+  entitySet(world.entities, relic.id, relic);
+  rootMembershipChanged(world, relic.id);
+}
+
+export function galleryScenery(
+  seed: number,
+  heightAt: (x: number, z: number) => number,
+): SceneryInstance[] {
+  const { x, z } = TEST_GALLERY.rockfall;
+  return [
+    {
+      id: 'scenery-gallery-fall',
+      appearance: GALLERY_FALL_APPEARANCE,
+      position: { x, y: Math.round(heightAt(x, z) * 1000) / 1000, z },
+      width: GALLERY_FALL.width,
+      height: GALLERY_FALL.height,
+      seed: seed + 907,
+      castShadows: true,
+    },
+  ];
 }

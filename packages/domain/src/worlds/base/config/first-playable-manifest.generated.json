@@ -497,6 +497,12 @@
     "installer": "ordinary-scenario",
     "position": { "x": 68, "y": 0.10000000000000007, "z": 72.5, "surfaceId": "terrain-5-5" }
   },
+  "gallery-inner-pillar": {
+    "id": "gallery-inner-pillar",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 86, "y": 0.10000000000000005, "z": 64.5, "surfaceId": "terrain-5-5" }
+  },
   "clue-main-slate-1": {
     "id": "clue-main-slate-1",
     "change": "retained",

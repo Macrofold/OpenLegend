@@ -1,4 +1,5 @@
 import { openingContentReservations } from './opening-content.js';
+import { galleryReservations } from './lost-mines.js';
 import { watchpostReservations } from './watchpost.js';
 import { canStand } from '@open-legend/spatial';
 import { entityGet, entitySet } from '../../entity-collection.js';
@@ -19,6 +20,7 @@ export function baseResourceReservations(
     ...opening.campReservations,
     ...openingContentReservations(opening.content),
     ...watchpostReservations(opening.content.watchpostOffset),
+    ...galleryReservations(),
     ...sources.flatMap((source) => {
       if (source.placement.kind !== 'anchor') return [];
       const anchor = opening.anchors[source.placement.anchor]!;

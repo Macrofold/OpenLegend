@@ -183,6 +183,8 @@ impl MoveAdvanceCursor {
                 )?;
             }
             core.settle_scenery(&target)?;
+            // Clearing or adding a solid scenery barrier replaces the scene cut used by this continuation.
+            self.binding.geometry_revision = core.state.geometry_revision();
         }
         let event = core.stage_event(EventEmissionIntent {
             event_type: event_type.clone(),

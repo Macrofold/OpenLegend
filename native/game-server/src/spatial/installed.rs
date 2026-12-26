@@ -6,6 +6,7 @@ use super::{
     recast::Recast,
 };
 use openlegend_simulation::{
+    SceneryBarriers,
     assembly::{RoutingObservations, scene::StructureScene},
     hearth::wall::Walls,
     geometry::{
@@ -60,21 +61,32 @@ struct DerivedMesh {
     recast: Recast,
 }
 
-/// What one person's routes count on: the buildings that they know, and every wall. A
-/// wall only slows people, so nothing is given away when a route counts one unseen.
+/// What one person's routes count on: the buildings that they know, every low wall, and
+/// public solid scenery barriers (such as clearable falls). Walls and scenery are public map
+/// state, so including them reveals no private structure.
 struct PersonalView {
     known: Option<Arc<RoutingObservations>>,
     walls: Option<Arc<Walls>>,
+    barriers: Option<Arc<SceneryBarriers>>,
 }
 
 impl PersonalView {
-    fn matches(&self, known: Option<&Arc<RoutingObservations>>, walls: Option<&Arc<Walls>>) -> bool {
-        self.known.as_ref() == known
-            && match (&self.walls, walls) {
-                (Some(old), Some(new)) => Arc::ptr_eq(old, new),
+    fn matches(
+        &self,
+        known: Option<&Arc<RoutingObservations>>,
+        walls: Option<&Arc<Walls>>,
+        barriers: Option<&Arc<SceneryBarriers>>,
+    ) -> bool {
+        fn same_arc<T>(old: &Option<Arc<T>>, new: Option<&Arc<T>>) -> bool {
+            match (old, new) {
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
                 (None, None) => true,
                 _ => false,
             }
+        }
+        self.known.as_ref() == known
+            && same_arc(&self.walls, walls)
+            && same_arc(&self.barriers, barriers)
     }
 }
 
@@ -220,7 +232,12 @@ impl InstalledSpatial {
             }
             RoutingScope::Character(_) if !planning_fields => (physical.clone(), None),
             RoutingScope::Character(known) => (
-                self.personal(known.as_ref(), structures.and_then(|cut| cut.walls()), budget)?,
+                self.personal(
+                    known.as_ref(),
+                    structures.and_then(|cut| cut.walls()),
+                    structures.and_then(|cut| cut.barriers()),
+                    budget,
+                )?,
                 known.as_ref().map(PlanningGeometry::Observed),
             ),
         };
@@ -251,14 +268,15 @@ impl InstalledSpatial {
         &self,
         known: Option<&Arc<RoutingObservations>>,
         walls: Option<&Arc<Walls>>,
+        barriers: Option<&Arc<SceneryBarriers>>,
         budget: &ByteBudget,
     ) -> Result<Arc<SpatialProvider>, SpatialError> {
-        if known.is_none() && walls.is_none() {
+        if known.is_none() && walls.is_none() && barriers.is_none() {
             return Ok(self.base.clone());
         }
         let mut saved = self.observed.lock().map_err(|_| SpatialError::InvalidMap)?;
         if let Some((previous, scene)) = saved.as_ref()
-            && previous.matches(known, walls)
+            && previous.matches(known, walls, barriers)
         {
             return Ok(scene.clone());
         }
@@ -271,11 +289,16 @@ impl InstalledSpatial {
             || {
                 known.into_iter().flat_map(|known| known.blockers())
                     .chain(walls.into_iter().flat_map(|walls| walls.blockers()))
+                    .chain(barriers.into_iter().flat_map(|barriers| barriers.blockers()))
             },
             walls.map(|walls| walls.travel().clone()),
             budget,
         )?);
-        let view = PersonalView { known: known.cloned(), walls: walls.cloned() };
+        let view = PersonalView {
+            known: known.cloned(),
+            walls: walls.cloned(),
+            barriers: barriers.cloned(),
+        };
         *saved = Some((view, scene.clone()));
         Ok(scene)
     }
