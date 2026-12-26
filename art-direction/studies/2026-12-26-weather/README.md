@@ -1,18 +1,18 @@
 # Weather evidence — December 26, 2026
 
-What the finished first build of [weather](../../../docs/features/weather/README.md) looks and sounds like, and the tools that made and measured it. Developer asked for the upload so that whoever continues [making it more realistic](../../../docs/maintainers/weather.md#realism) has everything. Nothing here is an approved look. Developer called the falling snow and rain great, and the snow on sides, the wet bark and the ground fake.
+What the finished first build of [weather](../../../docs/features/weather/README.md) looks and sounds like, and what it costs. Developer asked for the upload so that whoever continues [making it more realistic](../../../docs/maintainers/weather.md#realism) has everything. Nothing here is an approved look. Developer called the falling snow and rain great, and the snow on sides, the wet bark and the ground fake.
 
 **Private in S3.** Bucket role `art-studies`, access `curated-private`. The [index](weather-evidence.index.json) names the exact release and every file with its SHA-256. No file is in Git.
 
 ## Get the files
 
-Sign in to AWS first (`aws login --profile openlegend --region us-east-2`), then from the repository root:
+From a computer set up for the [shared art records](../../../docs/asset-workflow.md#shared-asset-authority) (sign-in, certificate and allowed address), run in the repository root:
 
 ```sh
 pnpm assets workspace --all --index art-direction/studies/2026-12-26-weather/weather-evidence.index.json --output /absolute/folder/outside/the/repository
 ```
 
-Use `--prefix pictures/defects` in place of `--all` for one folder. The scripts have a small release of their own: use `--index art-direction/studies/2026-12-26-weather/weather-tools.index.json`. It replaces the older `tools.tar.gz` in the evidence. The archive's own `README.md` describes every folder.
+Use `--prefix pictures/defects` in place of `--all` for one folder. Everything is 2 GB. Restore one folder at a time: two restores at once clash. The archive's own `README.md` describes every folder. Skip its `tools.tar.gz`, which only ran on the computer that made it: the [look kit](../../../apps/unreal/tools/look/README.md) replaces it.
 
 ## Look at these first
 
@@ -28,7 +28,7 @@ Paths are inside the archive. All pictures are 1920 × 1080, at High, from commi
 | What does a strike look like from start to scar? | `films/strike-low-final.mp4`, `films/strike-usual-camera.mp4`                                          |
 | What does the weather sound like?                | `sounds/` (sixteen samples, not yet judged by ear)                                                     |
 | What does it cost?                               | `measurements/client/gpu-4` beside `measurements/client/gpu-base-2`, summarized in the [tracker](../../../docs/maintainers/weather.md#unreal-client-december-25-2026) |
-| How do I take the same pictures? | The newer [tools release](weather-tools.index.json), then [How to change and check the look](../../../docs/projects/weather-tech-design.md#how-to-change-and-check-the-look) |
+| How do I take the same pictures? | The [look kit](../../../apps/unreal/tools/look/README.md): `views/defects.txt` and `views/bark.txt` |
 
 ## Views to repeat
 

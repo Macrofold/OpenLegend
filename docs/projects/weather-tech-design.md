@@ -299,12 +299,12 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 | Sound           | Built, never heard by a person: [WE6](#experiments)                                                                                                                                                                                                                                               |
 | Balance         | Waits for a person to play the 14-day cycle: [WX19](../maintainers/weather.md#delivery). In a week without a fire the player is Freezing from day 5 about 14:00 to day 7 about 07:00, and no NPC lit one                                                                                          |
 | Real AI choices | NPCs are offered real roofs and fires. Whether a live model picks them sensibly is untested, because the runs spent nothing on AI                                                                                                                                                                 |
-| Branch          | Continue on `weather-realism`, checked out at `/Volumes/OLWeather0449/checkout`. It starts from the end of `claude/kind-darwin-06c6c8`, which left `0449f1963`. Nothing is pushed or merged                                                                                                       |
+| Branch | Continue on `weather-realism` on `origin`. It left `main` at `0449f1963` and is not merged |
 | Newer `main`    | `30d9eacbc` adds felling, stone walls and workshops. A trial merge on December 26 conflicts in 24 files. The large ones are `import_current_art.py` (289 lines), `OpenLegendScene.h` (147), `packages/protocol/src/index.ts` (80) and `OpenLegendScenery.cpp` (42). The rest are a few lines each |
 
 **Work order for the look.** First the reflection and roughness steps of WX28. They need only shader edits and are the strongest cause of the plastic look: wet ground reflects about twice as much sky as real water. Then the relief and litter of WX29, then WX27, then WX30. One visible change at a time, each with **Before | After** from the same views.
 
-**Merge `main` after this work, not before.** The build folder on the drive holds art imported before `main` gained felling and workshops, so a merged checkout needs a full new import first. Until then keep new shader code in `WeatherSurface.ush` or a new `.ush` file, and new ground pieces in a file of their own. That keeps the merge from growing.
+**Merge `main` after this work, not before.** The merge conflicts in 24 files, conflicts are resolved [with Developer](../../.agents/skills/openlegend-rebase/SKILL.md#conflict-resolution), and `main` changes what the fixed views show, so the **Before** pictures would no longer compare. Until then keep new shader code in `WeatherSurface.ush` or a new `.ush` file, and new ground pieces in a file of their own. That keeps the merge from growing.
 
 ### Learnings so far
 
@@ -316,7 +316,7 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 - Rain and snow are drawn after the engine smooths the picture over several frames. Before that, they lost half their strength in motion and looked right only when paused. **Always check moving things with the game running.**
 - Snow is kept darker than real snow (0.57, 0.62, 0.70), because the game's exposure is fixed and flakes must still show against it.
 - Below roughness 0.3 the engine searches the picture for reflections. On wet ground that cost 5.3 ms, more than the rain.
-- Cloud shadows cost a quarter of each frame until their map was made small. Measure before blaming weather: smoothing alone takes 28 ms and the game runs at 10 to 14 frames a second on this Mac on a clear day too.
+- Cloud shadows cost a quarter of each frame until their map was made small. Measure before blaming weather: smoothing alone takes 28 ms and the game ran at 10 to 14 frames a second on the M4 Mac mini that measured it, on a clear day too.
 - Three surface paths exist: `OLGroundWeather`, `OLBarkWeather` and leaves, and the `OLCoat` overlay for people, animals and props. A change to one leaves the others as they were.
 - Metal allows 16 samplers and the ground uses all of them. Weather pictures are read with `Load`. A new ground texture must share a sampler or replace something.
 - `OLDry` returns early on a dry day so that a clear day costs and looks as before. Changes to dry ground belong in `OutdoorSurface.ush`, not in the weather file.
@@ -332,47 +332,31 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 
 **The tools**
 
-- One local Unreal client at a time, always in the background. `play.py` waits its turn. Never close another session's client, cache server, database or drive.
-- Editing one shared file must not rebuild everything. `build.sh` puts back the shared header settings that Unreal rewrites, skips its last Xcode step, and copies files only when their content changed. Without that each C++ build took about 20 minutes on a busy Mac.
-- Use the private Zen cache in `env.sh`. The default one shut down another session's cache server.
-- A world cannot be edited by hand. The server refuses rules that differ from the ones it saved. Make a fresh one with `world-weather.sh`.
-- The server gives a database query 5 seconds and then fails to start on a busy Mac (`E57014`). `film.sh` retries. `patient.sh` makes a copy without that limit, for pictures only and never for timing.
+- One Unreal client at a time on a computer, always in the background. The kit waits its turn. Never close another session's client, cache server or database.
+- Editing one shared file must not rebuild everything. The kit puts back the shared header settings that Unreal rewrites, skips its last Xcode step, and copies files only when their content changed. Without that each C++ build took about 20 minutes on a busy Mac.
+- The kit runs a private asset cache server (Zen). An editor using the default one shut down another session's.
+- A world cannot be edited by hand. The server refuses rules that differ from the ones it saved. Make a fresh one.
+- The server gives a database query 5 seconds and then fails to start on a busy Mac (`E57014`). Try again.
 - A Lab copy of a world fails with 503 unless the database has the synced art catalogue.
-- The game shows nothing until graphics pipelines compile. For pictures the scripts turn that off. `timing.sh` leaves it on, because a stutter would spoil the numbers.
+- The game shows nothing until graphics pipelines compile. For pictures the kit turns that off. For timings it leaves it on, because a stutter would spoil the numbers.
 - `ol.camera reset` pulls back further than the first view of a session, so reset before every "usual" picture.
-- The internal disk is nearly full (10.7 GB free on December 26) and Unreal's memory overflow grows there. Pictures and timings refuse to start below 8 GB. If the disk runs out, stop and tell Developer.
-- Local `.env` points at a plain-HTTP server on port 3210, while the Rust server accepts only HTTPS for a real sign-in. The scripts use local mode instead.
-- Unreal itself sometimes crashes at start inside its memory tracker on this Mac. `main` records it since `c228ea3b7`. Start again.
+- Unreal's memory overflow grows on the system disk, so the kit refuses to start when that is nearly full. If a disk runs out, stop and tell Developer.
+- A real sign-in needs an HTTPS server. The kit serves its worlds in local mode instead, which needs no account.
+- Unreal itself sometimes crashes at start inside its memory tracker. `main` records it since `c228ea3b7`. Start again.
 - `regenerate_art.py` calls the importer's builders by name. `main` renamed `make_fire_materials` to `make_noise_materials` and added more, so its `GROUPS` need an update after a merge.
 
 ### How to change and check the look
 
-Everything heavy lives on the drive `/Volumes/OLWeather0449`. If it is missing, open `/Volumes/Extreme SSD 1/openlegend-weather-0449f1963/OLWeather0449.sparseimage`. The same scripts are in S3 as the [tools release](../../art-direction/studies/2026-12-26-weather/README.md#get-the-files). On December 26 a fresh world, the game and a ground shader rebuild (2 minutes 15 seconds) all worked from that checkout. A C++ build from it was not tried.
+Use the [look kit](../../apps/unreal/tools/look/README.md). It sets up an Apple silicon Mac from this branch, rebuilds only what an edit changed, takes the same 24 pictures of every build in the background, and measures graphics cost. Its guide has the commands.
 
-```sh
-export REPO=/Volumes/OLWeather0449/checkout          # Always set it. The default is the first, retired worktree.
-source /Volumes/OLWeather0449/tools/env.sh
-(cd $REPO && pnpm install --frozen-lockfile)         # Only in a new checkout.
-
-$OLW/tools/build.sh art terrain                      # After a shader or material edit. Groups are in regenerate_art.py.
-$OLW/tools/build.sh cpp                              # After a C++ edit.
-$OLW/tools/build.sh editor && $OLW/tools/build.sh cook   # After adding or removing an asset.
-
-$OLW/tools/world-weather.sh NAME                     # A fresh world, in the background. Use a new NAME each time.
-grep -o "ol_weather_[0-9a-f]*" $OLW/logs/world-NAME.log | head -1    # Its database.
-WORLD=NAME $OLW/tools/take.sh defects DATABASE $OLW/app/Mac/OpenLegend.app $OLW/server-patient/final-3
-echo q > $OLW/run/NAME.in                            # Stops the world and drops its database.
-```
-
-- `take.sh NAME` runs `tools/scripts/NAME.txt` and writes to `frames/NAME`. `defects` and `bark` hold the 24 fixed views. A take needs about three minutes and writes over the last one. For each new build, copy the script under a new name and change the folder inside it.
-- `timing.sh NAME APP WORLD DATABASE` times rain, blizzard, lying snow and wet ground in sun, each against the clear spells on both sides of it. It waits for a calm Mac, prints milliseconds and keeps them in `frames/timing-NAME`. To judge a change, time `build-1600` and the new build one after the other in the same world. The older `gpu_round.sh` no longer runs, because the database of its world is gone.
-- `upload.sh FOLDER ASSET_ID "TITLE" INDEX` keeps a finished folder of our own pictures privately in S3 and writes the index that belongs in Git. Run it again after an interruption. If the sign-in has expired, keep the folder on the drive and upload it later.
+- Its first build, from the commit you start on, is **Before**. The `defects` and `bark` pictures of [December 26](../../art-direction/studies/2026-12-26-weather/README.md#views-to-repeat) came from the same client code and the same view files, so the two sets should match apart from moving water, plants and flakes. If they do not, find out why first.
+- A take needs about three minutes and an edited ground shader about as long, on a Mac without other heavy work.
+- To judge cost, time the first build and the new build one after the other in the same world. Numbers from another computer do not compare, so measure **Before** again rather than using the tracker's.
 - [`ol.Weather`](#displayed-weather) sets any weather, `ol.timeofday HOUR` the light, and `ol.camera YAW PITCH DISTANCE HEIGHT FOV` a low view of the player.
-- `/Volumes/OLWeather0449/app/build-1600/OpenLegend.app` is the build Developer saw. Keep it for **Before**.
 
 ### References in use
 
-- [Evidence in S3](../../art-direction/studies/2026-12-26-weather/README.md): pictures, films, sounds, timings and tools, with the command that restores them.
+- [Evidence in S3](../../art-direction/studies/2026-12-26-weather/README.md): pictures, films, sounds and timings, with the command that restores them.
 - Research: [snow on sides](../research/weather/unreal-rendering.md#snow-on-sides-edges-and-bases), [wet surfaces](../research/weather/unreal-rendering.md#wet-surfaces-without-a-plastic-look), [ground relief](../research/weather/unreal-rendering.md#ground-relief-and-scatter), [reference pictures](../research/weather/reference-pictures.md).
 - Results: [tracker](../maintainers/weather.md#measurements). Fixed faults and their causes: [December 25](../changelog/detailed/2026-12-25.md).
-- [Client guide](../../apps/unreal/README.md) for the project's own background driver and rules.
+- [Look kit](../../apps/unreal/tools/look/README.md) for building, pictures and timings, and the [client guide](../../apps/unreal/README.md) for the background driver and rules.

@@ -74,6 +74,8 @@ The full-art package builds the [stone hearth and split logs](tools/hearth.py) i
 
 ## Background Mac gameplay checks
 
+To change a shader or the C++ and photograph or time the result from the same views, use the [look kit](tools/look/README.md). It sets up a fresh Mac, rebuilds only what changed and runs this driver for you.
+
 The default [playtest driver](tools/playtest-mac.py) needs a trusted **Mac Development** package with matching playtest code and a disposable [local server](#optional-local-mac-smoke-check). Check for an [existing client](#mac-profiling) first. Use the server’s world ID. Set `--port` to the server port for direct play or the relay port when [simulating a lost acknowledgement](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release). Start in a fresh private output directory outside the checkout. Frames and the exit log can contain private gameplay.
 
 On Mike’s Mac, look for a compatible copy under `~/Library/Application Support/OpenLegend/Playtests/`. Check its `README.txt` for the source, cooked content and executable hash before reuse. A rebuilt executable needs its own identity even when the original cook is unchanged.

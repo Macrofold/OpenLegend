@@ -4,6 +4,8 @@ import hashlib
 import io
 import shutil
 import tempfile
+import time
+from http.client import HTTPException
 from urllib.request import urlopen
 import zipfile
 
@@ -25,8 +27,18 @@ def prepare(source, output, survey):
         with ((source / (tile + ".zip")).open("rb") if source else tempfile.TemporaryFile()) as handle:
             if not source:
                 url = "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/2/"
-                with urlopen(url + tile, timeout=90) as response:
-                    shutil.copyfileobj(response, handle)
+                # The survey server sometimes ends a transfer early. Start that tile again.
+                for pause in (2, 5, 15, 30, None):
+                    try:
+                        with urlopen(url + tile, timeout=90) as response:
+                            shutil.copyfileobj(response, handle)
+                        break
+                    except (OSError, HTTPException):
+                        if pause is None:
+                            raise
+                        handle.seek(0)
+                        handle.truncate()
+                        time.sleep(pause)
             with zipfile.ZipFile(handle) as archive:
                 raster, = [entry for entry in archive.namelist() if entry.endswith("_DTM_2m.tif")]
                 data = archive.read(raster)
