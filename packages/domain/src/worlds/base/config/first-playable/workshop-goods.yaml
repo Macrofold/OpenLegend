@@ -153,6 +153,17 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: night_glass
+    revision: 1
+    version: 1
+    name: Night glass
+    nameForm: mass
+    gatherLabel: Gather night glass
+    description: Glossy black volcanic glass that fractures into razor-sharp flakes, prized for keen brittle blades and dark mirrors.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
   # Worked materials
   - id: charcoal
     revision: 1

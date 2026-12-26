@@ -21,6 +21,7 @@ import {
   LIMESTONE_ROCK,
   MINE_MOUTH,
   MINE_MOUTH_APPEARANCE,
+  NIGHT_GLASS_ROCK,
   ORE_ROCK,
   SHED_ANTLER_SIZE,
   SLATE_ROCK,
@@ -31,6 +32,7 @@ type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: nu
 const CLAY = 'clay.bank';
 const LIMESTONE = 'stone.limestone';
 const SLATE = 'stone.slate';
+const NIGHT_GLASS = 'stone.night-glass';
 const ANTLER = 'antler.shed';
 export const MAIN_DEPOSITS: Deposits = {
   'ore.copper': [
@@ -131,6 +133,11 @@ export const MAIN_DEPOSITS: Deposits = {
     [88.5, 74.5],
     [94.5, 18.5],
   ],
+  [NIGHT_GLASS]: [
+    [108.5, 85.5],
+    [114.5, 88.5],
+    [120.5, 88.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -206,6 +213,12 @@ export const RIDGE_DEPOSITS: Deposits = {
     [143.5, 166.5],
     [196.5, 146.5],
   ],
+  [NIGHT_GLASS]: [
+    [188.5, 12.5],
+    [194.5, 18.5],
+    [190.5, 152.5],
+    [208.5, 152.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -257,11 +270,13 @@ export function placeDeposits(
           ? LIMESTONE_ROCK
           : appearance === SLATE
             ? SLATE_ROCK
-            : appearance === ANTLER
-              ? SHED_ANTLER_SIZE
-              : appearance === MINE_MOUTH_APPEARANCE
-                ? MINE_MOUTH
-                : ORE_ROCK;
+            : appearance === NIGHT_GLASS
+              ? NIGHT_GLASS_ROCK
+              : appearance === ANTLER
+                ? SHED_ANTLER_SIZE
+                : appearance === MINE_MOUTH_APPEARANCE
+                  ? MINE_MOUTH
+                  : ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {

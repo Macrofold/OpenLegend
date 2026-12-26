@@ -473,6 +473,7 @@ const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
 export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
 export const SLATE_ROCK = { height: 0.85, width: 1.45 };
+export const NIGHT_GLASS_ROCK = { height: 0.9, width: 1.35 };
 export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
@@ -624,6 +625,19 @@ const ORES: readonly Ore[] = [
     tools: picksFrom('bronze_pick'),
     needs: 'You need a bronze pick or better.',
     radius: SLATE_ROCK.width / 2,
+  },
+  {
+    id: 'night-glass-flow',
+    appearance: 'stone.night-glass',
+    name: 'night glass flow',
+    item: 'night_glass',
+    ore: 'night glass',
+    nameForm: 'mass',
+    quantity: 4,
+    stone: 2,
+    seconds: 720,
+    ...STEEL_AND_UP,
+    radius: NIGHT_GLASS_ROCK.width / 2,
   },
 ];
 const oreKinds = (): [string, SceneryKind][] =>

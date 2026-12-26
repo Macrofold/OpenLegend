@@ -4714,6 +4714,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "night_glass",
+        "version": 1,
+        "name": "Night glass",
+        "nameForm": "mass",
+        "description": "Glossy black volcanic glass that fractures into razor-sharp flakes, prized for keen brittle blades and dark mirrors.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather night glass"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "charcoal",
         "version": 1,
         "name": "Charcoal",

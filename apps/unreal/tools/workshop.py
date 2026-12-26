@@ -32,6 +32,7 @@ OLD_TIMBER, ANTLER = (.092, .058, .035), (.36, .30, .22)
 EREBITE_ORE, EREBITE_BAR, EREBITE_VEIN = (.036, .024, .062), (.046, .032, .076), (.13, .058, .22)
 LIMESTONE_PALE, LIMESTONE_SEAM, LIME_WHITE = (.58, .54, .44), (.41, .37, .29), (.78, .76, .70)
 SLATE_DARK, SLATE_CLEAVE, SLATE_SPLIT = (.078, .105, .148), (.135, .175, .235), (.115, .148, .200)
+NIGHT_GLASS, NIGHT_GLASS_EDGE, BASALT_ASH = (.014, .016, .022), (.042, .054, .072), (.048, .046, .044)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -57,6 +58,7 @@ PILES = {
     "limestone": ("rubble", LIMESTONE_PALE, STONE), "lime": ("lumps", LIME_WHITE, ASH),
     "slate": ("slabs", SLATE_DARK, STONE), "slates": ("slates", SLATE_SPLIT, STONE),
     "great_antler": ("antler", ANTLER, ASH),
+    "night_glass": ("glass", NIGHT_GLASS, METAL),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -520,6 +522,27 @@ def pile(name):
             row, col = i // 2, i % 2
             block(part, ((col - .5) * .13 + rng.uniform(-.012, .012), .010 + row * .017, rng.uniform(-.02, .02)),
                   (.16, .012, .22), rng.uniform(-.08, .08), shade(tint, .88 + .10 * ((i + row) % 3)), kind, bevel=.003)
+    elif shape == "glass":
+        # Glossy jet-black conchoidal obsidian chunks and sharp fractured volcanic glass flakes (no bricks or pencils).
+        chunks = [
+            ((-.05, .00, .02), (.14, .11, .12), .30, NIGHT_GLASS),
+            ((.07, .00, -.03), (.13, .10, .15), -1.15, NIGHT_GLASS_EDGE),
+            ((.00, .00, -.09), (.12, .08, .11), .85, NIGHT_GLASS),
+            ((-.09, .00, -.06), (.10, .07, .12), 2.10, NIGHT_GLASS_EDGE),
+            ((.08, .00, .08), (.11, .07, .10), -.55, NIGHT_GLASS),
+            ((.01, .065, .01), (.13, .09, .11), .50, NIGHT_GLASS_EDGE),
+            ((-.04, .055, -.04), (.09, .065, .10), -1.65, NIGHT_GLASS),
+        ]
+        for center, size, yaw, tint_c in chunks:
+            worn_fragment(part, sphere(2), rng, center, size, yaw, METAL,
+                          shade(tint_c, rng.uniform(.85, 1.20)), soot=0., power=7.5)
+        # Thin curved razor flakes spilled around the base of the obsidian pile.
+        for i in range(6):
+            a = tau * i / 6 + .25
+            r = rng.uniform(.11, .16)
+            worn_fragment(part, sphere(1), rng, (r * cos(a), .005, r * sin(a)),
+                          (.085, .026, .052), a + .4, METAL,
+                          shade(NIGHT_GLASS_EDGE, rng.uniform(.9, 1.25)), soot=0., power=7.0)
     elif shape == "antler":
         # Full sweeping royal stag antler lying mostly flat so top-down menu icons and ground piles
         # show every curved tine clearly against the background.
@@ -1021,6 +1044,58 @@ def antler_shed(bare=False):
     return fit_unit_box(part)
 
 
+def night_glass_flow():
+    """Frozen glossy black volcanic glass flow: swept jagged obsidian fins breaking through a dark basalt crust."""
+    part, rng = new_part(), Random("stone.night-glass.v3")
+    fine, coarse = sphere(3), sphere(2)
+
+    def swept_lobe(center, size, yaw, dip, tint, seed_mesh, pw=3.2):
+        """A sharp tapered obsidian ridge tilted along the frozen lava flow, seated cleanly at y>=0."""
+        tmp = new_part()
+        worn_fragment(tmp, seed_mesh, rng, (0., 0., 0.), size, 0., METAL, tint, soot=0., power=pw)
+        cd, sd = cos(dip), sin(dip)
+        cy, sy = cos(yaw), sin(yaw)
+        base_v = len(part["positions"]) // 3
+        p, n = tmp["positions"], tmp["normals"]
+        for k in range(0, len(p), 3):
+            x, y, z = p[k], p[k + 1], p[k + 2]
+            # Taper sharply toward the crest so obsidian fins end in keen glassy ridges instead of flat blocks.
+            taper = max(.16, 1.0 - .78 * max(0., y / max(.01, size[1])))
+            x *= taper
+            tx, ty = x * cd - y * sd, x * sd + y * cd
+            part["positions"].extend((center[0] + tx * cy - z * sy, max(0., center[1] + ty), center[2] + tx * sy + z * cy))
+            nx, ny, nz = n[k], n[k + 1], n[k + 2]
+            tnx, tny = nx * cd - ny * sd, nx * sd + ny * cd
+            part["normals"].extend(unit((tnx * cy - nz * sy, tny, tnx * sy + nz * cy)))
+        part["colors"].extend(tmp["colors"])
+        part["uvs"].extend(tmp["uvs"])
+        part["indices"].extend(i + base_v for i in tmp["indices"])
+
+    # Low rough basalt flow apron anchoring the volcanic glass to the ground.
+    worn_fragment(part, coarse, rng, (-.04, .00, .02), (.94, .19, .84), .24, STONE, shade(BASALT_ASH, .74), soot=.14, power=3.8)
+    worn_fragment(part, coarse, rng, (.22, .00, -.12), (.54, .16, .56), -.40, STONE, shade(BASALT_ASH, .66), soot=.14, power=4.0)
+    # Sweeping glossy obsidian flow ridges leaning in one volcanic surge direction (keen glassy crests, conchoidal gloss).
+    ridges = [
+        ((-.06, .04, .00), (.40, .86, .66), .28, .36, NIGHT_GLASS, fine, 3.0),
+        ((.14, .04, .08), (.34, .68, .56), .18, .42, NIGHT_GLASS_EDGE, fine, 3.2),
+        ((-.22, .03, .14), (.32, .56, .48), .40, .34, NIGHT_GLASS_EDGE, fine, 3.1),
+        ((.06, .03, -.24), (.34, .62, .44), .12, .38, NIGHT_GLASS, coarse, 3.0),
+        ((.26, .02, -.10), (.28, .44, .38), .05, .44, NIGHT_GLASS_EDGE, coarse, 3.4),
+        ((-.24, .02, -.16), (.28, .48, .36), .46, .32, NIGHT_GLASS, coarse, 3.2),
+    ]
+    for center, size, yaw, dip, tint, m, pw in ridges:
+        swept_lobe(center, size, yaw, dip, shade(tint, rng.uniform(.86, 1.16)), m, pw)
+    # Sharp spalled obsidian flakes littered around the frozen lava toe.
+    for i in range(10):
+        a = tau * i / 10 + rng.uniform(-.22, .22)
+        r = rng.uniform(.34, .46)
+        w = rng.uniform(.11, .19)
+        worn_fragment(part, coarse, rng, (r * cos(a), .01, r * sin(a)),
+                      (w, w * .30, w * .68), rng.uniform(0., tau), METAL,
+                      shade(NIGHT_GLASS_EDGE if i % 2 else NIGHT_GLASS, rng.uniform(.85, 1.25)), soot=0., power=4.2)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
@@ -1032,6 +1107,7 @@ def grounds():
             "clay.dug": clay_bank(True),
             "stone.limestone": limestone_outcrop(),
             "stone.slate": slate_ledge(),
+            "stone.night-glass": night_glass_flow(),
             "antler.shed": antler_shed(False),
             "antler.rub": antler_shed(True),
         }
