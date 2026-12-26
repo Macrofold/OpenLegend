@@ -174,12 +174,19 @@ impl CommandCursor {
         let NativeCommand::Craft { recipe_id, .. } = &self.command else {
             return Err(ExecutionError::Invariant);
         };
-        let installed = &core.state.installed;
+        let installed = core.state.installed.clone();
         let method = installed
             .retained
             .manufacture
             .get(recipe_id)
             .ok_or(ExecutionError::Invariant)?;
+        let beside = method.station.as_deref().and_then(|kind| {
+            let here = core.state.physical.entities.get(actor)?;
+            crate::hearth::nearest_station(core.state, here, kind)?.world_position()
+        });
+        if let Some(place) = beside {
+            core.physical().face(actor, place)?;
+        }
         let event = &installed.ordinary_actions.value().action_started_event;
         let profile = &installed.content.profile;
         let wording = crate::worlds::activity_display::craft_words((&profile.id, profile.version))

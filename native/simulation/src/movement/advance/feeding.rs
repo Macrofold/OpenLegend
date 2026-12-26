@@ -20,7 +20,16 @@ impl MoveAdvanceCursor {
     ) -> Result<Progress, ExecutionError> {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
-        self.start_target_work(core, action.replans)?;
+        let placed = || core.state.physical.entities.get(action.target_id.as_ref()?)
+            .filter(|target| target.hearth.is_some())?.world_position();
+        let place = action.hearth_work.as_ref().map(|work| work.site.point())
+            .or_else(|| action.scenery_work.as_ref()?.point)
+            .or_else(placed);
+        let replans = action.replans;
+        if let Some(place) = place {
+            core.physical().face(&self.actor_id, place)?;
+        }
+        self.start_target_work(core, replans)?;
         self.phase = Phase::Done;
         Ok(Progress::Complete)
     }

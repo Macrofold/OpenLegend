@@ -74,7 +74,7 @@ COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment
 SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
                 "tools/prepare_relief.py",
                 "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/workshop.py", "tools/grizzly.py",
-                "tools/felled.py", "tools/goods_pictures.py", "tools/work_sounds.py", *WORLD_SHADERS,
+                "tools/felled.py", "tools/goods_pictures.py", "tools/made_goods.py", "tools/work_sounds.py", *WORLD_SHADERS,
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART, STAGE_RUNTIME_CHARACTERS)
 
 

@@ -123,6 +123,17 @@ struct FSupplies
     TArray<FString> Stations;
 };
 
+// A kept tool's row only names it. Its picture comes from a method that makes or uses it.
+FObject Pictured(const FObject& View, const FObject& Tool)
+{
+    const FString Id = String(Tool, TEXT("definitionId"));
+    for (const auto& Recipe : Array(View, TEXT("recipes")))
+        for (const TCHAR* Part : {TEXT("outputs"), TEXT("ingredients")})
+            for (const auto& Entry : Array(Record(Recipe), Part))
+                if (const auto Item = Record(Entry); SameWireText(String(Item, TEXT("definitionId")), Id)) return Item;
+    return Tool;
+}
+
 FString StationKind(const FObject& Recipe) { return String(Object(Recipe, TEXT("station")), TEXT("kind")); }
 
 FString StationName(const FObject& Recipe, bool bArticle)
@@ -564,7 +575,8 @@ private:
             Details->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
                 SNew(SBox).MinDesiredHeight(44).Visibility(Shown)[SNew(SBorder).BorderImage(&Style.Hud).Padding(4)[
                     SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[MakeItemArt(Row, bArt, 34)]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[
+                        MakeItemArt(bTool ? Pictured(Session->GetView(), Row) : Row, bArt, 34)]
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(String(Row, TEXT("name")))]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0)[
                         SNew(STextBlock).Font(Style.Action(10.5f))

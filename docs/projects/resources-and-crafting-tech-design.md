@@ -1,8 +1,8 @@
 # Resources, metals and making things: technical design
 
-| Status      | Current progress                                                                                                  | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Designed. The [tracker](../maintainers/resources-and-crafting.md) says which steps are built and what is checked. | 2026-12-25   |
+| Status      | Current progress                                                                                                         | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Stages 1 and 2 are built. The [tracker](../maintainers/resources-and-crafting.md) says what is checked and what is left. | 2026-12-25   |
 
 This page says how to build stages 1 and 2 of the [resources and crafting specification](../features/resources-and-crafting/README.md). The [bundled world profile](../worlds/base/resources-and-crafting.md) owns every number, and the [limits page](../limits/resources-and-crafting.md) owns every cap. Later stages wait for their own [design tasks](../features/resources-and-crafting/open-questions.md#design-tasks).
 
@@ -178,7 +178,7 @@ The build panel already lists hearth choices. It shows several materials, and it
 
 ## 6. Looks
 
-Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. [`goods_pictures.py`](../../apps/unreal/tools/goods_pictures.py) draws each material's menu picture from the model of its pile. Other items without approved art show the icon of their group. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
+Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. [`goods_pictures.py`](../../apps/unreal/tools/goods_pictures.py) draws each material's menu picture from the model of its pile. It draws tools, weapons, armor, storage and jewelry from [`made_goods.py`](../../apps/unreal/tools/made_goods.py), which models each shape once and colors it for every metal. Other items without approved art show the icon of their group. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
 
 ## Checks on cost
 
@@ -199,10 +199,12 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 | ID     | Change                                        | Why it isn't certain                                                                     | Compare before and after                                                                                          | State       |
 | ------ | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------- |
-| RCR-X1 | Method rows without counts, plus a count list | It changes a message that every open client reads, and an error would show wrong amounts | Bytes of the first view and of the view after one item changes. Counts shown against the bag for 20 mixed changes | Not started |
+| RCR-X1 | Method rows without counts, plus a count list | It changes a message that every open client reads, and an error would show wrong amounts | Bytes of the first view and of the view after one item changes. Counts shown against the bag for 20 mixed changes | Built, on   |
 | RCR-X2 | Workshop pieces block walking                 | It adds solid shapes that no fence owns to route finding, sight and remembered places    | Route time and failures at a camp with ten pieces, for players, NPCs and animals. Nobody gets stuck beside one    | Not started |
 
 Each is tested alone, on correctness and on cost, and is easy to switch back.
+
+**RCR-X1 result.** One whole view on the main map is 1.27 MB: 1.03 MB of map, 188 KB for all 151 methods, 39 KB for people and things, and 9 KB for the player. The method rows stay the same when items change, so only the short count list is sent again. The counts matched the bag at the start and after 20 mixed orders. Only the drops and equips among those orders changed anything, so counts after a craft were checked separately, in the [crafting playthrough](../maintainers/resources-and-crafting.md#checks).
 
 ## Steps
 
@@ -234,7 +236,7 @@ Three designs outside `main` touch the same ground. None is merged here.
 
 ## Project resync
 
-**Now.** The design is written. Building follows the [steps](#steps). The [tracker](../maintainers/resources-and-crafting.md) has the current step, and the branch is `claude/sleepy-haslett-e4988e`.
+**Now.** Every [step](#steps) is built. RCR-X2, solid workshop pieces, is not. The [tracker](../maintainers/resources-and-crafting.md) lists what still has to be played.
 
 **Worth knowing.**
 

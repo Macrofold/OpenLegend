@@ -3149,6 +3149,16 @@ impl PhysicalMutation<'_> {
             .heading = heading;
         Ok(())
     }
+
+    /// Turns somebody who stands to the place of their work. People see only what is in
+    /// front of them, so without this they can lose sight of what they are making.
+    pub(crate) fn face(&mut self, id: &str, place: Point) -> Result<(), ExecutionError> {
+        let entity = self.state.entities.get(id).ok_or(ExecutionError::MissingEntity)?;
+        let from = entity.world_position().ok_or(ExecutionError::InvalidPosition)?;
+        let before = entity.spatial.heading;
+        let heading = crate::movement::travel_heading(from, place, before);
+        if heading == before || entity.spatial.flight.is_some() { Ok(()) } else { self.set_heading(id, heading) }
+    }
     pub(crate) fn settle_entity(&mut self, id: &str) -> Result<(), ExecutionError> {
         let Some(bindings) = self
             .state

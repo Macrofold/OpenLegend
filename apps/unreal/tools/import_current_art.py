@@ -961,12 +961,14 @@ def dress_leaves(mesh, source, master, bark, destination, tree):
     styles = {m["name"]: m for m in gltf["materials"]}
     for slot, entry in enumerate(mesh.get_editor_property("static_materials")):
         key = str(entry.get_editor_property("imported_material_slot_name"))
-        scanned = tree and key.startswith("Decorative")
-        trunk = key.startswith("Solid") or scanned
-        if not (trunk or key.startswith("Foliage")):
-            continue
         paint = styles[key]
         pbr = paint["pbrMetallicRoughness"]
+        scanned = tree and key.startswith("Decorative")
+        # Twigs from crown.py have their bark color on each point. The importer's own paint is plain white.
+        twigs = not tree and key.startswith("Decorative") and "baseColorTexture" not in pbr
+        trunk = key.startswith("Solid") or scanned or twigs
+        if not (trunk or key.startswith("Foliage")):
+            continue
         instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             key + "Canopy", destination, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         editor = unreal.MaterialEditingLibrary

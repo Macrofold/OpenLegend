@@ -36,7 +36,7 @@ hearths:
     name: Stone-ring hearth
     description: A permanent stone ring for an ordinary campfire.
     actionLabel: Lay a hearth
-    activityText: laying a hearth
+    activityText: began laying a hearth.
     completedText: Laid a cold hearth. It needs fuel and tinder before lighting.
     help: Choose clear, level ground. Four stones are held during the work and spent only when the cold hearth is complete.
     radiusMetres: 0.45
@@ -57,7 +57,7 @@ hearths:
     name: Workbench
     description: A sturdy table for planks, leather and storage.
     actionLabel: Build a workbench
-    activityText: building a workbench
+    activityText: began building a workbench.
     completedText: Built a workbench.
     help: Choose clear, level ground. Taking it down gives back everything it was built from.
     radiusMetres: 0.8
@@ -79,7 +79,7 @@ hearths:
     name: Kiln
     description: A clay oven that burns wood to charcoal and bakes clay hard.
     actionLabel: Build a kiln
-    activityText: building a kiln
+    activityText: began building a kiln.
     completedText: Built a kiln.
     help: Choose clear, level ground. Taking it down gives back everything it was built from.
     radiusMetres: 0.7
@@ -101,7 +101,7 @@ hearths:
     name: Tanning rack
     description: A frame for stretching hides and turning them into leather.
     actionLabel: Build a tanning rack
-    activityText: building a tanning rack
+    activityText: began building a tanning rack.
     completedText: Built a tanning rack.
     help: Choose clear, level ground. Taking it down gives back everything it was built from.
     radiusMetres: 0.8
@@ -123,7 +123,7 @@ hearths:
     name: Furnace
     description: A brick furnace, hot enough to smelt ore, cast bronze and melt old metal.
     actionLabel: Build a furnace
-    activityText: building a furnace
+    activityText: began building a furnace.
     completedText: Built a furnace.
     help: Choose clear, level ground. Taking it down gives back everything it was built from.
     radiusMetres: 0.75
@@ -146,7 +146,7 @@ hearths:
     name: Anvil
     description: An iron block for hammering metal into tools, weapons and armor.
     actionLabel: Build an anvil
-    activityText: building an anvil
+    activityText: began building an anvil.
     completedText: Built an anvil.
     help: Choose clear, level ground. Taking it down gives back everything it was built from.
     radiusMetres: 0.4
@@ -168,7 +168,7 @@ hearths:
     name: Low stone wall
     description: Loose stone stacked by hand. It slows whoever climbs over it, and stops arrows that fly below its top.
     actionLabel: Build a low stone wall
-    activityText: laying a low stone wall
+    activityText: began laying a low stone wall.
     completedText: Laid a section of low stone wall.
     help: Mark where the wall starts and where it ends. Leave a gap to walk through, because climbing over is slow for you too.
     radiusMetres: 0.45

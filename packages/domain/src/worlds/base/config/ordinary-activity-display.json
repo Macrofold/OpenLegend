@@ -28,7 +28,7 @@
     "materials": "Materials",
     "keptTools": "Kept tools",
     "workName": "Work",
-    "work": "{seconds} game seconds. Materials are spent when work starts and stay spent if work stops.",
+    "work": "{seconds} game seconds. Materials are used when the work is finished, and you keep them if you stop.",
     "started": "started crafting {recipe}."
   },
   "status": {
