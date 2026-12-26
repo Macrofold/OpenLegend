@@ -204,7 +204,11 @@ void AOpenLegendPlayer::BeginPlay()
     ApplyView();
 #if !UE_BUILD_SHIPPING
     Showcase = MakeShared<FOpenLegendShowcase>();
-    Showcase->Initialize(Scene, ViewCamera);
+    Showcase->Initialize(Scene, ViewCamera, this, [Weak = TWeakObjectPtr<AOpenLegendPlayer>(this)]
+    {
+        if (auto* Self = Weak.Get(); Self && Self->WorldNoticesPanel)
+            DismissOpenLegendIntroduction(*Self->WorldNoticesPanel);
+    });
 #endif
     if (FSlateApplication::IsInitialized())
     {

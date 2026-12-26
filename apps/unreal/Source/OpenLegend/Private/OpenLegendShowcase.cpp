@@ -3,6 +3,8 @@
 #if !UE_BUILD_SHIPPING
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/Engine.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "HAL/PlatformMisc.h"
@@ -104,11 +106,14 @@ void ApplyPresetSlots(const FString& Preset, TMap<FString, FString>& Wardrobe)
 FOpenLegendShowcase::FOpenLegendShowcase() = default;
 FOpenLegendShowcase::~FOpenLegendShowcase() { Shutdown(); }
 
-void FOpenLegendShowcase::Initialize(AOpenLegendScene* InScene, ACameraActor* InCamera)
+void FOpenLegendShowcase::Initialize(AOpenLegendScene* InScene, ACameraActor* InCamera, APlayerController* InPlayer,
+    TFunction<void()> InDismissIntroduction)
 {
     Shutdown();
     Scene = InScene;
     CameraActor = InCamera;
+    Player = InPlayer;
+    DismissIntroFn = MoveTemp(InDismissIntroduction);
     RegisterConsoleCommands();
     LoadScriptFromCommandLine();
 }
@@ -118,8 +123,12 @@ void FOpenLegendShowcase::Shutdown()
     UnregisterConsoleCommands();
     bCameraOverrideActive = false;
     bScriptActive = false;
+    WaitUntilTime = 0.0;
+    ScreenshotSettleFrames = 0;
     Scene.Reset();
     CameraActor.Reset();
+    Player.Reset();
+    DismissIntroFn = {};
 }
 
 void FOpenLegendShowcase::RegisterConsoleCommands()
@@ -247,6 +256,7 @@ void FOpenLegendShowcase::LoadScriptFromCommandLine()
         return;
     }
     ScriptReceiptPath = String(Root, TEXT("receipt"));
+    StartupTimeoutSec = FMath::Max(10.0, NumberOr(Root, TEXT("startupTimeoutSec"), 90.0));
     for (const auto& Entry : Array(Root, TEXT("steps")))
         if (const auto Obj = Record(Entry)) Steps.Add(Obj);
     if (!Steps.IsEmpty())
@@ -373,24 +383,34 @@ void FOpenLegendShowcase::Tick(float DeltaSeconds, UOpenLegendSession* Session, 
             bAutoSignInIssued = true;
             Session->SignIn();
         }
-        if (Now - StepStartTime > 90.0)
+        if (Now - StepStartTime > StartupTimeoutSec)
             WriteReceiptAndQuit(ScriptReceiptPath, false, TEXT("Timed out waiting for world presentation."));
         return;
     }
 
     if (bAwaitingScreenshot)
     {
-        if (!FScreenshotRequest::IsScreenshotRequested()
-            && (IFileManager::Get().FileExists(*PendingScreenshotPath) || Now - StepStartTime > 10.0))
+        // Wait for the screenshot file to have nonzero bytes, then two extra frames for async write completion.
+        const int64 Size = IFileManager::Get().FileSize(*PendingScreenshotPath);
+        const bool bReady = !FScreenshotRequest::IsScreenshotRequested() && Size > 0;
+        if (bReady && ScreenshotSettleFrames == 0)
+            ScreenshotSettleFrames = 2;
+        if (ScreenshotSettleFrames > 0)
         {
-            auto Entry = MakeShared<FJsonObject>();
-            Entry->SetStringField(TEXT("path"), PendingScreenshotPath);
-            Entry->SetBoolField(TEXT("exists"), IFileManager::Get().FileExists(*PendingScreenshotPath));
-            CapturedShots.Add(MakeShared<FJsonValueObject>(Entry));
-            bAwaitingScreenshot = false;
-            ++StepIndex;
-            StepStartTime = Now;
+            if (--ScreenshotSettleFrames > 0) return;
         }
+        else if (Now - StepStartTime <= 30.0)
+        {
+            return;
+        }
+        auto Entry = MakeShared<FJsonObject>();
+        Entry->SetStringField(TEXT("path"), PendingScreenshotPath);
+        Entry->SetBoolField(TEXT("exists"), IFileManager::Get().FileSize(*PendingScreenshotPath) > 0);
+        CapturedShots.Add(MakeShared<FJsonValueObject>(Entry));
+        bAwaitingScreenshot = false;
+        ScreenshotSettleFrames = 0;
+        ++StepIndex;
+        StepStartTime = Now;
         return;
     }
 
@@ -430,6 +450,12 @@ void FOpenLegendShowcase::Tick(float DeltaSeconds, UOpenLegendSession* Session, 
         return;
     }
 
+    if (WaitUntilTime > 0.0)
+    {
+        if (Now < WaitUntilTime) return;
+        WaitUntilTime = 0.0;
+    }
+
     if (WaitFramesRemaining > 0)
     {
         --WaitFramesRemaining;
@@ -457,6 +483,42 @@ void FOpenLegendShowcase::Tick(float DeltaSeconds, UOpenLegendSession* Session, 
             ++StepIndex;
             StepStartTime = Now;
             return;
+        }
+        if (Op == TEXT("wait_seconds"))
+        {
+            const double Seconds = FMath::Max(0.0, NumberOr(Step, TEXT("seconds"), 0.0));
+            ++StepIndex;
+            StepStartTime = Now;
+            if (Seconds > 0.0)
+            {
+                WaitUntilTime = Now + Seconds;
+                return;
+            }
+            continue;
+        }
+        if (Op == TEXT("console"))
+        {
+            // Non-shipping local driver hook: run one or more newline-separated console commands.
+            TArray<FString> Lines;
+            String(Step, TEXT("command")).ParseIntoArrayLines(Lines, true);
+            APlayerController* PC = Player.Get();
+            for (FString Line : Lines)
+            {
+                Line.TrimStartAndEndInline();
+                if (Line.IsEmpty()) continue;
+                if (PC) PC->ConsoleCommand(Line, false);
+                else if (GEngine) GEngine->Exec(TargetScene->GetWorld(), *Line);
+            }
+            ++StepIndex;
+            StepStartTime = Now;
+            continue;
+        }
+        if (Op == TEXT("dismiss_intro"))
+        {
+            if (DismissIntroFn) DismissIntroFn();
+            ++StepIndex;
+            StepStartTime = Now;
+            continue;
         }
         if (Op == TEXT("wardrobe"))
         {

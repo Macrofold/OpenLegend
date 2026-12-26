@@ -21,6 +21,8 @@ TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSim
     TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowCaption,
     TAttribute<bool> ShowOpening, TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner);
 void VisitOpenLegendNotices(const SWidget& Widget, TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit);
+// Dismisses the floating "Arriving here" introduction panel without mouse input (used by non-shipping showcase runs).
+void DismissOpenLegendIntroduction(SWidget& Widget);
 TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session, TFunction<void(const FString&, const FString&)> OpenItemActions);
 bool ActivateOpenLegendQuickSlot(SWidget& Widget, int32 Index);
 // Removes only this quick bar's hosted picker before its owning HUD detaches.

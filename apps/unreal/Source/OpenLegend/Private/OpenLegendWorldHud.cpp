@@ -602,6 +602,7 @@ public:
         Visit(Opening);
         Visit(Caption);
     }
+    void DismissIntroduction(){OpeningState.Origin.Reset();bDismissed=true;}
 private:
     void PlaceIntroduction(bool bTight)
     {
@@ -626,7 +627,6 @@ private:
         SCompoundWidget::Tick(Geometry,Now,Delta);
         if (bIntroductionStacked!=IsTight()) PlaceIntroduction(IsTight());
     }
-    void DismissIntroduction(){OpeningState.Origin.Reset();bDismissed=true;}
     void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
     // It stays until the danger has passed or the player has left its reach, so nothing times it.
@@ -848,6 +848,10 @@ TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSim
 void VisitOpenLegendNotices(const SWidget& Widget, TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit)
 {
     static_cast<const SWorldNotices&>(Widget).VisitPanels(Visit);
+}
+void DismissOpenLegendIntroduction(SWidget& Widget)
+{
+    static_cast<SWorldNotices&>(Widget).DismissIntroduction();
 }
 TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents, FSimpleDelegate OnExpand,
     TSharedRef<SWidget> Hotbar, TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance)

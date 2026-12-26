@@ -978,6 +978,7 @@ void AOpenLegendPlayer::BuildHud()
             return ConditionPlate ? OpenLegendFittedCharacterHudSize(*ConditionPlate) : FVector2D::ZeroVector;
         })
         : SNullWidget::NullWidget;
+    WorldNoticesPanel = SessionOwner ? WorldNotices : TSharedPtr<SWidget>{};
     const auto QuickView = SessionOwner ? MakeOpenLegendEventQuickView(*SessionOwner, OpenPage(EMenu::Events),
         FSimpleDelegate::CreateWeakLambda(this, [this] { Voices.Dismiss(); }), Hotbar, WorkspaceSize, HotbarClearance)
         : SNullWidget::NullWidget;

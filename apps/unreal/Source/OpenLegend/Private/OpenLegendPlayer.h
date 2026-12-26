@@ -69,7 +69,7 @@ private:
     TObjectPtr<UInputAction> CameraCycle;
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
-    TSharedPtr<SWidget> Hud, QuickSlots, SettingsPanel, ActionNotices;
+    TSharedPtr<SWidget> Hud, QuickSlots, SettingsPanel, ActionNotices, WorldNoticesPanel;
     struct FAllowanceScope
     {
         FString World, Timeline, Actor, Access;

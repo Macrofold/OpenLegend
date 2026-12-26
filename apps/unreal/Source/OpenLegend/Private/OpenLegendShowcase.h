@@ -17,6 +17,7 @@
 
 class ACameraActor;
 class AOpenLegendScene;
+class APlayerController;
 class UOpenLegendSession;
 class IConsoleObject;
 
@@ -28,7 +29,8 @@ public:
     FOpenLegendShowcase();
     ~FOpenLegendShowcase();
 
-    void Initialize(AOpenLegendScene* InScene, ACameraActor* InCamera);
+    void Initialize(AOpenLegendScene* InScene, ACameraActor* InCamera, APlayerController* InPlayer = nullptr,
+        TFunction<void()> InDismissIntroduction = {});
     void Shutdown();
     void Tick(float DeltaSeconds, UOpenLegendSession* Session, bool bHasPresentedWorld);
 
@@ -46,6 +48,8 @@ private:
 
     TWeakObjectPtr<AOpenLegendScene> Scene;
     TWeakObjectPtr<ACameraActor> CameraActor;
+    TWeakObjectPtr<APlayerController> Player;
+    TFunction<void()> DismissIntroFn;
     TArray<IConsoleObject*> ConsoleCommands;
 
     bool bCameraOverrideActive = false;
@@ -60,12 +64,15 @@ private:
     bool bScriptActive = false;
     bool bScriptFinished = false;
     bool bAutoSignInIssued = false;
+    double StartupTimeoutSec = 90.0;
     FString ScriptReceiptPath;
     TArray<FObject> Steps;
     int32 StepIndex = 0;
     int32 WaitFramesRemaining = 0;
+    double WaitUntilTime = 0.0;
     double StepStartTime = 0.0;
     bool bAwaitingScreenshot = false;
+    int32 ScreenshotSettleFrames = 0;
     FString PendingScreenshotPath;
 
     bool bBenchmarkActive = false;
