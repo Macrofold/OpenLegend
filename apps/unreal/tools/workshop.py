@@ -36,6 +36,9 @@ NIGHT_GLASS, NIGHT_GLASS_EDGE, BASALT_ASH = (.014, .016, .022), (.042, .054, .07
 BOG_OAK, BOG_HEART, BOG_PEAT, BOG_WATER, BOG_MOSS = (
     (.022, .018, .015), (.054, .038, .024), (.068, .054, .038), (.012, .010, .007), (.058, .092, .034)
 )
+AMBER_GOLD, AMBER_HONEY, AMBER_DEEP, GRAVEL_DARK, PINE_NEEDLE = (
+    (.88, .34, .022), (.98, .56, .065), (.54, .14, .012), (.092, .086, .076), (.165, .095, .040)
+)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -63,6 +66,7 @@ PILES = {
     "great_antler": ("antler", ANTLER, ASH),
     "night_glass": ("glass", NIGHT_GLASS, METAL),
     "black_oak": ("timber", BOG_OAK, CHAR),
+    "amber": ("amber", AMBER_GOLD, METAL),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -576,6 +580,20 @@ def pile(name):
         ]
         for idx, (a, b, r, tone, bow) in enumerate(logs):
             pole(part, a, b, r, shade(tint, tone), 1.5 + idx, kind=kind, ends=shade(BOG_HEART, tone), tip=.94, bow=bow)
+    elif shape == "amber":
+        # Glossy honey-gold and warm burnt-cognac fossilized resin tear-drops and smooth tumbled nuggets.
+        nuggets = [
+            ((-.05, .00, .02), (.11, .075, .095), .25, AMBER_HONEY),
+            ((.06, .00, -.03), (.12, .082, .090), -1.10, AMBER_GOLD),
+            ((-.01, .00, -.08), (.095, .068, .085), .75, AMBER_DEEP),
+            ((-.09, .00, -.05), (.085, .058, .075), 1.90, AMBER_GOLD),
+            ((.07, .00, .07), (.090, .062, .082), -.45, AMBER_HONEY),
+            ((.01, .055, .00), (.105, .076, .088), .40, AMBER_HONEY),
+            ((-.04, .048, -.03), (.082, .056, .074), -1.45, AMBER_DEEP),
+        ]
+        for center, size, yaw, tint_c in nuggets:
+            worn_fragment(part, sphere(2), rng, center, size, yaw, METAL,
+                          shade(tint_c, rng.uniform(.90, 1.12)), soot=0., power=4.2)
     else:
         for i in range(3):
             block(part, (.01*i, .012 + .020*i, -.012*i), (.30 - .02*i, .017, .38 - .03*i), .12*i,
@@ -1178,6 +1196,62 @@ def black_oak_log():
     return fit_unit_box(part)
 
 
+def amber_bed(dug=False):
+    """Dark conifer-floor gravel wash studded with gleaming honey-amber resin nuggets (or raked hollow when searched)."""
+    part, rng = new_part(), Random("amber dug v2" if dug else "amber bed v2")
+    coarse = sphere(2)
+    # Sculpted irregular gravel-and-pine-needle wash bed in unit-box height (mirrors clay_bank so world scaling
+    # to 1.25 x 0.38 m full / 1.25 x 0.14 m dug keeps crisp natural gravel proportions and a true scooped crater).
+    sides, rings = 48, 12
+    points, colors, faces = [], [], []
+    for row in range(rings + 1):
+        f = row / rings
+        for i in range(sides):
+            a = tau * i / sides
+            edge = .46 + .035 * sin(3 * a + .6) + .022 * sin(5 * a - .4)
+            x, z = edge * f * cos(a), edge * f * sin(a)
+            if dug:
+                y = .14 + .82 * exp(-((f - .76) / .18) ** 2) - .08 * f + .05 * sin(17 * x + 9 * z)
+            else:
+                y = .54 * (1. - max(0., f - .35) ** 2 * 1.45) + .04 * sin(19 * x) * cos(15 * z)
+            y *= 1. - max(0., f - .88) * 8.0
+            points.append((x, max(0., y), z))
+            mix = .5 + .5 * sin(6 * x - 5 * z)
+            base_c = tuple(GRAVEL_DARK[c] * (1. - .42 * mix) + PINE_NEEDLE[c] * (.42 * mix) for c in range(3))
+            tone = (.82 + .24 * mottling(x, y, z, 2.)) * (.62 if dug and f < .62 else 1.)
+            colors.append(shade(base_c, tone))
+            if row:
+                here, after = row * sides + i, row * sides + (i + 1) % sides
+                faces.extend(((here - sides, after - sides, here), (after - sides, after, here)))
+    mesh(part, points, faces, colors, [(p[0], p[2]) for p in points], STONE)
+    # Small dull river pebbles embedded around the gravel wash rim.
+    for i in range(16):
+        a = tau * i / 16 + rng.uniform(-.18, .18)
+        r = rng.uniform(.26 if dug else .18, .44)
+        w = rng.uniform(.065, .115)
+        h = w * (2.6 if dug else 1.45)
+        worn_fragment(part, sphere(1), rng, (r * cos(a), .10 if dug else .16, r * sin(a)),
+                      (w, h, w * .85), rng.uniform(0., tau), STONE,
+                      shade(GRAVEL_DARK, rng.uniform(.72, 1.32)), soot=0., power=3.8)
+    if dug:
+        return fit_unit_box(part)
+    # Gleaming warm honey-gold and burnt-amber resin nuggets nestled across the top of the dark gravel bed.
+    lumps = [
+        ((-.14, .44, .06), (.17, .40, .14), .30, AMBER_HONEY),
+        ((.08, .46, -.05), (.19, .44, .16), -.85, AMBER_GOLD),
+        ((.19, .38, .14), (.14, .34, .12), 1.15, AMBER_DEEP),
+        ((-.04, .42, -.17), (.16, .38, .13), -.40, AMBER_HONEY),
+        ((-.24, .34, -.08), (.13, .30, .11), .75, AMBER_GOLD),
+        ((.24, .32, -.14), (.12, .28, .10), 2.05, AMBER_HONEY),
+        ((.02, .45, .15), (.15, .36, .12), -.15, AMBER_GOLD),
+        ((-.10, .38, .22), (.12, .28, .10), 1.40, AMBER_DEEP),
+    ]
+    for center, size, yaw, tint_c in lumps:
+        worn_fragment(part, coarse, rng, center, size, yaw, METAL,
+                      shade(tint_c, rng.uniform(.90, 1.12)), soot=0., power=4.0)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
@@ -1191,6 +1265,8 @@ def grounds():
             "stone.slate": slate_ledge(),
             "stone.night-glass": night_glass_flow(),
             "bog.black-oak": black_oak_log(),
+            "amber.bed": amber_bed(False),
+            "amber.dug": amber_bed(True),
             "antler.shed": antler_shed(False),
             "antler.rub": antler_shed(True),
         }

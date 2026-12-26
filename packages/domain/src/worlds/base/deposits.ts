@@ -16,6 +16,7 @@ import { worldPlacement } from '../../spatial-state.js';
 import type { Entity, WorldState } from '../../types.js';
 import { MAIN_MINE_MOUTHS, RIDGE_MINE_MOUTHS } from './lost-mines.js';
 import {
+  AMBER_BED_SIZE,
   BASE_NATURAL_RESOURCES,
   BLACK_OAK_SIZE,
   CLAY_BANK_SIZE,
@@ -35,6 +36,7 @@ const LIMESTONE = 'stone.limestone';
 const SLATE = 'stone.slate';
 const NIGHT_GLASS = 'stone.night-glass';
 const BLACK_OAK = 'bog.black-oak';
+const AMBER = 'amber.bed';
 const ANTLER = 'antler.shed';
 const DEPOSIT_SIZES: Readonly<Record<string, { height: number; width: number }>> = {
   [CLAY]: CLAY_BANK_SIZE,
@@ -42,6 +44,7 @@ const DEPOSIT_SIZES: Readonly<Record<string, { height: number; width: number }>>
   [SLATE]: SLATE_ROCK,
   [NIGHT_GLASS]: NIGHT_GLASS_ROCK,
   [BLACK_OAK]: BLACK_OAK_SIZE,
+  [AMBER]: AMBER_BED_SIZE,
   [ANTLER]: SHED_ANTLER_SIZE,
   [MINE_MOUTH_APPEARANCE]: MINE_MOUTH,
 };
@@ -154,6 +157,11 @@ export const MAIN_DEPOSITS: Deposits = {
     [38.5, 84.5],
     [56.5, 84.5],
   ],
+  [AMBER]: [
+    [40.5, 8.5],
+    [82.5, 11.5],
+    [85.5, 17.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -240,6 +248,12 @@ export const RIDGE_DEPOSITS: Deposits = {
     [37.5, 155.5],
     [37.5, 161.5],
     [55.5, 161.5],
+  ],
+  [AMBER]: [
+    [173.5, 24.5],
+    [191.5, 21.5],
+    [176.5, 36.5],
+    [200.5, 36.5],
   ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };

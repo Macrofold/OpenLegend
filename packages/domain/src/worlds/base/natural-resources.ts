@@ -478,6 +478,7 @@ export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
 export const SLATE_ROCK = { height: 0.85, width: 1.45 };
 export const NIGHT_GLASS_ROCK = { height: 0.9, width: 1.35 };
 export const BLACK_OAK_SIZE = { height: 0.72, width: 1.85 };
+export const AMBER_BED_SIZE = { height: 0.38, width: 1.25 };
 export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
@@ -770,6 +771,59 @@ const blackOakKinds = (): [string, SceneryKind][] => [
         falls: null,
       },
       grows: null,
+    },
+  ],
+];
+
+const AMBER_BED = 'amber-bed';
+const AMBER_DUG = 'amber-dug';
+/** Resin-rich conifer gravel beds wash fresh amber back in on a 5–7 game-day growth clock,
+ * using the same undisturbed growth rules as clay banks and stag rubs.
+ * docs/worlds/base/resources-and-crafting.md#building-stone-and-other-resources */
+const amberKinds = (): [string, SceneryKind][] => [
+  [
+    AMBER_BED,
+    {
+      name: 'amber gravel bed',
+      look: { appearance: 'amber.bed', ...AMBER_BED_SIZE },
+      work: {
+        label: 'Search for amber',
+        title: 'Search an amber gravel bed',
+        description:
+          'Gives 2 amber. More washes out of the conifer gravel in five to seven days if left undisturbed.',
+        starts: 'started searching an amber gravel bed.',
+        done: 'searched an amber gravel bed.',
+        finished: 'That gravel bed has already been picked clean.',
+        seconds: 45,
+        tools: {},
+        bareHands: 1,
+        needs: '',
+        radius: AMBER_BED_SIZE.width / 2,
+        height: 0.2,
+        products: [
+          {
+            item: 'amber',
+            name: 'Amber',
+            nameForm: 'mass',
+            appearance: 'broken-stone',
+            quantity: 2,
+            workSeconds: 18,
+            keepSeconds: null,
+          },
+        ],
+        becomes: AMBER_DUG,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    AMBER_DUG,
+    {
+      name: 'searched gravel bed, more washes in',
+      look: { appearance: 'amber.dug', height: 0.14, width: AMBER_BED_SIZE.width },
+      work: null,
+      grows: { into: AMBER_BED, seconds: 5 * DAY, spreadSeconds: 2 * DAY },
     },
   ],
 ];
@@ -1070,6 +1124,7 @@ export const BASE_NATURAL_RESOURCES = {
     ...Object.fromEntries(ORES.map((rock) => [rock.appearance, [{ below: 1000, kind: rock.id }]])),
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
     'bog.black-oak': [{ below: 1000, kind: BOG_BLACK_OAK }],
+    'amber.bed': [{ below: 1000, kind: AMBER_BED }],
     'antler.shed': [{ below: 1000, kind: SHED_ANTLER }],
     [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
     [GALLERY_FALL_APPEARANCE]: [{ below: 1000, kind: GALLERY_FALL_KIND }],
@@ -1080,6 +1135,7 @@ export const BASE_NATURAL_RESOURCES = {
     ...oreKinds(),
     ...clayKinds(),
     ...blackOakKinds(),
+    ...amberKinds(),
     ...antlerKinds(),
     ...mineKinds(),
   ]) as Record<string, SceneryKind>,

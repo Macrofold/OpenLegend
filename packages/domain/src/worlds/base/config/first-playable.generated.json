@@ -4744,6 +4744,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "amber",
+        "version": 1,
+        "name": "Amber",
+        "nameForm": "mass",
+        "description": "Warm honey-gold hardened resin washed out under the oldest conifers, prized for bright beads and sweet-smelling smoke.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather amber"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "charcoal",
         "version": 1,
         "name": "Charcoal",

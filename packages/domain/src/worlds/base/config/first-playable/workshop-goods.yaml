@@ -175,6 +175,17 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: amber
+    revision: 1
+    version: 1
+    name: Amber
+    nameForm: mass
+    gatherLabel: Gather amber
+    description: Warm honey-gold hardened resin washed out under the oldest conifers, prized for bright beads and sweet-smelling smoke.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
   # Worked materials
   - id: charcoal
     revision: 1
