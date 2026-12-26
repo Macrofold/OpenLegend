@@ -117,18 +117,19 @@ Not every rock people travel for holds metal. Beyond the camp's loose fieldstone
 - **Night glass** lies in glossy, sharp-ridged black volcanic glass flows at the far edges of the map, in dangerous country alongside fallen stars and mountain copper. It needs a steel pick or better and never grows back. Breaking a flow yields usable night glass shards and some loose stone; weapons and crafting use night glass for razor-keen brittle blades and dark mirrors.
 - **Black oak** lies as ancient waterlogged trunks half-buried in dark peat in the outer damp lowlands, hinted nearby by tea-black tannin-stained bog seeps. Centuries in the bog harden the wood like iron, so freeing usable black oak timber takes an iron axe or better, and a cut trunk stays gone. Construction and crafting use black oak for great beams, heavy chests and carved doors.
 - **Amber** washes out into dark gravel beds under the oldest conifers a morning's walk out. It is picked from the gravel by bare hands with no tool and leaves a searched gravel hollow behind. As long as nobody builds over the bed or stands on it, fresh honey-gold amber washes back into the gravel in five to seven game days. Crafting and light use amber for warm beads and sweet-smelling smoke.
+- **River pearls** lie in dark freshwater mussel beds along clear, cold outer riverbanks downriver from camp. They are gathered by bare hands with no tool and leave a disturbed mussel bed behind. As long as nobody builds over the bed or stands on it, the mussels rest and yield a fresh river pearl again in six to eight game days. River pearls serve as jewelry and as a rare gift that needs no smith.
 
 ## Farther out, better things
 
 Someone who explores should keep meeting things they have never seen. Each kind of country holds something that no nearer one does, and by the time people get there they carry the tool for it.
 
-| Country               | What people can work with by then | What is there today                                        | What joins it                   |
-| --------------------- | --------------------------------- | ---------------------------------------------------------- | ------------------------------- |
-| **Around the start**  | Hands, flint, a stone maul        | Wood, stone, flint, clay, copper                           | Reeds and turf for a first roof |
-| **A morning's walk**  | Stone maul, bronze, then iron     | Tin, iron, hide, limestone, slate, amber                   | Salt and resin                  |
-| **The outer country** | Iron, then steel                  | Silver, gold, crystal, great antler, black oak             | Marble, river pearls            |
-| **The far edges**     | Steel or better                   | Fallen stars, mountain copper, night glass                 | —                               |
-| **Under the earth**   | Steel, then erebite               | [Erebite](lost-mines.md), gold and crystal (mouth version) | Walkable underground galleries  |
+| Country               | What people can work with by then | What is there today                                          | What joins it                   |
+| --------------------- | --------------------------------- | ------------------------------------------------------------ | ------------------------------- |
+| **Around the start**  | Hands, flint, a stone maul        | Wood, stone, flint, clay, copper                             | Reeds and turf for a first roof |
+| **A morning's walk**  | Stone maul, bronze, then iron     | Tin, iron, hide, limestone, slate, amber                     | Salt and resin                  |
+| **The outer country** | Iron, then steel                  | Silver, gold, crystal, great antler, black oak, river pearls | Marble                          |
+| **The far edges**     | Steel or better                   | Fallen stars, mountain copper, night glass                   | —                               |
+| **Under the earth**   | Steel, then erebite               | [Erebite](lost-mines.md), gold and crystal (mouth version)   | Walkable underground galleries  |
 
 **A new resource has to earn its place.** It leads to at least two things worth having, it does something the others can't, and it looks like nothing else on the map. One that only adds a name stays out.
 
@@ -168,7 +169,7 @@ These are chosen now so that the first stages leave room for them. Those with a 
 | **Slate**             | Dark rock on a slope that splits in sheets (hinted by shingle downhill)            | **Slates**, at the workbench                | Roofs that can't burn, writing boards, whetstones (slate and slates ready; roofs wait for Construction)                                            | Next  |
 | **Black oak**         | Trunks that lay in a bog for centuries (hinted by dark bog seeps)                  | Black oak (usable raw timber)               | Great beams, chests and carved doors (black oak ready; beams, chests and doors wait for Construction/Crafting)                                     | Next  |
 | **Amber**             | Gravel beds under the oldest conifers (washes back in 5–7 days)                    | Amber (usable raw resin)                    | Jewelry in a color no metal has, and sweet smoke when burned (amber ready; beads and incense wait for Crafting/Light)                              | Next  |
-| **River pearls**      | Mussel beds in clear, cold water                                                   | Used as they are                            | Jewelry, and a gift that needs no smith                                                                                                            | Next  |
+| **River pearls**      | Mussel beds along clear, cold riverbanks (return in 6–8 days)                      | River pearl (usable as found)               | Jewelry, and a gift that needs no smith (river pearls ready; jewelry settings wait for Crafting)                                                   | Next  |
 | **Night glass**       | A frozen black flow, far out                                                       | Night glass (usable raw)                    | Blades and mirrors: the keenest edge of all, which chips at the first hard knock (night glass ready; blades and mirrors wait for Weapons/Crafting) | Next  |
 
 **Not planned:** many kinds of wood, stone or fiber that differ only in name. A world can add a second kind of timber when some job truly needs it.

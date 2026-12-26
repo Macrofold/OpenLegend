@@ -25,6 +25,7 @@ import {
   MINE_MOUTH_APPEARANCE,
   NIGHT_GLASS_ROCK,
   ORE_ROCK,
+  PEARL_BED_SIZE,
   SHED_ANTLER_SIZE,
   SLATE_ROCK,
 } from './natural-resources.js';
@@ -37,6 +38,7 @@ const SLATE = 'stone.slate';
 const NIGHT_GLASS = 'stone.night-glass';
 const BLACK_OAK = 'bog.black-oak';
 const AMBER = 'amber.bed';
+const PEARL = 'pearl.bed';
 const ANTLER = 'antler.shed';
 const DEPOSIT_SIZES: Readonly<Record<string, { height: number; width: number }>> = {
   [CLAY]: CLAY_BANK_SIZE,
@@ -45,6 +47,7 @@ const DEPOSIT_SIZES: Readonly<Record<string, { height: number; width: number }>>
   [NIGHT_GLASS]: NIGHT_GLASS_ROCK,
   [BLACK_OAK]: BLACK_OAK_SIZE,
   [AMBER]: AMBER_BED_SIZE,
+  [PEARL]: PEARL_BED_SIZE,
   [ANTLER]: SHED_ANTLER_SIZE,
   [MINE_MOUTH_APPEARANCE]: MINE_MOUTH,
 };
@@ -162,6 +165,11 @@ export const MAIN_DEPOSITS: Deposits = {
     [82.5, 11.5],
     [85.5, 17.5],
   ],
+  [PEARL]: [
+    [14.5, 62.4],
+    [19.2, 80.4],
+    [24.2, 96.4],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -255,6 +263,11 @@ export const RIDGE_DEPOSITS: Deposits = {
     [176.5, 36.5],
     [200.5, 36.5],
   ],
+  [PEARL]: [
+    [28.2, 138.4],
+    [26.2, 166.4],
+    [28.2, 178.4],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -300,8 +313,8 @@ export function placeDeposits(
   const workable = map.scenery.filter((item) => workRadius(item) !== null);
   for (const [appearance, spots] of Object.entries(deposits)) {
     const { width, height } = DEPOSIT_SIZES[appearance] ?? ORE_ROCK;
-    // Clay lies right beside the water, so only the bank itself needs dry ground.
-    const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
+    // Clay and river mussel beds lie right beside the water, so only the bed itself needs dry ground.
+    const reach = width / 2 + (appearance === CLAY || appearance === PEARL ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {
       const at = `${appearance} at ${x}, ${z}`;
       if (!map.clear(x, z, reach)) {

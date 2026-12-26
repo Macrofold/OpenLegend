@@ -186,6 +186,16 @@ items:
     portable: true
     packingLoad: 1
     properties: []
+  - id: river_pearl
+    revision: 1
+    version: 1
+    name: River pearl
+    gatherLabel: Gather river pearl
+    description: A lustrous pale freshwater pearl from a cold river mussel bed, treasured for jewelry and as a gift that needs no smith.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
   # Worked materials
   - id: charcoal
     revision: 1

@@ -4759,6 +4759,20 @@
     {
       "revision": 1,
       "definition": {
+        "id": "river_pearl",
+        "version": 1,
+        "name": "River pearl",
+        "description": "A lustrous pale freshwater pearl from a cold river mussel bed, treasured for jewelry and as a gift that needs no smith.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather river pearl"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "charcoal",
         "version": 1,
         "name": "Charcoal",

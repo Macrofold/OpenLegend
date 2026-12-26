@@ -479,6 +479,7 @@ export const SLATE_ROCK = { height: 0.85, width: 1.45 };
 export const NIGHT_GLASS_ROCK = { height: 0.9, width: 1.35 };
 export const BLACK_OAK_SIZE = { height: 0.72, width: 1.85 };
 export const AMBER_BED_SIZE = { height: 0.38, width: 1.25 };
+export const PEARL_BED_SIZE = { height: 0.34, width: 1.3 };
 export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
@@ -828,6 +829,59 @@ const amberKinds = (): [string, SceneryKind][] => [
   ],
 ];
 
+const PEARL_BED = 'pearl-bed';
+const PEARL_EMPTY = 'pearl-empty';
+/** Cold riverbank freshwater mussel beds rest and yield fresh river pearls on a 6–8 game-day growth clock,
+ * using the same undisturbed growth rules as clay banks, amber beds and stag rubs.
+ * docs/worlds/base/resources-and-crafting.md#building-stone-and-other-resources */
+const pearlKinds = (): [string, SceneryKind][] => [
+  [
+    PEARL_BED,
+    {
+      name: 'river mussel bed',
+      look: { appearance: 'pearl.bed', ...PEARL_BED_SIZE },
+      work: {
+        label: 'Search for pearls',
+        title: 'Search a river mussel bed',
+        description:
+          'Gives 1 river pearl. The mussel bed rests and yields again in six to eight days if left undisturbed.',
+        starts: 'started searching a river mussel bed.',
+        done: 'searched a river mussel bed.',
+        finished: 'That mussel bed has already been picked over.',
+        seconds: 60,
+        tools: {},
+        bareHands: 1,
+        needs: '',
+        radius: PEARL_BED_SIZE.width / 2,
+        height: 0.2,
+        products: [
+          {
+            item: 'river_pearl',
+            name: 'River pearl',
+            nameForm: 'count',
+            appearance: 'broken-stone',
+            quantity: 1,
+            workSeconds: 18,
+            keepSeconds: null,
+          },
+        ],
+        becomes: PEARL_EMPTY,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    PEARL_EMPTY,
+    {
+      name: 'disturbed mussel bed, resting',
+      look: { appearance: 'pearl.empty', height: 0.14, width: PEARL_BED_SIZE.width },
+      work: null,
+      grows: { into: PEARL_BED, seconds: 6 * DAY, spreadSeconds: 2 * DAY },
+    },
+  ],
+];
+
 const SHED_ANTLER = 'shed-great-antler';
 const ANTLER_RUB = 'antler-rub';
 /** Shed great antlers in outer stag woods return on a 7–10 game-day growth clock,
@@ -1125,6 +1179,7 @@ export const BASE_NATURAL_RESOURCES = {
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
     'bog.black-oak': [{ below: 1000, kind: BOG_BLACK_OAK }],
     'amber.bed': [{ below: 1000, kind: AMBER_BED }],
+    'pearl.bed': [{ below: 1000, kind: PEARL_BED }],
     'antler.shed': [{ below: 1000, kind: SHED_ANTLER }],
     [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
     [GALLERY_FALL_APPEARANCE]: [{ below: 1000, kind: GALLERY_FALL_KIND }],
@@ -1136,6 +1191,7 @@ export const BASE_NATURAL_RESOURCES = {
     ...clayKinds(),
     ...blackOakKinds(),
     ...amberKinds(),
+    ...pearlKinds(),
     ...antlerKinds(),
     ...mineKinds(),
   ]) as Record<string, SceneryKind>,

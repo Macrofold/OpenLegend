@@ -39,6 +39,9 @@ BOG_OAK, BOG_HEART, BOG_PEAT, BOG_WATER, BOG_MOSS = (
 AMBER_GOLD, AMBER_HONEY, AMBER_DEEP, GRAVEL_DARK, PINE_NEEDLE = (
     (.88, .34, .022), (.98, .56, .065), (.54, .14, .012), (.092, .086, .076), (.165, .095, .040)
 )
+PEARL_SHEEN, PEARL_ROSE, MUSSEL_DARK, MUSSEL_NACRE, RIVER_SILT = (
+    (.95, .93, .87), (.92, .84, .84), (.040, .048, .072), (.48, .54, .60), (.082, .090, .088)
+)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -67,6 +70,7 @@ PILES = {
     "night_glass": ("glass", NIGHT_GLASS, METAL),
     "black_oak": ("timber", BOG_OAK, CHAR),
     "amber": ("amber", AMBER_GOLD, METAL),
+    "river_pearl": ("pearls", PEARL_SHEEN, METAL),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -594,6 +598,22 @@ def pile(name):
         for center, size, yaw, tint_c in nuggets:
             worn_fragment(part, sphere(2), rng, center, size, yaw, METAL,
                           shade(tint_c, rng.uniform(.90, 1.12)), soot=0., power=4.2)
+    elif shape == "pearls":
+        # A parted dark freshwater mussel shell showing pale silvery nacre cradling smooth lustrous round river pearls.
+        worn_fragment(part, sphere(2), rng, (.00, .00, .00), (.32, .042, .22), .22, STONE, MUSSEL_DARK, soot=0., power=2.6)
+        worn_fragment(part, sphere(2), rng, (.00, .018, .00), (.25, .024, .17), .22, METAL, MUSSEL_NACRE, soot=0., power=2.4)
+        sp_pts, sp_faces = sphere(2)
+        for center, r, tint_c in (
+            ((-.052, .054, -.016), .036, PEARL_SHEEN),
+            ((.026, .058, .014), .039, PEARL_ROSE),
+            ((.056, .050, -.032), .031, PEARL_SHEEN),
+            ((-.018, .052, .042), .033, PEARL_SHEEN),
+            ((-.004, .082, -.004), .035, PEARL_ROSE),
+        ):
+            pts = [(center[0] + x * r, center[1] + y * r, center[2] + z * r) for x, y, z in sp_pts]
+            cols = [shade(tint_c, .92 + .12 * max(0., y)) for _, y, _ in sp_pts]
+            uvs = [(x * .5 + .5, z * .5 + .5) for x, _, z in sp_pts]
+            mesh(part, pts, sp_faces, cols, uvs, METAL)
     else:
         for i in range(3):
             block(part, (.01*i, .012 + .020*i, -.012*i), (.30 - .02*i, .017, .38 - .03*i), .12*i,
@@ -1252,6 +1272,59 @@ def amber_bed(dug=False):
     return fit_unit_box(part)
 
 
+def pearl_bed(empty=False):
+    """Wet riverbank shingle shoal clustered with dark blue-black freshwater mussels and lustrous pearls (or resting hollow)."""
+    part, rng = new_part(), Random("pearl empty v1" if empty else "pearl bed v1")
+    coarse = sphere(2)
+    # Sculpted irregular wet riverbank shingle shoal in unit-box height (scaled by 1.30 x 0.34 m full / 1.30 x 0.14 m empty).
+    sides, rings = 48, 12
+    points, colors, faces = [], [], []
+    for row in range(rings + 1):
+        f = row / rings
+        for i in range(sides):
+            a = tau * i / sides
+            edge = .46 + .030 * sin(3 * a - .5) + .020 * sin(5 * a + .8)
+            x, z = edge * f * cos(a), edge * f * sin(a)
+            if empty:
+                y = .14 + .78 * exp(-((f - .75) / .18) ** 2) - .06 * f + .04 * sin(16 * x - 11 * z)
+            else:
+                y = .48 * (1. - max(0., f - .36) ** 2 * 1.45) + .04 * sin(17 * x + 13 * z)
+            y *= 1. - max(0., f - .88) * 8.0
+            points.append((x, max(0., y), z))
+            tone = (.78 + .26 * mottling(x, y, z, 2.)) * (.68 if empty and f < .62 else 1.)
+            colors.append(shade(RIVER_SILT, tone))
+            if row:
+                here, after = row * sides + i, row * sides + (i + 1) % sides
+                faces.extend(((here - sides, after - sides, here), (after - sides, after, here)))
+    mesh(part, points, faces, colors, [(p[0], p[2]) for p in points], STONE)
+    # Dark blue-black freshwater mussel shells clustered across the wet cobble bed.
+    shells = [
+        ((-.14, .40, .06), (.22, .30, .13), .35),
+        ((.12, .42, -.06), (.23, .32, .14), -.75),
+        ((.04, .38, .18), (.20, .28, .12), 1.15),
+        ((-.06, .40, -.18), (.21, .28, .13), -.25),
+        ((-.24, .32, -.08), (.18, .24, .11), .85),
+        ((.24, .32, .10), (.18, .24, .11), -1.35),
+    ]
+    if empty:
+        # Only a few closed/scattered dark mussel shells left around the resting silt rim, no gleaming pearls.
+        for (x, _, z), (w, h, d), yaw in shells[3:]:
+            worn_fragment(part, sphere(1), rng, (x, .24, z), (w * .9, h * 1.1, d * .9), yaw, STONE,
+                          shade(MUSSEL_DARK, rng.uniform(.85, 1.15)), soot=0., power=2.6)
+        return fit_unit_box(part)
+    for idx, (center, size, yaw) in enumerate(shells):
+        worn_fragment(part, coarse, rng, center, size, yaw, STONE,
+                      shade(MUSSEL_DARK, rng.uniform(.82, 1.18)), soot=0., power=2.6)
+        # First four shells lie slightly parted showing silvery nacre and a bright lustrous cream/rose river pearl!
+        if idx < 4:
+            px, py, pz = center[0], center[1] + size[1] * .58, center[2]
+            worn_fragment(part, sphere(1), rng, (px, py - .04, pz), (size[0] * .72, .12, size[2] * .72),
+                          yaw, METAL, MUSSEL_NACRE, soot=0., power=2.4)
+            worn_fragment(part, coarse, rng, (px, py + .08, pz), (.095, .36, .095), 0., METAL,
+                          PEARL_ROSE if idx % 2 else PEARL_SHEEN, soot=0., power=2.0)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
@@ -1267,6 +1340,8 @@ def grounds():
             "bog.black-oak": black_oak_log(),
             "amber.bed": amber_bed(False),
             "amber.dug": amber_bed(True),
+            "pearl.bed": pearl_bed(False),
+            "pearl.empty": pearl_bed(True),
             "antler.shed": antler_shed(False),
             "antler.rub": antler_shed(True),
         }
