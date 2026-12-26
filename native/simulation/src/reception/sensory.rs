@@ -483,6 +483,9 @@ impl SensoryJournal {
         scope.broad = true;
         scope.detail = true;
         scope.revision = pending.revision;
+        // The entry may begin with a change that names no place, such as the last piece
+        // leaving a pile. Whoever saw the pile must still learn that it is gone.
+        scope.before = scope.before.or(before);
         if after.is_some() {
             scope.after = after;
         }
