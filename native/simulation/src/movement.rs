@@ -965,11 +965,16 @@ impl MotionCursor {
             if p == from {
                 return None;
             }
-            SurfacePoint {
-                x: p.x,
-                y: p.y,
-                z: p.z,
-                surface_id: self.start.surface_id.clone(),
+            if p == to {
+                self.full_waypoint = true;
+                point.clone()
+            } else {
+                SurfacePoint {
+                    x: p.x,
+                    y: p.y,
+                    z: p.z,
+                    surface_id: self.start.surface_id.clone(),
+                }
             }
         };
         Some(())

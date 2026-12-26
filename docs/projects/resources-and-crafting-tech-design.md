@@ -279,7 +279,7 @@ These designs outside `main` touch the same ground. None is merged here. On Dece
 - **`main`:** the same work also exists as one squashed commit, `30d9eacbc`. It is part of this branch's history, so a later merge compares against it. `main` on `origin` doesn't have the work yet. Landing there needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
 - **Built:** every reachable tree and rock can be worked, trees grow back, eight ores, clay, hide, five workshops, five metals for gear, armor, storage, jewelry and low stone walls. The two trackers say what was played.
 - **Asked for on December 26:** [erebite and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
-- **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 comes first, because a server that stops spoils every long check.
+- **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 is complete (all 5 South Ridge runs reach 9/9 deposits with 0 server stops); RCR09 (erebite and the lost mines) comes next.
 - **Money:** Mike set a budget of $50 for the work that starts from this handoff. No real AI model has been called so far.
 
 ### What you need
@@ -302,7 +302,7 @@ Nothing here depends on the computer where this was built.
 
 **Playing it**
 
-- The [packed checks](../../art-direction/studies/2026-12-25-natural-resources/README.md) play a real server without a window and find most faults in a minute or two. They found three server stops that reading the code hadn't. Two are fixed, and RCR13 is the third. Run the matching one after every change, and a long mixed run before calling anything finished.
+- The [packed checks](../../art-direction/studies/2026-12-25-natural-resources/README.md) play a real server without a window and find most faults in a minute or two. They found three server stops that reading the code hadn't. All three are now fixed (the third, RCR13, was moving-strike endpoint subdivision converging on a mismatched capsule stance during wolf-vs-hare hunts). Run the matching one after every change, and a long mixed run before calling anything finished.
 - Look at pictures from a packaged client as well. The checks can't see. White cones for stones, eggs for flint, invisible cut marks and a camera inside a hood were all found only by looking.
 - Both fixed server stops had one pattern: something changed or vanished while another system was partway through a list of it. Suspect that first.
 - Give a check its own time limit and report a timeout as a timeout. One “failure” was only a limit set too short.

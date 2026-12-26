@@ -40,6 +40,14 @@ pub(crate) struct Courtesy {
         deserialize_with = "crate::values::deserialize_present_option"
     )]
     pub counterpart: Option<RoutedWalker>,
+    /// Forward rejoin point past a perceived stationary blocker on open ground.
+    /// Mutually exclusive with `counterpart`; tried first once `holding` is reached.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::values::deserialize_present_option"
+    )]
+    pub bypass_target: Option<SurfacePoint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -63,7 +71,8 @@ heap_record!(Courtesy {
     departure,
     holding,
     phase,
-    counterpart
+    counterpart,
+    bypass_target
 });
 heap_record!(RoutedWalker {
     entity_id,
@@ -113,9 +122,18 @@ impl GroundWait {
                     && leg.departure != leg.holding
                     && match &leg.phase {
                         CourtesyPhase::Returning { target } => valid_foot(target),
-                        CourtesyPhase::Outward => leg.counterpart.is_some(),
+                        CourtesyPhase::Outward => {
+                            leg.counterpart.is_some() || leg.bypass_target.is_some()
+                        }
                         CourtesyPhase::Holding => true,
                     }
+                    && leg.bypass_target.as_ref().is_none_or(|target| {
+                        leg.counterpart.is_none()
+                            && matches!(self.conflict, GroundConflict::Leg { .. })
+                            && valid_foot(target)
+                            && *target != leg.departure
+                            && *target != leg.holding
+                    })
                     && leg.counterpart.as_ref().is_none_or(|other| {
                         other.entity_id != entity.id
                             && crate::values::is_safe_record_id(&other.entity_id)

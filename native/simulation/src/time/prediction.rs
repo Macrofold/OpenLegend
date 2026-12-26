@@ -440,17 +440,12 @@ impl MechanicalForecast {
                             .ok_or(ExecutionError::Invariant)?
                             .stand_off_range;
                         let speed = installed.movement_speed_at(entity, now)?;
+                        // A sampled route includes arrival/stopping; subdividing at its shrinking
+                        // endpoint would converge on the moving stance without useful clock progress.
+                        // docs/projects/first-playable-roaming-tech-design.md#moving-contact-strike
                         bound.limit(
                             (family.range - stopping_distance).min(travel.get(*handle)) / speed,
                         );
-                        if let Some(point) = action.path.first() {
-                            let from = entity
-                                .world_position()
-                                .ok_or(ExecutionError::InvalidPosition)?;
-                            bound.limit(
-                                epsilon.max(crate::spatial::distance(from, point.point()) / speed),
-                            );
-                        }
                     }
                 } else if !action.awaiting_moving_contact() && action.remaining_seconds > 0.0 {
                     bound.limit(action.remaining_seconds);

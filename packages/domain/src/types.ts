@@ -241,6 +241,7 @@ export interface GroundWait {
     holding: SurfacePoint;
     phase: { kind: 'outward' } | { kind: 'holding' } | { kind: 'returning'; target: SurfacePoint };
     counterpart?: { entityId: string; life: number; actionId: string };
+    bypassTarget?: SurfacePoint;
   };
 }
 

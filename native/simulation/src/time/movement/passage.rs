@@ -25,6 +25,18 @@ mod egress;
 mod entrances;
 mod probes;
 pub(super) use entrances::prepare;
+pub(super) struct BypassChoice {
+    pub(super) holding: SurfacePoint,
+    pub(super) rejoin: SurfacePoint,
+    pub(super) outward: Probe,
+    pub(super) pass: Probe,
+}
+heap_record!(BypassChoice {
+    holding,
+    rejoin,
+    outward,
+    pass
+});
 enum Pending {
     Pair {
         holder: EntityHandle,
@@ -38,6 +50,12 @@ enum Pending {
         exit: Option<SurfacePoint>,
         wait: GroundWait,
         choices: Vec<(SurfacePoint, Probe)>,
+    },
+    Bypass {
+        actor: EntityHandle,
+        departure: SurfacePoint,
+        wait: GroundWait,
+        choices: Vec<BypassChoice>,
     },
     Return {
         actor: EntityHandle,
@@ -124,6 +142,16 @@ impl HeapBytes for Pending {
                 wait.heap_bytes()?,
                 choices.heap_bytes()?,
                 exit.heap_bytes()?,
+            ]),
+            Self::Bypass {
+                departure,
+                wait,
+                choices,
+                ..
+            } => heap_sum([
+                departure.heap_bytes()?,
+                wait.heap_bytes()?,
+                choices.heap_bytes()?,
             ]),
             Self::Return { wait, choices, .. } => {
                 heap_sum([wait.heap_bytes()?, choices.heap_bytes()?])
@@ -493,6 +521,43 @@ impl PassageDecisions {
                     ..
                 } => {
                     self.accept_outward(state, actor, winner, wait, choices, &answers)?;
+                }
+                Pending::Bypass {
+                    actor,
+                    departure,
+                    mut wait,
+                    choices,
+                } => {
+                    for choice in choices {
+                        if !choice.outward.static_clear(&answers)
+                            || !choice.pass.static_clear(&answers)
+                            || choice.outward.observed_blocked(&answers)
+                            || choice.pass.observed_blocked(&answers)
+                        {
+                            continue;
+                        }
+                        if !choice.outward.clear(&answers) || !choice.pass.clear(&answers) {
+                            // An unseen physical body may veto the preferred side,
+                            // but must never steer the walker onto the opposite side.
+                            break;
+                        }
+                        if self.return_contested(state, actor, &choice.holding)?
+                            || self.return_contested(state, actor, &choice.rejoin)?
+                        {
+                            continue;
+                        }
+                        wait.courtesy = Some(Courtesy {
+                            departure,
+                            holding: choice.holding,
+                            phase: CourtesyPhase::Outward,
+                            counterpart: None,
+                            bypass_target: Some(choice.rejoin),
+                        });
+                        wait.leg_blocked = false;
+                        self.courtesy(state, actor, wait)?;
+                        self.busy.insert(actor);
+                        break;
+                    }
                 }
                 Pending::Return {
                     actor,

@@ -503,11 +503,21 @@ function validGroundWait(
       other.life < 0)
   )
     return false;
+  const bypass = leg.bypassTarget;
+  if (
+    bypass !== undefined &&
+    (other !== undefined ||
+      conflict.kind !== 'leg' ||
+      !supported(bypass) ||
+      sameFoot(bypass, leg.departure) ||
+      sameFoot(bypass, leg.holding))
+  )
+    return false;
   switch (leg.phase?.kind) {
     case 'returning':
       return supported(leg.phase.target);
     case 'outward':
-      return !!other;
+      return !!other || !!bypass;
     case 'holding':
       return true;
     default:

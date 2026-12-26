@@ -22,7 +22,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 **Who continues what.** On December 26, 2026 Mike limited this project to [natural resources and how people collect them](../features/resources-and-crafting/README.md#who-works-on-what). These stay here: RCR01, the rocks and piles in RCR07, the playthrough in RCR08, and RCR09 to RCR13. The open boxes in RCR02, RCR03, RCR05 and RCR06, worn gear in RCR07 and NPC metalwork in RCR08 go to the project that owns crafting.
 
-**Next, in this order:** RCR13, RCR09, RCR12, RCR11, then RCR10 as an experiment.
+**Next, in this order:** RCR09, RCR12, RCR11, then RCR10 as an experiment. (RCR13 is done.)
 
 ## RCR01 — Ore, clay and hide in the world
 
@@ -97,10 +97,10 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 Found on December 26, 2026 by playing the [packed checks](../../art-direction/studies/2026-12-25-natural-resources/README.md) on South Ridge at 8 times speed.
 
-- [ ] **The server must not stop.** In one of three runs it ended with `Work(Contract(Effects))`. Each body effect, such as hunger, may be counted 1,024 times in one game second, and going past that ends the server. Someone pressed against a person or an animal probably moves in microscopic steps, which would do it. Find what creates the steps. Raising the number only hides it.
-- [ ] **Walk around someone who stands still.** On South Ridge a person blocks the straight way from the start to the clay and copper. The walker waits behind them for good, in every run. Players meet this in their first minutes.
+- [x] **The server must not stop.** Reproduced directly with a hungry wolf chasing a moving hare (`Work(Contract(Effects))` at 1,024 executions in 1 game second). Fixed the root cause across three places without raising the limit: removed redundant endpoint subdivision in `native/simulation/src/time/prediction.rs`, matched moving-strike horizontal stance distance to vertical capsule separation and slopes in `native/simulation/src/contact/motion.rs` and `packages/domain/src/strikes.ts`, and fixed 1-ULP waypoint consumption roundoff in `native/simulation/src/movement.rs`.
+- [x] **Walk around someone who stands still.** Added bounded, observer-private two-leg detour around a perceived stationary body on open ground (`native/simulation/src/time/movement/passage/courtesy.rs` and `probes.rs`), preserving monotonic progress so clicking onto an occupied destination still holds steadily beside them without oscillation.
 
-**Exit:** the South Ridge check reaches all nine kinds of deposit in five runs, and no server stops.
+**Exit:** met on December 26, 2026 — South Ridge check (`ridge`) reached and worked all nine deposit kinds (`9 passed, 0 failed`) in 5 of 5 consecutive runs with 0 server stops, plus `wolfhare` reproducer, mid-bypass save/restart, `dig` (5/5), and `work` (34/34).
 
 ## RCR09 — Erebite and the lost mines
 

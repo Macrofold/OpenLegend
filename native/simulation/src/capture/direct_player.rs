@@ -389,7 +389,7 @@ impl<'a> PlayerSelfFacts<'a> {
                     }
                     add(match &leg.phase {
                         CourtesyPhase::Returning { target } => target,
-                        _ => &leg.departure,
+                        _ => leg.bypass_target.as_ref().unwrap_or(&leg.departure),
                     });
                 }
                 add(head);

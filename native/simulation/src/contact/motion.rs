@@ -428,12 +428,49 @@ pub(super) fn support_parts(entity: &Entity) -> Option<(Point, &str)> {
     }
 }
 
+/// Horizontal center-to-center distance that places two body capsules at
+/// `body_surface_distance == gap` for a given vertical offset `dy = actor.y - target.y`.
+/// Without subtracting the vertical capsule offset (e.g. a tall quadruped vs a small prey,
+/// or a slope), `body_surface_distance` exceeds `gap` at `a.radius + b.radius + gap` and
+/// `StrikeRoute` never recognizes its own stance as `AtStance`.
+fn horizontal_stance_radius(a: Extent, b: Extent, gap: f64, dy: f64) -> f64 {
+    let ca = if a.height >= 2.0 * a.radius { a.radius } else { 0.0 };
+    let cb = if b.height >= 2.0 * b.radius { b.radius } else { 0.0 };
+    let low = cb - (a.height - ca);
+    let high = b.height - cb - ca;
+    let vertical = if dy < low {
+        dy - low
+    } else if dy > high {
+        dy - high
+    } else {
+        0.0
+    };
+    let cylinder = (if ca != 0.0 { 0.0 } else { a.radius })
+        + (if cb != 0.0 { 0.0 } else { b.radius });
+    let round = ca + cb;
+    let total = gap + round;
+    let minimum = a.radius + b.radius;
+    if vertical.abs() >= total {
+        return minimum;
+    }
+    (cylinder + (total * total - vertical * vertical).sqrt()).max(minimum)
+}
+
 /// Prepare a supported stance for an already witnessed target. Both admission
 /// and active windup use the same geometry. No route answer moves either body.
 pub(crate) struct StrikeRoute {
     from: Option<SurfacePoint>,
     body: Option<BodyProfile>,
     stance: Option<SupportQuery>,
+    target: Point,
+    target_surface: String,
+    actor_extent: Extent,
+    target_extent: Extent,
+    gap: f64,
+    epsilon: f64,
+    heading: f64,
+    radius: f64,
+    adjusted_for_slope: bool,
     queries: GeometryQueries,
     stage: RouteStage,
     _custody: ByteReservation,
@@ -461,7 +498,7 @@ impl StrikeRoute {
                 size_of::<RouteQuery>(),
                 2 * size_of::<SightRay>(),
                 from_surface.len(),
-                to_surface.len(),
+                to_surface.len().saturating_mul(2),
                 body_id_bytes,
             ])
             .ok_or(ExecutionError::Capacity)?,
@@ -478,7 +515,10 @@ impl StrikeRoute {
         } else {
             actor.spatial.heading
         };
-        let radius = a.radius + b.radius + standoff.gap();
+        let actor_extent = Extent { radius: a.radius, height: a.height };
+        let target_extent = Extent { radius: b.radius, height: b.height };
+        let gap = standoff.gap();
+        let radius = horizontal_stance_radius(actor_extent, target_extent, gap, 0.0);
         // The target's support supplies the height at the offset, including
         // on ramps. The request may not snap to a different floor.
         let mut stance = Some(SupportQuery {
@@ -514,6 +554,15 @@ impl StrikeRoute {
             }),
             body: Some(actor.travel_body_profile().into_owned()),
             stance,
+            target: to,
+            target_surface: to_surface.into(),
+            actor_extent,
+            target_extent,
+            gap,
+            epsilon: state.installed.spatial.epsilon,
+            heading,
+            radius,
+            adjusted_for_slope: false,
             queries,
             stage,
             _custody: custody,
@@ -552,6 +601,41 @@ impl StrikeRoute {
                 let Some(to) = answers.support.pop().ok_or(ExecutionError::Invariant)? else {
                     return Ok(StrikeRouteStep::Unavailable);
                 };
+                if !self.adjusted_for_slope
+                    && body_surface_distance(
+                        to.point(),
+                        self.actor_extent,
+                        self.target,
+                        self.target_extent,
+                    ) > self.gap + self.epsilon
+                {
+                    let tighter = horizontal_stance_radius(
+                        self.actor_extent,
+                        self.target_extent,
+                        self.gap,
+                        to.y - self.target.y,
+                    );
+                    if tighter + self.epsilon < self.radius {
+                        self.adjusted_for_slope = true;
+                        self.radius = tighter;
+                        let mut query = GeometryQueries::new(self.queries.binding);
+                        query.planning_support = true;
+                        query.support = vec![SupportQuery {
+                            point: self.target,
+                            surface_id: Some(self.target_surface.clone()),
+                            relative: Some(RelativeSupport {
+                                x: 0.0,
+                                z: tighter,
+                                heading: self.heading,
+                            }),
+                        }];
+                        self.stage = RouteStage::Support;
+                        query.routing = std::mem::take(&mut self.queries.routing);
+                        self.queries = query;
+                        self.queries.binding.serial = next_serial()?;
+                        return Ok(StrikeRouteStep::Geometry);
+                    }
+                }
                 self._custody.resize(
                     self._custody
                         .bytes()

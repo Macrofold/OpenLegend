@@ -315,10 +315,20 @@ export function movingStrikeStance(
   const dx = from.x - targetPoint.x;
   const dz = from.z - targetPoint.z;
   const heading = dx !== 0 || dz !== 0 ? Math.atan2(dx, dz) : actor.spatial.heading;
+  const actorBody = effectiveBodyProfile(world, actor);
+  const targetBody = effectiveBodyProfile(world, target);
+  const ca = actorBody.height >= 2 * actorBody.radius ? actorBody.radius : 0;
+  const cb = targetBody.height >= 2 * targetBody.radius ? targetBody.radius : 0;
+  const low = cb - (actorBody.height - ca);
+  const high = targetBody.height - cb - ca;
+  const vertical = 0 < low ? -low : 0 > high ? -high : 0;
+  const cylinder = (ca !== 0 ? 0 : actorBody.radius) + (cb !== 0 ? 0 : targetBody.radius);
+  const total = standOff + ca + cb;
+  const minimum = actorBody.radius + targetBody.radius;
   const radius =
-    effectiveBodyProfile(world, actor).radius +
-    effectiveBodyProfile(world, target).radius +
-    standOff;
+    Math.abs(vertical) >= total
+      ? minimum
+      : Math.max(minimum, cylinder + Math.sqrt(total * total - vertical * vertical));
   // Sample the height at the offset on the target's named support. Using
   // the target's own height can refuse a valid stance on a slope.
   return relativeSurfacePoint(spatialMap(world), targetPoint, heading, 0, radius) ?? undefined;

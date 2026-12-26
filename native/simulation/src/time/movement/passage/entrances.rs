@@ -245,6 +245,7 @@ pub(in crate::time::movement) fn prepare(
     let mut groups = IndexMap::new();
     // Keys supersede any displaced route. One source participates for each life.
     let mut max_step = 0.0f64;
+    let mut stationary_waiters = Vec::new();
     for (h, speed, distance, manual) in actors {
         max_step = max_step.max(distance * state.installed.geometry.travel.max_factor());
         let e = entity(state, h)?;
@@ -255,6 +256,11 @@ pub(in crate::time::movement) fn prepare(
                 && matches!(wait.conflict, GroundConflict::Passage { .. })
             {
                 out.write(state, h, PassageDecision::default())?;
+            } else if !manual
+                && wait.courtesy.is_none()
+                && matches!(wait.conflict, GroundConflict::Leg { .. })
+            {
+                stationary_waiters.push((h, wait.clone()));
             }
         }
         if indexed {
@@ -269,6 +275,16 @@ pub(in crate::time::movement) fn prepare(
                 &mut scratch,
                 meters,
             )?;
+        }
+    }
+    for (h, wait) in stationary_waiters {
+        if out.busy.contains(&h) || groups.values().any(|g| g.walkers.contains_key(&h)) {
+            continue;
+        }
+        if let Some(pending) =
+            out.offer_stationary_bypass(state, meters, |other| source(other).is_some(), h, wait, budget)?
+        {
+            out.pending.push(pending);
         }
     }
     // A stop at an earlier mouth cannot reserve a second opening further along

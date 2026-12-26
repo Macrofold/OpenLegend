@@ -80,6 +80,14 @@ impl PassageDecisions {
                 return self.courtesy(state, h, wait);
             }
         }
+        if c.counterpart.is_none()
+            && c.bypass_target.is_some()
+            && matches!(c.phase, CourtesyPhase::Outward)
+            && !wait.leg_blocked
+        {
+            self.busy.insert(h);
+            return self.courtesy(state, h, wait);
+        }
         self.start_return(state, meters, h, wait, budget)
     }
     /// Re-prove only the part of the bound walk that must pass this conflict.
@@ -216,8 +224,17 @@ impl PassageDecisions {
             }
             Ok(())
         };
+        let bypass = matches!(c.phase, CourtesyPhase::Holding)
+            .then(|| c.bypass_target.clone())
+            .flatten();
+        if !matches!(c.phase, CourtesyPhase::Holding) {
+            c.bypass_target = None;
+        }
         if let CourtesyPhase::Returning { target } = &c.phase {
             add(target)?;
+        } else if let Some(bypass) = bypass {
+            add(&bypass)?;
+            add(&c.departure)?;
         } else {
             add(&c.departure)?;
             if let Some(first) = a.path.first() {
@@ -396,6 +413,7 @@ impl PassageDecisions {
                     life: other.physical_life().ok_or(ExecutionError::Invariant)?,
                     action_id: oa.id.clone(),
                 }),
+                bypass_target: None,
             }),
         };
         Ok(Some(Pending::Outward {
@@ -435,5 +453,234 @@ impl PassageDecisions {
             return Ok(true);
         }
         Ok(false)
+    }
+
+    /// Propose a bounded two-leg bypass (`depart -> holding -> rejoin`) around a
+    /// perceived stationary body blocking an open-ground leg. Uses only the walker's
+    /// own sight records and local geometry, preserving zero-leak privacy and
+    /// monotonic progress toward the next waypoint.
+    pub(super) fn offer_stationary_bypass(
+        &mut self,
+        state: &SimulationState,
+        meters: &mut WorkMeters,
+        is_moving: impl Fn(EntityHandle) -> bool,
+        h: EntityHandle,
+        wait: GroundWait,
+        budget: &ByteBudget,
+    ) -> Result<Option<Pending>, ExecutionError> {
+        if self.busy.contains(&h)
+            || wait.courtesy.is_some()
+            || !matches!(wait.conflict, GroundConflict::Leg { .. })
+        {
+            return Ok(None);
+        }
+        let e = entity(state, h)?;
+        let Some(a) = action(e).filter(|a| a.can_wait_for_body(e)) else {
+            return Ok(None);
+        };
+        let Some(first) = a.path.first() else {
+            return Ok(None);
+        };
+        let depart = e
+            .supported_position()
+            .ok_or(ExecutionError::InvalidPosition)?;
+        let from = depart.point();
+        let (dx, dz) = (first.x - from.x, first.z - from.z);
+        let d_first = dx.hypot(dz);
+        if d_first <= 0.0 {
+            return Ok(None);
+        }
+        let Some(scope) = crate::reception::CurrentBodyReadScope::prepare(
+            &state.reception,
+            &state.physical.entities,
+            &state.installed,
+            &state.experience,
+            &crate::worlds::InstalledEvidenceMeaning,
+            &e.id,
+        )?
+        else {
+            return Ok(None);
+        };
+        let body = e.travel_body_profile();
+        let own = body.radius;
+        let own_height = body.height;
+        let mut blocker: Option<(f64, String, crate::state::Bounds, f64)> = None;
+        for id in scope.state().current.keys() {
+            meters.charge(&[(WorkUnit::Candidates, 1)])?;
+            if id == &e.id {
+                continue;
+            }
+            let Some(other_h) = state.physical.entities.handle(id) else {
+                continue;
+            };
+            if is_moving(other_h) {
+                continue;
+            }
+            let Some(other_entity) = state.physical.entities.resolve(other_h) else {
+                continue;
+            };
+            // Do not bypass someone waiting in a doorway queue.
+            if action(other_entity)
+                .and_then(|oa| oa.ground_wait.as_deref())
+                .is_some_and(|w| matches!(w.conflict, GroundConflict::Passage { .. }))
+            {
+                continue;
+            }
+            let Some((details, pose)) = scope.observed_actor_parts(id)? else {
+                continue;
+            };
+            let observed = pose.position;
+            let horizontal = details.effects.iter().flatten().any(|effect| {
+                effect.pose == Some(crate::worlds::base_observed::ProjectedPose::Horizontal)
+            });
+            let bounds = crate::movement::OccupiedShape::from_dimensions(
+                details.radius,
+                details.height,
+                horizontal,
+            )
+            .at(observed, pose.heading);
+            if bounds.min.y >= from.y + own_height || bounds.max.y <= from.y {
+                continue;
+            }
+            let cx = 0.5 * (bounds.min.x + bounds.max.x);
+            let cz = 0.5 * (bounds.min.z + bounds.max.z);
+            let hx = 0.5 * (bounds.max.x - bounds.min.x);
+            let hz = 0.5 * (bounds.max.z - bounds.min.z);
+            let qx = from.x.clamp(bounds.min.x, bounds.max.x);
+            let qz = from.z.clamp(bounds.min.z, bounds.max.z);
+            let d_box = (from.x - qx).hypot(from.z - qz);
+            let scale = [
+                from.x, from.y, from.z, bounds.min.x, bounds.max.x, bounds.min.z, bounds.max.z,
+                own,
+            ]
+            .into_iter()
+            .map(f64::abs)
+            .fold(0.0, f64::max);
+            let skin = SKIN + crate::geometry::ground_sweep::rounding(scale);
+            let (dir_x, dir_z) = (dx / d_first, dz / d_first);
+            let along = (cx - from.x) * dir_x + (cz - from.z) * dir_z;
+            let side = (cx - from.x) * dir_z - (cz - from.z) * dir_x;
+            let perp_half = hx * dir_z.abs() + hz * dir_x.abs();
+            if along <= 0.0 || d_box > own + skin + 0.35 || side.abs() >= perp_half + own + skin {
+                continue;
+            }
+            let replace = blocker.as_ref().is_none_or(|(best_d, best_id, ..)| {
+                d_box.total_cmp(best_d).then_with(|| id.cmp(best_id)) == Ordering::Less
+            });
+            if replace {
+                blocker = Some((d_box, id.clone(), bounds, skin));
+            }
+        }
+        let Some((d_box, _, bounds, skin)) = blocker else {
+            return Ok(None);
+        };
+        // Supporting-tangent frame around the observed body's exact AABB:
+        // Leg 1 (`from -> holding`) pulls outward by +0.02 along the closest-point normal `out`
+        // so `initial_occupant_hit` sees strictly increasing separation from `bounds`.
+        // Leg 2 (`holding -> rejoin`) runs parallel to `-out` at `half_t + own + skin + 0.04`,
+        // keeping the swept cylinder strictly clear of every corner of `bounds`.
+        let cx = 0.5 * (bounds.min.x + bounds.max.x);
+        let cz = 0.5 * (bounds.min.z + bounds.max.z);
+        let hx = 0.5 * (bounds.max.x - bounds.min.x);
+        let hz = 0.5 * (bounds.max.z - bounds.min.z);
+        let qx = from.x.clamp(bounds.min.x, bounds.max.x);
+        let qz = from.z.clamp(bounds.min.z, bounds.max.z);
+        let (ox, oz) = if d_box > 1e-6 {
+            ((from.x - qx) / d_box, (from.z - qz) / d_box)
+        } else {
+            let dc = (from.x - cx).hypot(from.z - cz);
+            if dc > 1e-6 {
+                ((from.x - cx) / dc, (from.z - cz) / dc)
+            } else {
+                (-dx / d_first, -dz / d_first)
+            }
+        };
+        let (tx, tz) = (-oz, ox);
+        let half_t = hx * tx.abs() + hz * tz.abs();
+        let half_o = hx * ox.abs() + hz * oz.abs();
+        let margin = own + skin + 0.04;
+        let from_o = (from.x - cx) * ox + (from.z - cz) * oz;
+        let hold_o = from_o + 0.02;
+        let rejoin_o = -(half_o + margin);
+        let mut sides = [1.0_f64, -1.0_f64].map(|sign| {
+            let stx = sign * tx;
+            let stz = sign * tz;
+            let from_t = (from.x - cx) * stx + (from.z - cz) * stz;
+            let target_t = (half_t + margin).max(from_t + 0.25);
+            let holding = Point {
+                x: cx + stx * target_t + ox * hold_o,
+                y: from.y,
+                z: cz + stz * target_t + oz * hold_o,
+            };
+            let rejoin = Point {
+                x: cx + stx * target_t + ox * rejoin_o,
+                y: from.y,
+                z: cz + stz * target_t + oz * rejoin_o,
+            };
+            (sign, holding, rejoin)
+        });
+        let d_pos = distance(sides[0].2, first.point());
+        let d_neg = distance(sides[1].2, first.point());
+        if d_neg < d_pos {
+            sides.swap(0, 1);
+        }
+        let avoid_wet = a.avoid_exposure || a.route_choice.is_some();
+        let from_to_first = distance(from, first.point());
+        let crosses_passage = |p0: Point, p1: Point| {
+            let mut hit = false;
+            passages::visit_crossings(state, p0, p1, own + SKIN, own_height, |_, _| hit = true);
+            hit
+        };
+        let mut choices = Vec::with_capacity(2);
+        for (_, h_pt, r_pt) in sides {
+            let (Some(holding), Some(rejoin)) = (
+                same_support(state, &depart, h_pt),
+                same_support(state, &depart, r_pt),
+            ) else {
+                continue;
+            };
+            if holding == depart || rejoin == depart || rejoin == holding {
+                continue;
+            }
+            // Monotonic progress guarantee: do not step around someone standing on
+            // the destination itself or loop backwards.
+            if distance(rejoin.point(), first.point()) + 0.05 >= from_to_first {
+                continue;
+            }
+            if avoid_wet
+                && (!state.installed.geometry.travel.dry_leg(&depart, &holding)
+                    || !state.installed.geometry.travel.dry_leg(&holding, &rejoin))
+            {
+                continue;
+            }
+            if crosses_passage(from, holding.point())
+                || crosses_passage(holding.point(), rejoin.point())
+            {
+                continue;
+            }
+            let outward = self
+                .checks
+                .leg(state, meters, h, &depart, &holding, budget, true)?;
+            let pass = self
+                .checks
+                .leg(state, meters, h, &holding, &rejoin, budget, false)?;
+            choices.push(BypassChoice {
+                holding,
+                rejoin,
+                outward,
+                pass,
+            });
+        }
+        if choices.is_empty() {
+            return Ok(None);
+        }
+        self.checks
+            .check_observed_bypass(&scope, e, &depart, &mut choices, meters, budget)?;
+        Ok(Some(Pending::Bypass {
+            actor: h,
+            departure: depart,
+            wait,
+            choices,
+        }))
     }
 }
