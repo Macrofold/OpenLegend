@@ -102,14 +102,14 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 
 **Exit:** the South Ridge check reaches all nine kinds of deposit in five runs, and no server stops.
 
-## RCR09 — Wolfram and the lost mines
+## RCR09 — Erebite and the lost mines
 
 [The lost mines](../features/resources-and-crafting/lost-mines.md), worked from the mouth.
 
 - [ ] Four layers in one place. Each shows the next, needs its own tool and gives its fixed amount.
 - [ ] One mine on Main and a second on South Ridge, with spoil heaps, hollows and mouths that belong together. No other rare rock is near.
 - [ ] Looking closely at a clue says what it is.
-- [ ] Wolfram ore, bar and pick. The pick opens the deep face.
+- [ ] Erebite ore, bar and pick. The pick opens the deep face.
 - [ ] A few NPCs have heard of a mine, each in their own words. None of them is told as fact.
 - [ ] The mouth, its layers, a spoil heap and a hollow can be told apart from ordinary rock at a glance.
 

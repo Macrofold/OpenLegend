@@ -58,8 +58,8 @@
 
 **Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. The same holds for breaking rock, digging clay and working ore, which [RCR12](../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine) is to add. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.
 
-## RCR-L10 — Wolfram comes only from the lost mines
+## RCR-L10 — Erebite comes only from the lost mines
 
-**Planned · Restrictiveness: Medium.** It is found nowhere in the open, and only a wolfram pick works the deepest part of a mine. Players can clear an old mine and can't dig a new one.
+**Planned · Restrictiveness: Medium.** It is found nowhere in the open, and only an erebite pick works the deepest part of a mine. Players can clear an old mine and can't dig a new one.
 
-**Reason / tradeoff:** The place is the point. A person who never finds a mine never makes wolfram, so nothing else may need it. The first bars have to pay for the pick that opens the rest, which [RCR-Q21](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) watches.
+**Reason / tradeoff:** The place is the point. A person who never finds a mine never makes erebite, so nothing else may need it. The first bars have to pay for the pick that opens the rest, which [RCR-Q21](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) watches.

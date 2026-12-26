@@ -33,15 +33,15 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 | ------------- | ------------ | -----------: | ------------------------------------ |
 | Rubble        | Stone maul   |          900 | 8 stone                              |
 | Fallen timber | Iron pick    |          900 | 8 wood, 2 stone, 1 bronze bar        |
-| The seam      | Steel pick   |        1,200 | 2 wolfram ore, 2 stone               |
-| The deep face | Wolfram pick |        1,200 | 3 wolfram ore, 2 gold ore, 1 crystal |
+| The seam      | Steel pick   |        1,200 | 2 erebite ore, 2 stone               |
+| The deep face | Erebite pick |        1,200 | 3 erebite ore, 2 gold ore, 1 crystal |
 
 | Rule            | Value                                                                       |
 | --------------- | --------------------------------------------------------------------------- |
 | On the main map | 1 mine with 3 mouths, in the outer country, away from every other rare rock |
 | On South Ridge  | 2 mines with 3 mouths each. One is the main map's.                          |
-| Wolfram bar     | Furnace: 2 wolfram ore, 1 steel bar, 4 charcoal make 2 bars in 360          |
-| Wolfram pick    | Anvil: 2 bars and 1 wood in 240, as other picks. As fast as steel on rock.  |
+| Erebite bar     | Furnace: 2 erebite ore, 1 steel bar, 4 charcoal make 2 bars in 360          |
+| Erebite pick    | Anvil: 2 bars and 1 wood in 240, as other picks. As fast as steel on rock.  |
 
 **Is it enough?** The three seams of the main map hold 6 ore, which make 6 bars: a pick, and 4 bars for something else. The deep faces hold 9 more, which make 8 bars, with 6 gold ore and 3 crystals. Fourteen bars in all is a little less than the 16 that skysteel and orichalcum make together, for a much longer job.
 

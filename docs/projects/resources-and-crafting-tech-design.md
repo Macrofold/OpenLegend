@@ -186,9 +186,9 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 ### Layers from the parts that exist
 
-A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `wolfram-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
+A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `erebite-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
 
-- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Wolfram is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
+- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Erebite is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
 - **Places** go into `deposits.ts`, which refuses slopes, water, paths and people's things. A mouth looks as if it stands in a bank, so its model brings its own mound. Walls beside it can use the solid shapes that [`watchpost.ts`](../../packages/domain/src/worlds/base/watchpost.ts) uses for a ruin.
 - **Spoil heaps and hollows** are kinds with a name and a look. Whether they can also be dug is a choice.
 - **What NPCs have heard** is an ordinary memory or belief in the world's opening data. It must stay out of the shared rules and out of everyone else's view.
@@ -278,7 +278,7 @@ These designs outside `main` touch the same ground. None is merged here. On Dece
 - **Branch:** `claude/sleepy-haslett-e4988e` on `origin` holds everything. Continue on it.
 - **`main`:** the same work also exists as one squashed commit, `30d9eacbc`. It is part of this branch's history, so a later merge compares against it. `main` on `origin` doesn't have the work yet. Landing there needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
 - **Built:** every reachable tree and rock can be worked, trees grow back, eight ores, clay, hide, five workshops, five metals for gear, armor, storage, jewelry and low stone walls. The two trackers say what was played.
-- **Asked for on December 26:** [wolfram and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
+- **Asked for on December 26:** [erebite and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
 - **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 comes first, because a server that stops spoils every long check.
 - **Money:** Mike set a budget of $50 for the work that starts from this handoff. No real AI model has been called so far.
 

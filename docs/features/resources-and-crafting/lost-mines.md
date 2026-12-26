@@ -4,32 +4,32 @@
 
 | Status      | Current progress                                                                                                                    | Last updated |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Not started | The behavior is written. [RCR09 and RCR10](../../maintainers/resources-and-crafting.md#rcr09--wolfram-and-the-lost-mines) build it. | 2026-12-26   |
+| Not started | The behavior is written. [RCR09 and RCR10](../../maintainers/resources-and-crafting.md#rcr09--erebite-and-the-lost-mines) build it. | 2026-12-26   |
 
 Jory has walked past the same three hollows for weeks. Today he notices that they lie in a line. He follows it uphill, through birches that are all the same age, to a bank of broken stone too even to be natural. Behind it is the corner of a doorway, cut square, with rock packed to the lintel.
 
 He clears for an hour. Behind the rubble is a fall of old timber, and behind that a black seam with a violet shine. His iron pick skids off it. He sits down in the doorway of people nobody remembers and starts to plan for steel.
 
-Long before anyone now living, a great people dug for a metal that lies deep in the earth. They are gone. Their mines have fallen in, filled up and grown over. This chapter says how people find them, open them and win **wolfram** from them.
+Long before anyone now living, a great people dug for a metal that lies deep in the earth. They are gone. Their mines have fallen in, filled up and grown over. This chapter says how people find them, open them and win **erebite** from them.
 
 Amounts and times for the bundled world are in its [profile](../../worlds/base/resources-and-crafting.md#the-lost-mines).
 
-## Wolfram
+## Erebite
 
-Skysteel cuts. Orichalcum protects. **Wolfram holds.**
+Skysteel cuts. Orichalcum protects. **Erebite holds.**
 
 |                   |                                                                                     |
 | ----------------- | ----------------------------------------------------------------------------------- |
 | **Look**          | Black, with a deep violet shine where it is worn or cut                             |
 | **Found**         | Only in the lost mines                                                              |
-| **Made from**     | Wolfram ore, a steel bar and plenty of charcoal                                     |
+| **Made from**     | Erebite ore, a steel bar and plenty of charcoal                                     |
 | **Known for**     | It never bends, chips or breaks                                                     |
-| **What it opens** | A wolfram pick works the deepest rock, which nothing else can                       |
+| **What it opens** | An erebite pick works the deepest rock, which nothing else can                      |
 | **What it isn't** | The fastest tool or the sharpest blade. Skysteel keeps both. It has no magic in it. |
 
-**What it is for.** Wolfram belongs in things that must not give way: a lock, a strongbox, the hinge of a gate, the ties that hold up a great hall. The projects that own building, weapons and property decide which of those exist and what each one does. This one supplies the ore, the bar and the pick.
+**What it is for.** Erebite belongs in things that must not give way: a lock, a strongbox, the hinge of a gate, the ties that hold up a great hall. The projects that own building, weapons and property decide which of those exist and what each one does. This one supplies the ore, the bar and the pick.
 
-**Why anyone wants the pick.** Steel wins the first wolfram from a mine. Behind it lies more, together with gold and crystal, in rock that only wolfram bites. The first bars are therefore a choice: a pick that opens the rest, or something to keep.
+**Why anyone wants the pick.** Steel wins the first erebite from a mine. Behind it lies more, together with gold and crystal, in rock that only erebite bites. The first bars are therefore a choice: a pick that opens the rest, or something to keep.
 
 ## Finding a mine
 
@@ -45,7 +45,7 @@ A lost mine is hidden, and it is never invisible. Each clue leads to a stronger 
 
 - **Looking closely says what a thing is.** A character who inspects a mound says that the stones were broken with tools. They don't say what is underneath.
 - **People know different things.** A few NPCs have heard of a mine. What they tell is their own belief, and they can be wrong about it.
-- **Nobody is told where wolfram is** by the interface, the map or a marker.
+- **Nobody is told where erebite is** by the interface, the map or a marker.
 
 ## Opening it
 
@@ -55,8 +55,8 @@ A mouth is worked like [any loose rock](../destructible-environment/rocks-and-mi
 | -------------------- | -------------------------------------- | ------------ | -------------------------------------- |
 | **1. Rubble**        | Rock that slid or was thrown in        | Stone maul   | Stone                                  |
 | **2. Fallen timber** | Props and roof that came down together | Iron pick    | Old seasoned wood, stone, scrap bronze |
-| **3. The seam**      | Black rock with a violet shine         | Steel pick   | Wolfram ore                            |
-| **4. The deep face** | What the old people had reached        | Wolfram pick | More wolfram ore, gold ore and crystal |
+| **3. The seam**      | Black rock with a violet shine         | Steel pick   | Erebite ore                            |
+| **4. The deep face** | What the old people had reached        | Erebite pick | More erebite ore, gold ore and crystal |
 
 - **The usual rules hold.** Half-done work stays. Anyone may carry on with it. A tool that is too weak does nothing and says which one is needed.
 - **Each layer always holds the same.** Nothing is left to chance.
@@ -82,7 +82,7 @@ This needs its [own design](open-questions.md#design-tasks) (RCR-D12): enclosed 
 - **Far out, and in rock.** A mine is a journey from every start, in the country where wolves and bears roam.
 - **Few.** One on a small map, more on a larger one, and never two in sight of each other.
 - **A mine is a place.** Its spoil, hollows and mouths belong together and make sense as the work of one people.
-- **Steel comes first.** Nobody needs wolfram to reach steel, skysteel or orichalcum.
+- **Steel comes first.** Nobody needs erebite to reach steel, skysteel or orichalcum.
 
 ## The people who dug
 
@@ -94,7 +94,7 @@ They were many, they were skilled, and they left no name. Each world decides who
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Two people clear one mouth                        | It goes faster. The layer gives one set of supplies, open to both.                                                          |
 | Someone reaches the seam with an iron pick        | The seam can be seen. The work isn't offered, and the reason is given: “You need a steel pick or better.”                   |
-| Everyone melts their wolfram pick                 | The deep face waits. The seams of another mine, or trade, can supply a new one.                                             |
-| A newcomer arrives after every mine is worked out | Wolfram still exists in what was made from it. It can be traded, given or melted, like [any metal](metals.md#melting-down). |
+| Everyone melts their erebite pick                 | The deep face waits. The seams of another mine, or trade, can supply a new one.                                             |
+| A newcomer arrives after every mine is worked out | Erebite still exists in what was made from it. It can be traded, given or melted, like [any metal](metals.md#melting-down). |
 | Someone clears a mouth and leaves                 | It stays cleared. Whoever comes next starts from the layer they see.                                                        |
 | Someone builds against the mouth                  | Building there is refused, as beside any rock that people work.                                                             |

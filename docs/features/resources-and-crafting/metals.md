@@ -13,7 +13,7 @@ Metals are how a person's progress shows. This chapter says what each metal is, 
 | **Steel**      | Bright gray                              | Iron bars, more charcoal                  | Anvil     | The best that anyone can count on. Opens the rarest rock.                                            |
 | **Skysteel**   | Blue-black, with pale ripples like water | Star iron, a steel bar, charcoal          | Anvil     | **The keenest edge.** The best tools and the hardest-hitting blades.                                 |
 | **Orichalcum** | Red-gold, as if lit from inside          | Mountain copper ore, a gold bar, charcoal | Anvil     | **Light and hard to break.** The best armor and the quickest weapons.                                |
-| **Wolfram**    | Black, with a violet shine               | Wolfram ore, a steel bar, charcoal        | Anvil     | **It never gives way.** Opens the deepest rock. From [the lost mines](lost-mines.md). Not built yet. |
+| **Erebite**    | Black, with a violet shine               | Erebite ore, a steel bar, charcoal        | Anvil     | **It never gives way.** Opens the deepest rock. From [the lost mines](lost-mines.md). Not built yet. |
 
 And two for beauty:
 
@@ -24,7 +24,7 @@ And two for beauty:
 
 **Each step up is better at the same job.** An iron pick is faster than a bronze one and opens harder rock. A steel helm stops more than an iron one.
 
-**The top is a choice.** Skysteel, orichalcum and wolfram aren't above and below each other. Skysteel cuts: tools and heavy blows. Orichalcum protects: armor and quick weapons. Wolfram holds: the pick that opens the deepest rock, and things that must never break. There are no skysteel breastplates and no orichalcum picks. Someone who has both still has to choose which sword to carry.
+**The top is a choice.** Skysteel, orichalcum and erebite aren't above and below each other. Skysteel cuts: tools and heavy blows. Orichalcum protects: armor and quick weapons. Erebite holds: the pick that opens the deepest rock, and things that must never break. There are no skysteel breastplates and no orichalcum picks. Someone who has both still has to choose which sword to carry.
 
 **Nothing below is wasted.** Bronze needs no anvil and no second trip, so it stays the quickest way to equip a newcomer. Steel is made from iron, and skysteel from steel.
 
@@ -52,7 +52,7 @@ Each of these is one choice and a few seconds. Nothing has to be watched, timed 
 | **Shield**, metal-faced                           |         Yes         |    No    |    Yes     |
 | **Arrows**, made by the handful                   |         Yes         |    No    |     No     |
 
-**Wolfram makes a pick.** What else it becomes is settled with the projects that own [building, weapons and property](README.md#who-works-on-what).
+**Erebite makes a pick.** What else it becomes is settled with the projects that own [building, weapons and property](README.md#who-works-on-what).
 
 **Every tool also works as the metal it is made of.** A steel axe fells, splits and does any job that asks for a cutting tool. A metal hammer does anything a hammering stone does. A finished weapon isn't a tool unless its description says so.
 
@@ -94,7 +94,7 @@ Their worth is social. They are gifts, payment, proof of a long journey, and som
 - **Bronze, iron and steel are real**, in a simpler order than history's. In truth bronze and iron were used side by side for centuries, and bronze stayed the better metal for casting. This design keeps that last part: bronze is cast, and the others are hammered.
 - **Skysteel is part real.** People did make blades from fallen iron. The rippled pattern comes from real patterned steel. That it outdoes every other metal is invention.
 - **Orichalcum is legend.** Ancient writers told of a mountain copper that shone like fire. Nobody agrees on what it was, so it is free to be what the game needs.
-- **Wolfram is a real word in an invented role.** Tin miners in old Germany cursed a heavy black ore that ate their tin the way a wolf eats sheep, and are said to have named it for the wolf. The real metal is very heavy and very hard. That it never breaks is invention. Its violet shine comes from a dark bronze that the ancients prized.
+- **Erebite is invented.** Its name comes from Erebus, the Greek darkness under the earth that the dead pass through on their way to Hades. Its violet shine comes from a dark bronze that the ancients prized.
 - **Not used:** names that belong to other games or stories, and metals with powers.
 
 [Materials in history](../../research/natural-resources-and-destruction/materials-in-history.md) has the sources and says what is evidence and what is invention.
