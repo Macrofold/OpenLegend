@@ -28,8 +28,10 @@ BARKS = {
     "broadleaf": ((.108, .088, .064), (.040, .031, .023), False),
     "bank-broadleaf": ((.092, .080, .060), (.034, .029, .022), False),
 }
-# Least wood left, length, thickness at the cut, thickness at the far end, side branches.
+# Least wood left, length, thickness at the cut, thickness at the far end, side branches. For conifers.
 TRUNKS = ((0, 3.2, .20, .11, 3), (4, 6.4, .34, .19, 6), (12, 9.6, .62, .32, 9))
+# Times as thick as a conifer, matching `girth` in packages/domain/src/worlds/base/natural-resources.ts.
+GIRTHS = {"conifer": 1., "birch": 2.4, "broadleaf": 2.4, "bank-broadleaf": 2.4}
 STUMP_REACH = .62  # From the middle of the stump to the butt, in butt thicknesses.
 
 
@@ -177,6 +179,7 @@ def log(part, species, length, butt, tip, start, phase):
 def trunk(species, size):
     part, rng = new_part(), Random(f"trunk {species} {size}")
     _, length, butt, tip, branches = TRUNKS[size]
+    butt, tip = butt*GIRTHS[species], tip*GIRTHS[species]
     start = STUMP_REACH*butt + .12
     radius, middle = log(part, species, length, butt, tip, start, rng.uniform(0., tau))
     # Branches were lopped off, which leaves short pale-ended stubs toward the top.

@@ -109,7 +109,6 @@ const SIZES = {
     seconds: 360,
     tools: { ...BASE_AXE_SPEEDS, ...small(0.4) },
     needs: NEEDS_CUTTER,
-    radius: 0.07,
     poles: 2,
     coniferPoles: 2,
     wood: 2,
@@ -122,7 +121,6 @@ const SIZES = {
     seconds: 1500,
     tools: BASE_AXE_SPEEDS,
     needs: NEEDS_AXE,
-    radius: 0.15,
     poles: 8,
     coniferPoles: 10,
     wood: 4,
@@ -135,7 +133,6 @@ const SIZES = {
     seconds: 4500,
     tools: BASE_AXE_SPEEDS,
     needs: NEEDS_AXE,
-    radius: 0.3,
     poles: 24,
     coniferPoles: 24,
     wood: 8,
@@ -152,6 +149,8 @@ interface Species {
   name: string;
   /** Crown width for each metre of height. */
   spread: number;
+  /** Times as thick as a conifer of the same size. A cutter stands clear of this trunk. */
+  girth: number;
   sprouts: boolean;
   /** Share of the usual growing time. */
   pace: number;
@@ -162,15 +161,25 @@ const SPECIES: readonly Species[] = [
     appearance: 'tree-conifer',
     name: 'conifer',
     spread: 0.52,
+    girth: 1,
     sprouts: false,
     pace: 1,
   },
-  { id: 'birch', appearance: 'tree-birch', name: 'birch', spread: 0.8, sprouts: true, pace: 0.75 },
+  {
+    id: 'birch',
+    appearance: 'tree-birch',
+    name: 'birch',
+    spread: 0.8,
+    girth: 2.4,
+    sprouts: true,
+    pace: 0.75,
+  },
   {
     id: 'broadleaf',
     appearance: 'tree-broadleaf',
     name: 'broadleaf tree',
     spread: 0.8,
+    girth: 2.4,
     sprouts: true,
     pace: 1,
   },
@@ -179,6 +188,7 @@ const SPECIES: readonly Species[] = [
     appearance: 'bank-broadleaf',
     name: 'broadleaf tree',
     spread: 0.85,
+    girth: 2.4,
     sprouts: true,
     pace: 1,
   },
@@ -285,7 +295,8 @@ function treeKinds(species: Species): [string, SceneryKind][] {
   for (const [key, size] of Object.entries(SIZES) as [Size, (typeof SIZES)[Size]][]) {
     const name = `${size.name} ${species.name}`,
       poles = species.sprouts ? size.poles : size.coniferPoles,
-      stump = id(`${key}-stump`);
+      stump = id(`${key}-stump`),
+      stumpWidth = Math.round(size.stump.width * species.girth * 100) / 100;
     rows.push(
       [
         id(key),
@@ -303,7 +314,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
             tools: { ...size.tools },
             bareHands: null,
             needs: size.needs,
-            radius: size.radius,
+            radius: stumpWidth / 2,
             height: 0.8,
             products: [
               {
@@ -341,7 +352,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
         stump,
         {
           name: `${species.name} stump`,
-          look: { appearance: `stump-${species.id}`, height: 0.35, width: size.stump.width },
+          look: { appearance: `stump-${species.id}`, height: 0.35, width: stumpWidth },
           work: {
             label: 'Dig out the stump',
             title: `Dig out ${article(species.name)} stump`,
@@ -353,7 +364,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
             tools: BASE_AXE_SPEEDS,
             bareHands: null,
             needs: NEEDS_AXE,
-            radius: size.stump.width / 2,
+            radius: stumpWidth / 2,
             height: 0.2,
             products: [woodSupply(`${capital(species.name)} stump wood`, size.stump.wood)],
             becomes: bare,

@@ -36,7 +36,7 @@ As weapons and against [camp barriers](editable-shelters.md#damage-repair-and-ma
 
 ### Sizes
 
-Sizes come from height. The trunk thickness belongs to that size.
+Sizes come from height, and each has its own trunk thickness. The table gives a conifer’s. Broadleaf and birch trunks are 2.4 times as thick.
 
 | Size          | Height       | Trunk thickness | On the main map | On South Ridge |
 | ------------- | ------------ | --------------- | --------------: | -------------: |
