@@ -182,8 +182,8 @@ impl DecisionPolicy {
                 String::new()
             }
             // Their core actions supplied an installed activity description.
-            Meaning::Gather { .. } | Meaning::Harvest { .. } | Meaning::Fish { .. }
-            | Meaning::Pickup { .. } | Meaning::Cook { .. } | Meaning::Eat { .. }
+            Meaning::Gather { .. } | Meaning::Harvest { .. } | Meaning::WorkScenery
+            | Meaning::Fish { .. } | Meaning::Pickup { .. } | Meaning::Cook { .. } | Meaning::Eat { .. }
             | Meaning::FireCare { .. }
             | Meaning::Ranged { .. } | Meaning::StructuralImpact
             | Meaning::Handover { .. } => String::new(),

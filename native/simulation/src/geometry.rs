@@ -923,6 +923,8 @@ pub struct SolidSpace {
     pub pieces: Vec<Bounds>,
     pub moving: Vec<String>,
     pub support: String,
+    /// The simulation already found something in it that the provider doesn't know.
+    pub occupied: bool,
 }
 
 /// One selected flat footprint and its exact installed solid pieces. The

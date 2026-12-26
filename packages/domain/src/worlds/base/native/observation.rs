@@ -281,6 +281,64 @@ impl ObservationRules {
 }
 
 impl ObservationRules {
+    /// The work that anyone watching can see under way: on a tree, a rock or clay, at
+    /// supplies that are used up, or at a workshop piece. Walking there is not work yet.
+    /// The caller owns the returned reservation until it encodes or retains the row.
+    pub(crate) fn observed_work(
+        &self,
+        entity: &Entity,
+        state: &crate::simulation::SimulationState,
+        budget: &crate::host::ByteBudget,
+    ) -> Result<
+        Option<(crate::worlds::base_observed::ObservedWork, crate::host::ByteReservation)>,
+        crate::execution::ExecutionError,
+    > {
+        use crate::execution::ExecutionError;
+        let Some(action) = entity.actor.as_ref().and_then(|actor| actor.action.as_ref())
+            .filter(|action| action.stage == "working")
+        else {
+            return Ok(None);
+        };
+        let (scenery, contact, tool) = if let Some(binding) = action.scenery_work.as_deref() {
+            let work = crate::scenery::rules(&state.installed)
+                .and_then(|rules| rules.kind(&binding.kind))
+                .and_then(|(_, kind)| kind.work.as_ref())
+                .ok_or(ExecutionError::Invariant)?;
+            let tool = crate::scenery::best_tool(state, &entity.id, work)?.and_then(|(_, id)| id);
+            (Some(binding.target.as_str()), None, tool)
+        } else if let Some(gathering) = action.gathering.as_ref() {
+            // A bush that grows its berries again is picked, not worked.
+            let Some(target) = action.target_id.as_deref().filter(|id| {
+                state.physical.entities.get(id).is_some_and(|source| {
+                    source.replenisher.is_none()
+                        && source.resource.as_ref().is_some_and(|stock| stock.cast.is_none())
+                })
+            }) else {
+                return Ok(None);
+            };
+            (None, Some(target), gathering.tool.as_ref().map(|tool| tool.id.as_str()))
+        } else if let Some(method) =
+            crate::manufacturing::current(&state.installed.retained, action)
+            && let Some(kind) = method.station.as_deref()
+            && let Some(piece) = crate::hearth::nearest_station(state, entity, kind)
+        {
+            let tool = action.manufacture_tools.as_deref().and_then(<[_]>::first);
+            (None, Some(piece.id.as_str()), tool.map(|tool| tool.definition.id.as_str()))
+        } else {
+            return Ok(None);
+        };
+        let bytes = [Some(action.id.as_str()), scenery, contact, tool].into_iter().flatten()
+            .map(str::len).sum();
+        let storage = budget.reserve(bytes)?;
+        let owned = |id: Option<&str>| id.map(str::to_owned);
+        Ok(Some((crate::worlds::base_observed::ObservedWork {
+            id: action.id.clone(),
+            scenery: owned(scenery),
+            contact: owned(contact),
+            tool: owned(tool),
+        }, storage)))
+    }
+
     pub(crate) fn outward_body_activity(
         &self,
         entity: &Entity,

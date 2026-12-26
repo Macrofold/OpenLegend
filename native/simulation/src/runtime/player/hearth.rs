@@ -31,9 +31,22 @@ struct HearthChoice<'a> {
     description: &'a crate::text::JsText,
     help: &'a crate::text::JsText,
     icon: &'a str,
-    input_name: &'a crate::text::JsText,
-    input_quantity: u64,
+    /// "hearth", "workshop" or "wall": how the Build menu lists and places it.
+    kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    appearance: Option<&'a str>,
+    inputs: Vec<HearthInput<'a>>,
     work_seconds: f64,
+    height_metres: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HearthInput<'a> {
+    /// Matches the player's own `craftStock`, so the menu can count what they carry.
+    definition_id: &'a str,
+    name: &'a crate::text::JsText,
+    quantity: u64,
 }
 
 #[derive(Serialize)]
@@ -72,30 +85,41 @@ impl NativeWorldSession {
         let definitions = &installed.retained.hearths;
         let _choices = self
             .budget
-            .reserve(definitions.len() * size_of::<HearthChoice<'_>>())?;
+            .reserve(definitions.len() * size_of::<HearthChoice<'_>>()
+                + definitions.values().map(|row| row.definition.inputs.len()).sum::<usize>()
+                    * size_of::<HearthInput<'_>>())?;
         let mut choices = Vec::new();
-        if let Some(host) = host {
+        if host.is_some() {
             choices
                 .try_reserve_exact(definitions.len())
                 .map_err(|_| CapacityError)?;
             for definition in definitions.values() {
                 let body = &definition.definition;
-                let material = &installed
-                    .retained
-                    .items
-                    .get(&body.input.definition.id)
-                    .ok_or_else(|| failure("Missing installed hearth material"))?
-                    .named;
+                let mut inputs = Vec::with_capacity(body.inputs.len());
+                for input in &body.inputs {
+                    let material = installed
+                        .retained
+                        .items
+                        .get(&input.definition.id)
+                        .ok_or_else(|| failure("Missing installed building material"))?;
+                    inputs.push(HearthInput {
+                        definition_id: &input.definition.id,
+                        name: &material.named.name,
+                        quantity: input.quantity,
+                    });
+                }
                 choices.push(HearthChoice {
                     definition: &definition.pin,
                     name: &body.name,
                     action_label: &body.action_label,
                     description: &body.description,
                     help: &body.help,
-                    icon: &host.icon,
-                    input_name: &material.name,
-                    input_quantity: body.input.quantity,
+                    icon: &body.icon,
+                    kind: if body.holds_fire() { "hearth" } else { body.entity_kind() },
+                    appearance: body.appearance.as_deref(),
+                    inputs,
                     work_seconds: body.work_seconds,
+                    height_metres: body.height_metres,
                 });
             }
         }

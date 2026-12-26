@@ -489,7 +489,9 @@ pub(crate) fn prepare<'a>(
     let seconds = rules.seconds.get(step.operation()).copied().filter(|n| n.is_finite() && *n >= 0.)
         .ok_or(ExecutionError::Invariant)?;
     let label = rules.labels.get(step.operation()).ok_or(ExecutionError::Invariant)?;
-    let solid = SolidSpace { pieces: shapes, moving: ignore, support: work_site.surface_id };
+    let occupied = crate::scenery::standing(&state.installed, &state.physical)
+        .any(|tree| shapes.iter().any(|piece| crate::assembly::build::intersects(piece, &tree)));
+    let solid = SolidSpace { pieces: shapes, moving: ignore, support: work_site.surface_id, occupied };
     Ok(Some(PreparedBoundary { family: &installed.pin, rules, parts: actual_parts, topology,
         work_points, supports, solid, visuals, materials, lowered_source, seconds, label, _funding: funding }))
 }

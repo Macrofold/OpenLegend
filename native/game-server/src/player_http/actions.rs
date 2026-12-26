@@ -26,6 +26,7 @@ mod harvest;
 mod pickup;
 mod practice;
 mod resources;
+mod scenery;
 mod manufacture;
 mod status;
 mod fire;
@@ -266,6 +267,13 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                     let selected = for_menu.as_deref().ok_or_else(|| {
                         RuntimeError::application_refused("missing selected menu target")
                     })?;
+                    let scenery = session.with_player_scenery_offer(
+                        &scope.account_id, &scope.actor_id, selected,
+                        |offer| scenery::render(selected, &offer, controls, budget),
+                    )?;
+                    if scenery.is_some() {
+                        return Ok(scenery);
+                    }
                     if structures.is_some()
                         && let Some(menu) = gate::render(session, scope, &tokens, selected, controls, None,
                             |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())

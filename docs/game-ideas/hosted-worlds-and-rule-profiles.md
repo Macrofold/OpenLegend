@@ -28,17 +28,17 @@ Mike proposes configurable private worlds and **different rules among official w
 
 Keep the underlying choices independent:
 
-| Choice                  | What needs to be stated                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Human combat            | Whether and where players can harm one another; any consensual, territorial or other exceptions        |
-| Player construction     | Whether players may construct at all, and in which places                                              |
-| Editing and removal     | Who may alter or dismantle an existing structure, distinct from building a new one                     |
-| Structure damage        | Whether hostile actors, players, environmental events or indirect effects can damage player structures |
-| Storage theft           | Whether another player may take stored objects, and how ownership or permission affects it             |
-| Death/corpse loot       | What a defeated character loses and who can recover it, separate from theft from a home                |
-| Territorial claims      | Who controls the land and how claims may change, expire or be contested                                |
-| Absence                 | Whether property or participants face danger when their owners are offline                             |
-| Progression and imports | What a newcomer or traveler may bring and how shared milestones affect absent members                  |
+| Choice                  | What needs to be stated                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Human combat            | Whether and where players can harm one another; any consensual, territorial or other exceptions                                                                                                                                             |
+| Player construction     | Whether players may construct at all, and in which places                                                                                                                                                                                   |
+| Editing and removal     | Who may alter or dismantle an existing structure, distinct from building a new one                                                                                                                                                          |
+| Structure damage        | Whether hostile actors, players, environmental events or indirect effects can damage player structures                                                                                                                                      |
+| Storage theft           | Whether another player may take stored objects, and how ownership or permission affects it                                                                                                                                                  |
+| Death/corpse loot       | What a defeated character loses and who can recover it, separate from theft from a home                                                                                                                                                     |
+| Territorial claims      | Who controls the land and how claims may change, expire or be contested                                                                                                                                                                     |
+| Absence                 | Whether property or participants face danger when their owners are offline. For buildings, Mike chose on December 25, 2026 that [each world decides](../features/destructible-environment/buildings-and-furniture.md#while-people-are-away) |
+| Progression and imports | What a newcomer or traveler may bring and how shared milestones affect absent members                                                                                                                                                       |
 
 The phrase “no player building or destruction” is retained as two selectable dimensions: a world could disable construction itself, or allow construction while protecting it from other players' destruction. Neither should be silently inferred from its PvP label.
 

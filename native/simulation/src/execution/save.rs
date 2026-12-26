@@ -419,7 +419,14 @@ fn write_created_entity(
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }
-    if crate::ground_items::is_item_pile(pile_kind, entity) {
+    if let Some(resource) = &entity.resource {
+        created(output, "sim_resources", &["world", "entities", id, "resource"],
+            &parent, "resource", 0, resource, &[], budget)?;
+        observe(output, "sim_attributes", &parent, false, 0, budget)?;
+        return observe_entity_children(entity, &parent, output, budget);
+    }
+    // A placed workshop piece has no heat. Which piece it is saves with the entity.
+    if entity.hearth.is_some() || crate::ground_items::is_item_pile(pile_kind, entity) {
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }
@@ -525,7 +532,7 @@ fn observe_entity_children(
         ("sim_declared_owners", entity.declared_owner.is_some()),
         ("sim_object_retirements", entity.retirement.is_some()),
         ("sim_territorial_threat", false),
-        ("sim_resources", false),
+        ("sim_resources", entity.resource.is_some()),
         ("sim_heat", entity.heat.is_some()),
         ("sim_reservoirs", false),
         ("sim_animal_behavior", false),
@@ -691,9 +698,9 @@ fn map<T: Serialize>(
     }
     observe(output, table, parent, values.is_some(), next, budget)
 }
-/// Offers keep their existing row positions across revisions. Only identities
-/// named by the mutation journal are encoded, including expiry and withdrawal.
-fn write_changed_gift_rows<'a, T: Serialize + 'a>(
+/// Rows of one world-level table keep their positions across revisions. Only
+/// identities named by the mutation journal are encoded, including removals.
+fn write_changed_rows<'a, T: Serialize + 'a>(
     ledger: &RecordLedger,
     output: &mut RowEncoder<'_>,
     table: &str,
@@ -857,6 +864,8 @@ impl PhysicalJournal {
         let mut gifts = IndexMap::new();
         let mut gift_issuances = IndexMap::new();
         let mut gift_selection = budget.reserve(0).map_err(|_| error())?;
+        let mut scenery = IndexMap::new();
+        let mut supply_clocks = IndexMap::new();
         let mut added = 0u64;
         let mut flights = IndexMap::with_capacity(flight_changes);
         let mut passage_owners = IndexSet::with_capacity(flight_changes);
@@ -894,6 +903,14 @@ impl PhysicalJournal {
                         }
                         rows.entry(id).or_insert(existed);
                     }
+                }
+                Undo::Scenery(change) => {
+                    let (id, existed) = change.saved_change();
+                    scenery.entry(id).or_insert(existed);
+                }
+                Undo::SupplyClock(change) => {
+                    let (id, existed) = change.saved_change();
+                    supply_clocks.entry(id).or_insert(existed);
                 }
                 Undo::ExitExposure { .. } | Undo::MaterialWet { .. } | Undo::MaterialDetails { .. } => {}
                 Undo::ProjectileLaunch { id, .. } => {
@@ -935,7 +952,10 @@ impl PhysicalJournal {
                     ).map_err(|_| error())?;
                     let key = crate::encoding::json_record(&parent).map_err(|_| error())?;
                     output.delete("sim_entities", &key, false)?;
-                    for (table, field) in [("sim_placements", "placement"), ("sim_entity_geometry", "spatial")] {
+                    let children = [("sim_placements", "placement"), ("sim_entity_geometry", "spatial"),
+                        ("sim_resources", "resource")];
+                    let owned = if before.entity.resource.is_some() { 3 } else { 2 };
+                    for (table, field) in children.into_iter().take(owned) {
                         one::<()>(
                             ledger, output, table, &["world", "entities", id, field],
                             &parent, field, None, budget,
@@ -1256,10 +1276,14 @@ impl PhysicalJournal {
                 }
             }
         }
-        write_changed_gift_rows(ledger, output, "sim_item_offers", "itemOffers",
+        write_changed_rows(ledger, output, "sim_item_offers", "itemOffers",
             &gifts, !state.gifts.is_empty(), |id| state.gifts.get(id), budget)?;
-        write_changed_gift_rows(ledger, output, "sim_issued_item_offers", "issuedItemOffers",
+        write_changed_rows(ledger, output, "sim_issued_item_offers", "issuedItemOffers",
             &gift_issuances, state.gifts.has_issuances(), |id| state.gifts.issuance_record(id), budget)?;
+        write_changed_rows(ledger, output, "sim_scenery_changes", "sceneryChanges",
+            &scenery, !state.scenery.is_empty(), |id| state.scenery.get(id), budget)?;
+        write_changed_rows(ledger, output, "sim_supply_clocks", "supplyClocks",
+            &supply_clocks, !state.supply_clocks.is_empty(), |id| state.supply_clocks.get(id), budget)?;
         if !flights.is_empty() {
             map(ledger, output, "sim_projectiles", &["world"], "projectiles", state.projectiles.present.then_some(&state.projectiles.flights), &flights, false, budget)?;
         }

@@ -4,6 +4,7 @@ use crate::{
     execution::ExecutionError,
     host::{ByteBudget, ResidentReservation, retained_size::HeapBytes},
     identity::MAX_SAFE_INTEGER,
+    scheduled::Deadline,
     state::EntityStore,
     values::{DefinitionPin, is_safe_record_id},
 };
@@ -153,16 +154,6 @@ impl GiftOffer {
 pub(crate) struct RetainedGift {
     pub(crate) offer: GiftOffer,
     _custody: ResidentReservation,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Deadline(u64);
-impl Deadline {
-    // Installation and command admission already require nonnegative finite
-    // times. Their IEEE bits therefore have the same order as game time.
-    fn new(at: f64) -> Self {
-        Self((at + 0.0).to_bits())
-    }
 }
 
 pub(crate) struct GiftState {
@@ -606,7 +597,7 @@ impl GiftState {
             .into_iter()
             .chain(self.issued_deadlines.first_key_value().map(|(at, _)| at))
             .min()
-            .map(|at| f64::from_bits(at.0))
+            .map(|at| at.at())
     }
     pub(crate) fn next_due(&self, at: f64) -> Option<&Arc<RetainedGift>> {
         let (_, ids) = self.deadlines.range(..=Deadline::new(at)).next()?;

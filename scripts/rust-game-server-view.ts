@@ -5,6 +5,7 @@ import {
   selectedPlayerControlCanUseInactive,
   selectedPlayerViewRules,
   selectedPlaytestMilestoneRules,
+  selectedScenery,
   type WorldState,
 } from '../packages/domain/src/index.js';
 import { digest } from '../apps/server/src/content-digest.js';
@@ -21,6 +22,7 @@ export function rustGameServerViewPolicy(world: WorldState) {
   const map = world.map;
   const art = presentation?.mapArt;
   const daylight = presentation?.daylight;
+  const scenery = selectedScenery(world);
   return {
     scene: rustGameServerScenePolicy(world),
     events: {
@@ -61,6 +63,21 @@ export function rustGameServerViewPolicy(world: WorldState) {
         },
         tiles: map.tiles,
         terrain: map.terrain,
+        workable:
+          scenery &&
+          Object.fromEntries(
+            Object.entries(scenery.matches).map(([appearance, sizes]) => [
+              appearance,
+              sizes.map(({ below, kind }) => {
+                const work = kind ? scenery.kinds[kind] : null;
+                return {
+                  below,
+                  name: work?.work ? work.name : null,
+                  ...(work?.work?.falls && { trunk: 2 * work.work.radius }),
+                };
+              }),
+            ]),
+          ),
       },
       cartography: art && {
         art: { path: art.path, bounds: art.bounds, northDegrees: art.northDegrees },

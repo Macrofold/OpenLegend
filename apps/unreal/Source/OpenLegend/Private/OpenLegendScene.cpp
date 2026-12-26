@@ -293,6 +293,19 @@ AOpenLegendScene::AOpenLegendScene()
                 if (auto* Model = Models.Find(Appearance)) Model->StrikePath = MoveTemp(Path);
         }
         Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("WorkClip"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            TArray<FString> Fields;
+            if (Binding.ParseIntoArray(Fields, TEXT("|")) != 3) continue;
+            if (auto* Model = Models.Find(Fields[0])) Model->WorkClips.Add(Fields[1], {Fields[2], {}});
+        }
+        for (const auto& Pair : Models)
+        {
+            FString Look, Least;
+            if (Pair.Key.Split(TEXT("#from"), &Look, &Least)) AmountLooks.FindOrAdd(Look).Emplace(FCString::Atod(*Least), Pair.Key);
+        }
+        Bindings.Reset();
         GConfig->GetArray(Section, TEXT("CombatFit"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
         {
@@ -373,6 +386,7 @@ void AOpenLegendScene::BeginPlay()
     Super::BeginPlay();
     GraphicsTierHandle = OnOpenLegendGraphicsTierChanged().AddUObject(
         this, &AOpenLegendScene::RefreshMutableGraphicsTier);
+    LoadWork();
 }
 
 void AOpenLegendScene::EndPlay(const EEndPlayReason::Type Reason)
@@ -678,6 +692,7 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
     RefreshCombatMounts(Art, false);
     RefreshCombatMount(Art, nullptr, Art.WornAttachment);
+    DropTool(Art);
     if (Art.Mutable)
     {
         Art.Mutable->Destroy();
@@ -711,6 +726,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 {
     const FString BodyState = String(Row, TEXT("bodyState"));
     const FString Kind = String(Row, TEXT("kind"));
+    Art.bClimbs = Kind != TEXT("station") && Kind != TEXT("resource");
     const auto& MutableReg = MutableCharacterRegistry();
     if (bUseArt && BodyState.IsEmpty() && MutableReg.IsConfigured())
     {
@@ -773,10 +789,21 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     const FInstalledModel* Model = nullptr;
     if (bUseArt && (BodyState.IsEmpty() || bAnimalRemains || bDowned))
     {
-        const FString Key = String(Row, TEXT("appearance"));
+        FString Key = String(Row, TEXT("appearance"));
         double Quantity;
+        const bool bCounted = Number(Row, TEXT("quantity"), Quantity);
+        if (const auto* Sizes = bCounted ? AmountLooks.Find(Key) : nullptr)
+        {
+            double Most = -1;
+            for (const auto& Size : *Sizes)
+                if (Size.Key <= Quantity && Size.Key > Most)
+                {
+                    Most = Size.Key;
+                    Key = Size.Value;
+                }
+        }
         FString State;
-        if (Number(Row, TEXT("quantity"), Quantity) && Quantity == 0) State = TEXT("#depleted");
+        if (bCounted && Quantity == 0) State = TEXT("#depleted");
         else if (Bool(Object(Row, TEXT("heat")), TEXT("lit"))) State = TEXT("#lit");
         const auto FindAppearance = [&](const FString& Appearance) -> const FInstalledModel*
         {
@@ -802,7 +829,8 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     const FString Path = Model ? Model->Assets : FString();
     const double ModelYaw = Model ? Model->Yaw : 0;
     const bool bPlume = Path.StartsWith(TEXT("staticFire|"), ESearchCase::CaseSensitive);
-    const bool bStatic = bPlume || Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    const bool bLaid = Path.StartsWith(TEXT("laid|"), ESearchCase::CaseSensitive);
+    const bool bStatic = bPlume || bLaid || Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
     const bool bBurning = bPlume && FirePaint && Bool(Object(Row, TEXT("heat")), TEXT("lit"));
     const bool bLying = (bAnimalRemains || bDowned) && !Path.IsEmpty();
     if (Model == Art.Model && Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
@@ -980,6 +1008,15 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             const FBox Grounded = RestingBounds.TransformBy(FTransform(Rotation));
             const FVector Center = Grounded.GetCenter();
             Art.Offset = Rotation.UnrotateVector(FVector(-Center.X, -Center.Y, -Grounded.Min.Z));
+            if (bLaid)
+            {
+                // It starts at the server's point and lies away from it. Side branches make the
+                // box wider than the wood.
+                Art.Offset = FVector::ZeroVector;
+                Art.LaidFrom = .01 * FMath::Max(0., Grounded.Min.X);
+                Art.LaidMetres = .01 * Grounded.Max.X;
+                Art.LaidThick = .007 * FMath::Min(Grounded.GetSize().Y, Grounded.GetSize().Z);
+            }
         }
         else Art.Offset = FVector::ZeroVector;
     }
@@ -1083,9 +1120,10 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
         // Import-axis correction belongs to the selected mesh, after the body's real heading.
         const FQuat VisualRotation = Art.bLying
             ? FRotator(0, Yaw, 0).Quaternion() * RestingArtRotation(Art.ModelYaw)
-            : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
+            : FRotator(Art.Pitch, Yaw + Art.ModelYaw, 0).Quaternion();
         const double RunGroundLift = (Art.Mutable && Art.Mutable->GetCurrentGait() == EMotionGait::Run) ? 4.0 : 0.0;
-        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift);
+        const double Climb = Art.bClimbs ? 100. * WallLift(ToWorld(At)) : 0.;
+        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift + Climb);
         for (const auto& Part : Art.Parts)
         {
             // Mutable Head, Groom, and ChaosCloth attach hierarchically to BodyComp so
@@ -1100,6 +1138,7 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
 
 void AOpenLegendScene::ClearActors()
 {
+    StopWork();
     FittedContacts.Reset();
     OwnCombatAnimation.Reset();
     EntityRows.Reset();
@@ -1126,6 +1165,8 @@ void AOpenLegendScene::ClearActors()
     }
     if (!Contacts.IsEmpty()) ++ChoicesRevision;
     Contacts.Reset();
+    Walls.Reset();
+    DrawWalls();
     PickableContacts.Reset();
     ShowConstructionPreview(nullptr);
     ClearArt(OwnArt);
@@ -1679,7 +1720,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FScenery
                 { return Footprint.ComputeSquaredDistanceToPoint(At) <= ReachSquared; })) continue;
             auto& Placement = Dressing.AddDefaulted_GetRef();
             Placement = {String(Row, TEXT("appearance")), Foot, WidthMetres, HeightMetres, Seed,
-                Bool(Row, TEXT("castShadows"))};
+                Bool(Row, TEXT("castShadows")), String(Row, TEXT("id"))};
             if (TerrainLayers.IsEmpty() || !CanopyKeys.Contains(Placement.Key)) continue;
             // Litter spreads beyond a crown. Overlapping edges can close
             // the canopy even where neither tree dominates the ground.
@@ -1869,6 +1910,8 @@ void AOpenLegendScene::Apply(const FObject& View)
     const double Rate = BaseRate > 0 && FMath::IsFinite(Scale) && Scale > 0 ? Scale : 0;
     const bool bClockChanged = ContactClockRate > 0 && ContactClockRate != Rate;
     ContactClockRate = Rate;
+    // Fast-forwarding hurries work a little. Beyond half as fast again the arms would only blur.
+    WorkPace = BaseRate > 0 ? FMath::Min(1.5, Rate / BaseRate) : 0;
 #if UE_BUILD_DEVELOPMENT
     static const bool bExactMotionControl = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendMeasuredContacts"));
 #else
@@ -1886,7 +1929,8 @@ void AOpenLegendScene::Apply(const FObject& View)
     }
     const bool bStill = IsGlassMotionReduced() || bPaused;
     if (bPicturePauseChanged || bSceneryStill != bStill)
-        SetActorTickEnabled(!MovingContacts.IsEmpty() || (!FireLights.IsEmpty() && !bStill && !bPicturePaused));
+        SetActorTickEnabled(!MovingContacts.IsEmpty() || !FallingTrees.IsEmpty() || WorkNeedsTick()
+            || (!FireLights.IsEmpty() && !bStill && !bPicturePaused));
     if (bSceneryStill != bStill)
     {
         bSceneryStill = bStill;
@@ -1926,6 +1970,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             BuildPublicScene(NewMap);
         }
     }
+    UpdateWorkables(View, Seconds);
     const auto Player = Object(View, TEXT("player"));
     CaptureSight(View, Player);
     CaptureHearing(View, Player);
@@ -2000,7 +2045,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             ApplyCombatAnimation(Contact);
         }
         MovingContacts.Reset();
-        SetActorTickEnabled(AnimateFire());
+        SetActorTickEnabled(NeedsTick());
     }
     const auto Rows = View->TryGetField(TEXT("entities"));
     FVector Viewer = FVector::ZeroVector;
@@ -2108,7 +2153,9 @@ void AOpenLegendScene::Apply(const FObject& View)
                 Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             }
             const bool bSizeChanged = bNew || Width != Contact.Width || Height != Contact.Height;
-            if (bSizeChanged) SetSize(*Mesh, Width, Height);
+            // A lying trunk stretches this shape along itself, so it starts over each time. Art drawn
+            // as a picture reads the size to place itself, so the size comes first.
+            if (bSizeChanged || Contact.Art.LaidMetres > 0) SetSize(*Mesh, Width, Height);
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
             RefreshWornMount(Contact.Art, Source);
             const bool bPoseChanged = bArtChanged || bSizeChanged
@@ -2146,13 +2193,14 @@ void AOpenLegendScene::Apply(const FObject& View)
             const auto* Previous = VisibleFires.Find(Id);
             if (!Previous || *Previous != Foot) { VisibleFires.Add(Id, Foot); bFiresChanged = true; }
         }
-        else if (VisibleFires.Remove(Id)) bFiresChanged = true;
+        else if (!WorkFires.Contains(Id) && VisibleFires.Remove(Id)) bFiresChanged = true;
         Contact.Foot = Foot;
         Contact.FootMeasuredAt = MeasuredAt;
         Contact.SupportSurfaceId = MoveTemp(SupportSurfaceId);
         Contact.Heading = Heading;
         Contact.Width = Width;
         Contact.Height = Height;
+        LayAlongGround(Contact, Foot);
         UpdateCombatPose(Id, Contact, Source);
         ApplyCombatAnimation(Contact);
         if (Contact.Art.Strike.IsValid()) UpdateStrike(Contact.Art, Source);
@@ -2188,6 +2236,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         It.RemoveCurrent();
         bChoicesChanged = true;
     }
+    UpdateWalls();
     if (bChoicesChanged) ++ChoicesRevision;
     if (bFiresChanged || (VisibleFires.Num() > 8 && !Viewer.Equals(LastLightViewer, 0.2))) RefreshFireLights(Viewer);
 }
@@ -2535,7 +2584,7 @@ double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVecto
         if ((Budget || Total) && Length > 0.)
         {
             if (!TileWalkable(X, Z)) return Prior;
-            const double Factor = TilePace[Z * MapWidth + X];
+            const double Factor = TilePace[Z * MapWidth + X] * WallPace(X, Z);
             const double Until = FMath::Min(Crossing, Edge);
             const double Cost = (Until - Prior) * Length / Factor;
             if (Budget && Cost > *Budget)

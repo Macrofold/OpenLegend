@@ -1,0 +1,25 @@
+// One soft puff drawn on a plain sphere. The client moves, grows and fades each one.
+// A sphere's rim faces away from the eye, so it thins out there and never shows an outline.
+struct PuffField
+{
+    float sample3(Texture2D tex, SamplerState filterState, float3 p)
+    {
+        float3 cell = floor(p);
+        float3 f = p - cell;
+        f *= f * (3.0 - 2.0 * f);
+        float2 st = cell.xy + f.xy + cell.z * float2(37, 17);
+        float2 pair = Texture2DSampleLevel(tex, filterState, (st + .5) / 256., 0).rg;
+        return lerp(pair.x, pair.y, f.z);
+    }
+};
+PuffField field;
+float3 n = normalize(Parameters.TangentToWorld[2]);
+float facing = saturate(dot(n, normalize(towardEye)));
+// The lumps belong to the sphere, so they grow with it and don't swim as it drifts. The seed
+// makes puffs beside each other differ.
+float3 p = n * 2.4 + seed;
+float rough = .62 * field.sample3(draft, draftSampler, p) + .38 * field.sample3(draft, draftSampler, p.yzx * 2.3 + 11.);
+float body = smoothstep(.18, .95, facing * facing + .55 * (rough - .5));
+// Fade out where the sphere meets the ground or a trunk.
+Coverage = body * fade * saturate((sceneZ - exitZ) / 22.);
+return tint.rgb * (.74 + .42 * rough);

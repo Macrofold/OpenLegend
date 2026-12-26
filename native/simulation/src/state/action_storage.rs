@@ -69,6 +69,7 @@ impl HeapBytes for Action {
             self.material_permission.heap_bytes()?,
             self.assembly_phase.heap_bytes()?,
             self.hearth_work.heap_bytes()?,
+            self.scenery_work.heap_bytes()?,
             self.assembly_work.heap_bytes()?,
             self.construction_grant.heap_bytes()?,
             self.gate_work.heap_bytes()?,
@@ -544,6 +545,13 @@ impl EntityStore {
     }
     pub(crate) fn route_quote(&self, id: &str) -> Option<&std::sync::OnceLock<(f64, f64)>> {
         Some(&self.action_storage(self.handle(id)?).ok()?.route.quote)
+    }
+
+    /// Walking became slower or quicker somewhere. A derived value, so nothing to undo.
+    pub(crate) fn forget_route_quotes(&mut self) {
+        for storage in self.slots.iter_mut().filter_map(|slot| slot.action_storage.as_mut()) {
+            storage.route.quote.take();
+        }
     }
 
     pub(crate) const NAVIGATION_LIFETIME_BYTES: usize =

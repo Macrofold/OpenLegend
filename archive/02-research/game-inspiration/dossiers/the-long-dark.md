@@ -520,6 +520,24 @@ A roadmap should not casually turn ideas into multi-year debts.
 - a decade-scale episodic promise unless funding/production can sustain it;
 - The Long Dark's protected setting, characters, art, names or narrative.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope and version.** The Fandom wiki refused automated reading on December 25, 2026. This section uses dated Steam discussions about Survival from 2018 to 2022 and one 2015 blog. No official respawn table was found, and later updates may differ.
+
+**What the player does.** Standing trees are scenery. Wood comes from sticks picked off the ground, fallen limbs broken up with a tool, furniture broken into reclaimed wood, and birch or maple saplings cut for bows and arrows.
+
+**What comes back, according to players.**
+
+- [Sticks, small cedar and fir limbs, coal and birch bark return](https://steamcommunity.com/app/305620/discussions/0/3494258076752949676) (November 2022).
+- Large limbs are disputed. The same experienced player says they never return; another reports five to seven days on the two gentler difficulty modes.
+- Sticks and limbs [reappear in the same spot after a few days](https://steamcommunity.com/app/305620/discussions/0/1741101364280925561) (November 2018).
+- Reclaimed wood does not return, except for pieces washed onto the shore. One player estimates seven to ten days for a beach to refill.
+- Saplings: forum players say never. [A 2015 blog says they do, very slowly, and only in fixed groves](https://hardcoregamemode.blogspot.com/2015/05/the-long-dark-green-maple-saplings.html).
+
+**What goes wrong.** Players argued over whether returning limbs were [a bug or the intended main source of firewood](https://steamcommunity.com/app/305620/discussions/0/1639793837571417847) (August 2019). The game evidently did not explain it. One long-run player described the late game as going "farther and farther away" for fuel.
+
+**Interpretation:** Three lessons transfer. First, small dead wood that renews by itself keeps a beginner alive without touching standing trees, while special wood stays scarce and tied to known places. Second, distance is a good scarcity signal: people notice a longer walk before they notice a number. Third, years of argument show the cost of a hidden rule. If a pile is refilled, show the cause, such as branches blown down by a storm, and if something is gone for good, make that visible at the place. An unreachable tree should also look unreachable; here every standing tree is out of bounds, which a world with choppable trees cannot copy.
+
 ## R14 — sources, preservation, routes and requirement map
 
 ### Prior-owner / preservation check

@@ -42,7 +42,7 @@ export const ADULT_NOURISHMENT: NourishmentProfile = {
       energyFactor: 0.65,
     },
   ],
-  workPhases: ['gather', 'harvest'],
+  workPhases: ['gather', 'harvest', 'work-scenery'],
   acuteCondition: {
     bands: [
       { below: 40, text: '{subject.subject} {subject.verb:be} hungry.' },

@@ -190,6 +190,9 @@ pub(crate) fn valid_command(
         NativeCommand::ImpactBoundary { intent, grant, .. } => intent.valid() && grant.is_some(),
         NativeCommand::Eat { item_id, .. } => is_safe_record_id(item_id),
         NativeCommand::Harvest { target_id, .. } => is_safe_record_id(target_id),
+        NativeCommand::WorkScenery { target_id, manner, .. } => {
+            is_safe_record_id(target_id) && *manner == crate::scenery::Manner::Steady
+        }
         NativeCommand::Gather {target_id,tool,..}=>is_safe_record_id(target_id) && tool.item_id.as_deref().is_none_or(is_safe_record_id),
         NativeCommand::TransferStock{request,..}=>request.definition.is_valid() && request.source!=request.destination &&
             is_safe_record_id(&request.source) && is_safe_record_id(&request.destination) && request.quantity>0,

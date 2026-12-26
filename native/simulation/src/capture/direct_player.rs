@@ -59,6 +59,8 @@ pub struct PlayerActionFacts<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guard_label: Option<&'a str>,
     #[serde(skip)]
+    pub fall_strip: Option<crate::FallStripView>,
+    #[serde(skip)]
     pub execution: Option<crate::attack_execution::AttackExecutionView<'a>>,
     #[serde(skip)]
     pub spread: Option<crate::AimSpread>,
@@ -138,7 +140,8 @@ pub struct PlayerSelfFacts<'a> {
     pub inventory_revision: u64,
     pub inventory: &'a [crate::install::OwnedItem<'a>],
     pub held_stock: &'a [(&'a str, f64)],
-    pub craft_stock: &'a indexmap::IndexMap<&'a str, u64>,
+    pub craft_stock: &'a indexmap::IndexMap<&'a str, super::CraftStock>,
+    pub stations: &'a [&'a str],
     pub equipped: &'a [crate::install::OwnedItem<'a>],
     pub equipped_target: Option<crate::install::OwnedItem<'a>>,
     pub ranged_source: Option<PlayerRangedSource<'a>>,
@@ -156,6 +159,7 @@ pub struct PlayerSelfFacts<'a> {
     pub attack_mode_notice: Option<&'a crate::state::AttackModeNotice>,
     pub natural_strike_ids: Option<&'a [String]>,
     pub action_animation: Option<&'a ObservedActionAnimation>,
+    pub work: Option<&'a crate::worlds::base_observed::ObservedWork>,
     pub combat_animation: Option<crate::runtime::CombatAnimationCue<&'a str>>,
     pub worn_appearance: Option<&'a str>,
     pub senses_enabled: bool,
@@ -167,6 +171,7 @@ pub struct PlayerSelfFacts<'a> {
     own: &'a OwnPlayerView<'a>,
     route_quote: Option<&'a std::sync::OnceLock<(f64, f64)>>,
     movement: (&'a crate::simulation::InstalledWorld, &'a crate::state::Entity),
+    travel: &'a crate::geometry::travel::TravelGrid,
 }
 
 pub enum PlayerSelfAttribution<'a> {
@@ -319,7 +324,7 @@ impl<'a> PlayerSelfFacts<'a> {
     }
 
     pub fn travel_grid(&self) -> &crate::geometry::travel::TravelGrid {
-        &self.movement.0.geometry.travel
+        self.travel
     }
 
     /// Borrow the admitted ground leg, never a withheld decision or a fixed
@@ -651,6 +656,7 @@ impl OwnActorProduct<'_> {
             can_steer: player.can_steer,
             route_quote: self.route_quote,
             movement: self.movement,
+            travel: self.travel,
             seed: player.seed,
             module_revision: player.module_revision,
             spatial_revision: player.spatial_revision,
@@ -659,6 +665,7 @@ impl OwnActorProduct<'_> {
             inventory: player.inventory,
             held_stock: player.held_stock,
             craft_stock: player.craft_stock,
+            stations: player.stations,
             equipped: player.equipped,
             equipped_target: player.equipped_target,
             ranged_source: player.ranged_source,
@@ -676,6 +683,7 @@ impl OwnActorProduct<'_> {
             attack_mode_notice: player.attack_mode_notice,
             natural_strike_ids: player.natural_strike_ids,
             action_animation: player.action_animation.as_ref(),
+            work: player.work.as_ref(),
             combat_animation: player.combat_animation,
             worn_appearance: player.worn_appearance,
             senses_enabled: player.senses.enabled,

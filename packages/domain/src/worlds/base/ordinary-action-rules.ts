@@ -31,7 +31,8 @@ export const BASE_ORDINARY_ACTION_RULES = {
     completed: { code: 'taught', message: 'The listener learned this specific technique.' },
     event: 'taught',
     verb: 'taught ',
-    methodClause: ' how to make ',
+    // Method names are whole phrases, such as "Smelt iron", so they follow a colon.
+    methodClause: ' this method: ',
     menu: {
       category: 'Social',
       labelPrefix: 'Teach ',
@@ -111,7 +112,7 @@ export const BASE_ORDINARY_ACTION_RULES = {
   },
   stopped: {
     code: 'cancelled',
-    message: 'Stopped. Materials already used in work remain consumed.',
+    message: 'Stopped.',
   },
   invalidEffect: {
     code: 'invalid-effect',
@@ -150,10 +151,10 @@ export const BASE_ORDINARY_ACTION_RULES = {
   statusInterruptionSuffix: ' interrupted the activity.',
   movementArrival: 'moved to {x}, {z}.',
   movementCompleted: { code: 'completed', message: 'move completed.' },
-  movementMissingDestination: 'the target disappeared.',
-  movementDestinationNotReached: 'the destination was not reached.',
-  movementChangingRoute: 'the target or route keeps changing; choose a new action.',
-  movementBlockedRoute: 'the route became physically blocked.',
+  movementMissingDestination: 'It is no longer there.',
+  movementDestinationNotReached: 'That place could not be reached.',
+  movementChangingRoute: 'The way there keeps changing. Try again.',
+  movementBlockedRoute: 'Something is in the way.',
   actionStoppedPrefix: 'stopped: ',
   actionStoppedEvent: 'action-stopped',
   movementArrivalEvent: 'moved',

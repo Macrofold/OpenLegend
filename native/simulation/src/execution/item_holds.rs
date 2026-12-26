@@ -57,7 +57,7 @@ impl CoreMutation<'_> {
             let definition = self.state.installed.retained.hearths.get(&work.definition.id)
                 .filter(|value| value.pin == work.definition)
                 .ok_or(ExecutionError::Invariant)?;
-            (work.stones.len(), Some((work, &definition.definition.input.definition)))
+            (work.stones.len(), Some((work, &definition.definition)))
         } else {
             (action.assembly_work.as_ref().ok_or(ExecutionError::Invariant)?.lots.len(), None)
         };
@@ -68,7 +68,8 @@ impl CoreMutation<'_> {
         for index in 0..count {
             let (item, quantity, definition, key) = if let Some((work, definition)) = hearth {
                 let part = &work.stones[index];
-                (&part.item_id, part.quantity, definition, ActionHoldKey::HearthInput(index))
+                let material = definition.material_of(part).ok_or(ExecutionError::Invariant)?;
+                (&part.item_id, part.quantity, material, ActionHoldKey::HearthInput(index))
             } else {
                 let part = &action.assembly_work.as_ref().ok_or(ExecutionError::Invariant)?.lots[index];
                 (&part.item_id, part.quantity, &part.definition, ActionHoldKey::AssemblyInput(index))

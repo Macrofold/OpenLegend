@@ -13,7 +13,7 @@ export const BASE_COMMAND_DESCRIPTIONS: Record<string, string> = {
   'operate-gate':
     'Use an actual gate handle or its inside bar. Movement keeps the original endpoint during preparation and rechecks the leaf and hanging cords before committing.',
   'place-hearth':
-    'Place a supported fire using its installed definition, actual material and current site permission.',
+    'Build a fire ring, a workshop piece or a low wall on the ground. Its materials are used when the work is finished.',
   ...BASE_DEATH_COMMAND_DESCRIPTIONS,
   ...BASE_PRACTICE_COMMAND_DESCRIPTIONS,
   ...BASE_CONSTRUCTION_DESCRIPTIONS,
@@ -46,7 +46,7 @@ export const BASE_COMMAND_DESCRIPTIONS: Record<string, string> = {
   gather:
     'Approach a resource and collect a small batch into your inventory. Supplies at each source are finite.',
   craft:
-    'Make an item using a technique you know. Materials are consumed when work begins and are not refunded if you stop.',
+    'Make an item using a technique you know. Materials are used when the work is finished, and you keep them if you stop.',
   guard: BASE_GUARD_TEXT.description,
   equip:
     'Select one individual tool from your inventory. A ranged tool needs compatible ammunition before you can fire.',

@@ -81,6 +81,9 @@ export interface BodyPolicy {
     };
     impactAttention: { importance: number; urgency: number };
     unavailableText: string;
+    /** `leastThrough` is the part of any blow that armor always lets through, and `bluntStopped`
+     * the part of its usual protection that armor keeps against a blunt blow. */
+    armor?: { leastThrough: number; bluntStopped: number };
     regionalInjuries?: Record<
       string,
       {
@@ -246,8 +249,14 @@ export function validateBodyPolicy(
         'impactAttention',
         'unavailableText',
       ],
-      ['regionalInjuries', 'regionalCare'],
+      ['regionalInjuries', 'regionalCare', 'armor'],
     );
+    const { armor } = policy.combat;
+    if (armor !== undefined) {
+      fields(armor, ['leastThrough', 'bluntStopped']);
+      for (const part of [armor.leastThrough, armor.bluntStopped])
+        if (!(part >= 0 && part <= 1)) throw new Error('Invalid installed armor policy.');
+    }
     const injuries = policy.combat.regionalInjuries;
     if (injuries !== undefined) {
       if (

@@ -140,6 +140,20 @@ Five independently credited substantive written review bodies were read through 
 
 **Steam helpful-negative sample:** the same English all-time window, filtered negative, includes **Santa, November 10, 2023**, who values surprising unlocks but finds the actions monotonous and relationships insufficiently reciprocal; **PinkFlower, August 24, 2021**, who admires the quality but experiences time management as stressful; and the preserved June 2019 recognition complaint. Vote-bait and one-line jokes are excluded from causal analysis. The 1.6 dialogue additions qualify a claim that nothing changed, but do not prove that these preferences disappeared. [S2][V4]
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope and version.** Official wiki read December 25, 2026, with history entries through 1.6.3. Figures are wiki-documented rules for common trees, not timings measured for this dossier.
+
+**What the player does.** Swing the axe until the tree falls, then chop the stump separately. [The tree always falls left or right, away from the player, and drops its goods on that side; goods that land in water may vanish](https://stardewvalleywiki.com/Trees). A common tree gives 12–16 wood, five sap and up to two seeds, and its stump gives 4–9 more wood in single-player.
+
+**What comes back.** A seed passes through four stages before maturity. Each night it has a 20% chance to advance, with the last stage taking twice as long, and it does not grow in winter. [The median is 24 days, 90% mature within 38 and 99% within 55; fertilizer cuts this to five days](https://stardewvalleywiki.com/Trees). A mature neighbour blocks the final stage. On the farm, each mature tree has a 15% nightly chance to plant a seed within three tiles, but never on paths or crops. Elsewhere trees do not spread. There, a felled wild tree returns as a half-grown sapling with a 20% nightly chance, but only after its stump is removed.
+
+**What stays special.** Hardwood needs better axes. [Six large stumps return every day in the Secret Woods](https://stardewvalleywiki.com/Hardwood), giving 12 hardwood per daily visit.
+
+**What goes wrong.** Goods scatter widely or are lost in water, and the wiki explains how to stand so the tree falls into open ground. The daily stumps favour a repeated errand over tending woodland.
+
+**Interpretation:** Three lessons transfer. First, a random nightly step makes a planted row mature unevenly, which looks natural and gives early rewards without hiding the rule. Second, visible stages teach regrowth better than a timer. Third, fall direction matters even in a simple game because it decides where the goods land. One warning: here removing the stump permits regrowth, while [Medieval Dynasty](../../../../docs/research/natural-resources-and-destruction/archive/2026/2026-12-25-managed-forests-in-games.md) does the opposite. Players will arrive with both habits, so a stump should show whether it is alive.
+
 ## 13. Interpretation, coverage and preservation
 
 ### September 26 requirements-and-corrections audit

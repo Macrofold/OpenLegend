@@ -4653,7 +4653,7 @@ function completeAction(
         world,
         events,
         'harvested',
-        subjectNarration(actor, `harvested meat and bone from the remains.`),
+        subjectNarration(actor, `harvested the remains.`),
         actor,
         target.id,
       );

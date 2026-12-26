@@ -521,7 +521,13 @@ function activityView(
       view.facts.push(
         {
           name: hearthCopy.activity.materialName,
-          value: `${hearth.input.quantity} ${world.itemDefinitions[hearth.input.definition.id]?.name ?? 'material units'}${hearthCopy.activity.materialSuffix}`,
+          value:
+            hearth.inputs
+              .map(
+                ({ definition, quantity }) =>
+                  `${quantity} ${world.itemDefinitions[definition.id]?.name ?? 'material units'}`,
+              )
+              .join(', ') + hearthCopy.activity.materialSuffix,
           critical: true,
         },
         {

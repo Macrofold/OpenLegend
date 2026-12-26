@@ -41,6 +41,7 @@ impl CommandExposure {
             | NativeCommand::OperateGate { envelope, .. }
             | NativeCommand::ImpactBoundary { envelope, .. }
             | NativeCommand::PlaceHearth { envelope, .. }
+            | NativeCommand::WorkScenery { envelope, .. }
             | NativeCommand::Construction { envelope, .. }
             | NativeCommand::PlaceAssembly { envelope, .. }
             | NativeCommand::Cook { envelope, .. }
@@ -66,7 +67,7 @@ impl CommandExposure {
                     .outward_activity
                     .actions;
                 let exposes_action = matches!(command, NativeCommand::Strike { .. } | NativeCommand::ReleaseStrike { .. } | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. })
-                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Follow { .. })
+                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::WorkScenery { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Follow { .. })
                         && outward.iter().any(|kind| kind == command.kind());
                 if !exposes_action
                     && !entity
@@ -165,6 +166,7 @@ fn fingerprint(
     let activity = rules.outward_body_activity(entity)?;
     let (animation, _animation_storage) =
         rules.observed_action_animation(entity, state, budget)?.unzip();
+    let (work, _work_storage) = rules.observed_work(entity, state, budget)?.unzip();
     let effects = project_status_effects(
         entity,
         &state.installed.status_policy,
@@ -191,6 +193,8 @@ fn fingerprint(
         perception_blocked: bool,
         activity: &'a Option<String>,
         animation: &'a Option<crate::worlds::base_observed::ObservedActionAnimation>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        work: Option<&'a crate::worlds::base_observed::ObservedWork>,
         effects: &'a [crate::worlds::base_observed::StatusEffectProjection],
         attributes: &'a str,
     }
@@ -215,6 +219,7 @@ fn fingerprint(
             .capability_blocked(Some(entity), "perception")?,
         activity: &activity,
         animation: &animation,
+        work: work.as_ref(),
         effects: effects.rows(),
         attributes: attributes.key(),
     };

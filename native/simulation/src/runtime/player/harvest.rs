@@ -1,8 +1,9 @@
-//! Read the existing harvest rule for a currently observed source.
+//! Read the existing harvest rule for a currently observed source: remains,
+//! or a placed piece that this person may take down.
 
 use super::*;
 use crate::{
-    capture::PlayerObservedBody, reception::ObservedBody, simulation::SimulationState,
+    capture::PlayerObservedBody, hearth::take_down, reception::ObservedBody, simulation::SimulationState,
     state::Entity, worlds::base_harvest as rules,
 };
 
@@ -19,9 +20,13 @@ pub(super) fn observed_remains<'a>(
     body: &PlayerObservedBody<'_>,
     observed: &ObservedBody,
 ) -> Option<&'a Entity> {
-    observed.remains_phase?;
     let target = state.physical.entities.get(body.source_id)?;
-    (target.physical_life() == body.physical_life && rules::applies(target)).then_some(target)
+    let applies = if observed.remains_phase.is_some() {
+        rules::applies(target)
+    } else {
+        take_down::piece(state, target).is_some()
+    };
+    (applies && target.physical_life() == body.physical_life).then_some(target)
 }
 
 pub(super) fn offer<'a>(
@@ -41,7 +46,10 @@ pub(super) fn offer<'a>(
             .map_err(failure)?
             .map(|problem| problem.message.as_str());
     }
-    if reason.is_none() {
+    let piece = take_down::piece(state, target);
+    if let Some((definition, _)) = piece {
+        reason = reason.or_else(|| take_down::problem(state, &actor.id, target, definition));
+    } else if reason.is_none() {
         if !rules::fresh(target) {
             reason = Some(rules::UNAVAILABLE);
         } else {
@@ -54,9 +62,14 @@ pub(super) fn offer<'a>(
             }
         }
     }
+    let (label, description) = if piece.is_some() {
+        take_down::choice(&actor.id, target)
+    } else {
+        (rules::LABEL, rules::DESCRIPTION)
+    };
     Ok(RuntimeHarvestOffer {
-        label: rules::LABEL,
-        description: rules::DESCRIPTION,
+        label,
+        description,
         reason,
         sequence: state.physical.header.sequence,
     })

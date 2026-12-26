@@ -455,7 +455,13 @@ impl SightBatch {
                     } else {
                         let first = queries.sight.len();
                         let height = target.body_profile().height;
-                        for fraction in [BODY_UPPER_SIGHT_FRACTION, BODY_CENTER_SIGHT_FRACTION, 0.15] {
+                        // A wall's own shape hides everything but its top.
+                        let fractions: &[f64] = if target.kind == crate::hearth::WALL {
+                            &[1.0]
+                        } else {
+                            &[BODY_UPPER_SIGHT_FRACTION, BODY_CENTER_SIGHT_FRACTION, 0.15]
+                        };
+                        for fraction in fractions {
                             queries.sight.push(SightRay {
                                 from: eye,
                                 to: Point {
@@ -464,7 +470,7 @@ impl SightBatch {
                                 },
                             });
                         }
-                        SightDecision::Rays { first, count: 3 }
+                        SightDecision::Rays { first, count: fractions.len() }
                     }
                 }
             };

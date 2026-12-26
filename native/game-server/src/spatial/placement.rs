@@ -1,5 +1,6 @@
 //! Query the actual support disk and upright clearance volume. This is pure
 //! geometry. The installed object definition owns the dimensions it supplies.
+use super::scene::{axis_plane, clip_diagonal};
 use super::walking::SUPPORT;
 use super::*;
 use openlegend_simulation::geometry::{
@@ -8,7 +9,8 @@ use openlegend_simulation::geometry::{
 
 impl SpatialProvider {
     pub(super) fn solid_space(&self, query: &openlegend_simulation::geometry::SolidSpace) -> bool {
-        self.scene.named(&query.support).is_some()
+        !query.occupied
+            && self.scene.named(&query.support).is_some()
             && self.clear_solid_pieces(&query.support, &query.moving, &query.pieces)
     }
 
@@ -95,24 +97,32 @@ impl SpatialProvider {
             || !query.maximum_height_difference.is_finite()
             || query.maximum_height_difference < 0.0
             || (query.terrain_only && !support.terrain)
-            || bounds.min.x < support.min_x - EPS
-            || bounds.max.x > support.max_x + EPS
-            || bounds.min.z < support.min_z - EPS
-            || bounds.max.z > support.max_z + EPS
-            || support
-                .diagonal_gap(point)
-                .is_some_and(|gap| gap + reach > EPS)
+            || !support.contains(point)
             || (support.y_at(point.x, point.z) - point.y).abs() > SUPPORT
-            || 2.0 * reach * support.slope_x.hypot(support.slope_z)
-                > query.maximum_height_difference + EPS
-            || support.terrain && !self.terrain_supports_disk(point, &bounds, reach)
         {
+            return Unsupported;
+        }
+        let spread = if support.terrain {
+            self.terrain_supports_disk(point, &bounds, reach)
+                .then(|| self.terrain_spread(point, &bounds, reach))
+                .flatten()
+        } else {
+            (bounds.min.x >= support.min_x - EPS
+                && bounds.max.x <= support.max_x + EPS
+                && bounds.min.z >= support.min_z - EPS
+                && bounds.max.z <= support.max_z + EPS)
+                .then(|| 2.0 * reach * support.slope_x.hypot(support.slope_z))
+        };
+        if spread.is_none_or(|spread| spread > query.maximum_height_difference + EPS) {
             return Unsupported;
         }
         if self.scene.shape_index.as_ref().is_some_and(|index| {
             index.visit(&|piece| overlaps(piece, &bounds, EPS), &mut |at| {
                 let shape = &self.scene.shapes[at];
-                shape.id != query.site.surface_id
+                // The spread above already judged all the ground beneath.
+                let ground = shape.id == query.site.surface_id
+                    || support.terrain && shape.surface.is_some_and(|id| self.scene.supports[id].terrain);
+                !ground
                     && shape.solid.as_ref().is_some_and(|solid| {
                         solid.intersects_upright(point, reach, query.clearance)
                     })
@@ -127,6 +137,47 @@ impl SpatialProvider {
             return Occupied;
         }
         Clear
+    }
+
+    /// How far the ground rises and falls under a round footprint. The map cuts its ground into
+    /// patches, so a footprint can lie on several. `None` where they leave a hole or overlap.
+    fn terrain_spread(&self, point: Point, bounds: &Bounds, radius: f64) -> Option<f64> {
+        const SIDES: u32 = 16;
+        let area = |polygon: &[Point]| {
+            let next = polygon.iter().cycle().skip(1);
+            0.5 * polygon.iter().zip(next).map(|(a, b)| a.x * b.z - b.x * a.z).sum::<f64>().abs()
+        };
+        let rim: Vec<Point> = (0..SIDES)
+            .map(|side| {
+                let (z, x) = (f64::from(side) * std::f64::consts::TAU / f64::from(SIDES)).sin_cos();
+                Point { x: point.x + x * radius, y: 0.0, z: point.z + z * radius }
+            })
+            .collect();
+        let column = Bounds {
+            min: Point { y: f64::NEG_INFINITY, ..bounds.min },
+            max: Point { y: f64::INFINITY, ..bounds.max },
+        };
+        let (mut covered, mut low, mut high) = (0.0, f64::INFINITY, f64::NEG_INFINITY);
+        self.scene.visit_supports(&column, |_, patch| {
+            if !patch.terrain {
+                return;
+            }
+            let sides = [
+                axis_plane(-1.0, 0.0, 0.0, -patch.min_x),
+                axis_plane(1.0, 0.0, 0.0, patch.max_x),
+                axis_plane(0.0, 0.0, -1.0, -patch.min_z),
+                axis_plane(0.0, 0.0, 1.0, patch.max_z),
+            ];
+            let part = sides.into_iter().chain(patch.diagonal())
+                .fold(rim.clone(), |part, side| clip_diagonal(&part, side));
+            covered += area(&part);
+            for corner in part {
+                let y = patch.y_at(corner.x, corner.z);
+                low = low.min(y);
+                high = high.max(y);
+            }
+        });
+        ((covered - area(&rim)).abs() <= EPS).then_some(high - low)
     }
 
     fn terrain_supports_disk(&self, point: Point, bounds: &Bounds, radius: f64) -> bool {

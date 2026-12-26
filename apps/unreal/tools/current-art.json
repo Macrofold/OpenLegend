@@ -35,6 +35,7 @@
     "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb": -90,
     "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb": -90
   },
+  "workers": ["study:ada-field-tunic", "mercenary-model", "study:mara-travel-coat"],
   "mercenary": {
     "motion": "apps/client/src/characters/mercenary-assets/mercenary-motion.glb",
     "bodyPaint": "apps/client/src/props/art-study/source-mercenary/body-restored.png",
@@ -53,7 +54,8 @@
   "staticAliases": {
     "crate-mesh": "study:chest-plank-cache",
     "resource:berries": "study:berry-bush-fruit-groups",
-    "resource:stone": "study:river-stones-loose-stones",
+    "resource:raw_fiber": "study:dry-fiber-standing-stems",
+    "resource:straight_pole": "study:fallen-wood-loose-branches",
     "resource:wood": "study:fallen-wood-loose-branches"
   },
   "menuKit": "apps/client/src/design-system/art/gildmoss/gildmoss.json",

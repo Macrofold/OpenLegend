@@ -185,6 +185,7 @@ export interface CommandInput {
     | 'respawn'
     | 'treat-scar'
     | 'treat-injury'
+    | 'work-scenery'
     | 'learn-record'
     | 'teach';
   constructionPlan?: ConstructionPlan;
@@ -193,6 +194,9 @@ export interface CommandInput {
   gateChoice?: string;
   /** A scoped selection for a currently seen structural part and the actor's tool. */
   impactChoice?: string;
+  /** With `work-scenery`: work until it is done, clear of buildings or whatever a tree
+   * would hit, or make one swing from where the character stands. */
+  manner?: 'steady' | 'anyway' | 'swing';
   boundaryImpact?: BoundaryImpactPlan;
   hearthPlan?: HearthPlan;
   assemblyPlan?: AssemblyPlacementPlan;
@@ -523,6 +527,18 @@ export interface AiUsageView {
   };
 }
 
+/** Lasting work that a watcher can follow. It is sent only while the work is under way, and
+ * it carries no progress: a new id restarts the movement. */
+export interface VisibleWork {
+  id: string;
+  /** The tree, rock or bank of clay. */
+  scenery?: string;
+  /** The cut wood, broken stone or workshop piece, if this viewer's own list has it. */
+  contact?: string;
+  /** The kind of item in use. Bare hands send none. */
+  tool?: string;
+}
+
 export interface ActionAnimation {
   id: string;
   kind: 'punch' | 'melee';
@@ -635,6 +651,10 @@ export interface EntityView extends Named {
     materialCondition?: { label: string; process: 'wetting' | 'drying'; coveredFraction: number };
   }>;
   actionAnimation?: ActionAnimation | null;
+  workAnimation?: VisibleWork;
+  /** People walk over this at a part of their pace. It fills one square metre and joins the
+   * ones beside it, so each is drawn from where the others are. */
+  crossingPace?: number;
   statusEffects?: StatusEffectView[];
   attributes?: AttributeView[];
   id: string;
@@ -817,34 +837,50 @@ export interface ItemTradeView {
   }[];
 }
 
+/** One known method. A row never changes with what a person carries: the client joins
+ * `definitionId` with the view's `craftStock` and `wornStock`. */
 export interface RecipeDetailsView {
-  category?: { id: string; label: string };
+  category?: { id: string; label: string; icon?: string };
   name: string;
   description: string;
   family: string;
   outputs: Array<{
+    definitionId: string;
     port: string;
     name: string;
     description: string;
     quantity: number;
     icon?: string;
+    /** Where it is worn or held, if it is. */
     equipmentPorts?: string[];
     art?: ItemArt;
   }>;
+  /** Methods with one shape use the same labels and units, so they can be compared. */
   facts: Array<{ id: string; label: string; value: number | string; unit?: string }>;
   limitations: string[];
   ingredients: Array<{
+    definitionId: string;
     name: string;
     quantity: number;
-    available: number;
     icon?: string;
     art?: ItemArt;
   }>;
   retainedTools: Array<{
     role: string;
     quantity: number;
-    choices: Array<{ name: string; available: number }>;
+    choices: Array<{ definitionId: string; name: string }>;
   }>;
+  /** The placed piece that this is made at. It is in reach when `stationsInReach` has its
+   * kind, and an entity with this appearance is one. Absent for work done by hand. */
+  station?: { kind: string; name: string; appearance: string };
+  /** Methods with one shape are one entry in the list. `order` sorts their materials. */
+  variant?: {
+    shape: string;
+    shapeName: string;
+    material: string;
+    materialName: string;
+    order: number;
+  };
   workSeconds: number;
 }
 export interface RecipeView extends RecipeDetailsView {
@@ -1238,6 +1274,27 @@ export interface AiJobPage {
   next?: { createdAt: number; id: string };
 }
 
+/** The ground a tree covers when it lands, in full widths. The crown covers the far half. */
+export interface FallStripView {
+  position: Position;
+  heading: number;
+  length: number;
+  trunk: number;
+  crown: number;
+}
+/** How one tree, stump or rock differs from the public map. Everyone gets the same list. */
+export interface SceneryChangeView {
+  id: string;
+  /** What people call it, while there is work to do on it. */
+  name: string | null;
+  /** Still drawn as the map made it. Otherwise `look` replaces it, and null leaves nothing. */
+  original: boolean;
+  look: { appearance: string; height: number; width: number } | null;
+  /** Quarters of its work done. */
+  cut: 0 | 1 | 2 | 3;
+  /** It turns about its foot onto `strip` in world seconds. `warns` is for whoever stands there. */
+  fall: { strip: FallStripView; startsAt: number; landsAt: number; warns: string } | null;
+}
 export interface GameView {
   /** Native simulation time through which this acquired projection is complete. */
   evaluationCut: number;
@@ -1247,6 +1304,7 @@ export interface GameView {
   /** Remembered communication roles; no current body, location or state is implied. */
   communicationReferences: Array<{ id: string; label: string }>;
   cartography?: CartographyView;
+  scenery?: SceneryChangeView[];
   /** Exact installed asset release; absent authorizes only bootstrap depiction. */
   presentationRelease?: AssetRevisionReference;
   presentationReleaseRevision?: number;
@@ -1355,6 +1413,9 @@ export interface GameView {
     spatial: SpatialLayout;
     tiles: string[][];
     terrain: import('@open-legend/spatial').SpatialMap['terrain'];
+    /** What people call the scenery they can work on, and how thick its trunk is in metres:
+     * the first row above its height. */
+    workable?: Record<string, { below: number; name: string | null; trunk?: number }[]>;
   };
   clock: {
     weather?: { label: string; intensity: number };
@@ -1470,6 +1531,7 @@ export interface GameView {
     attributes: AttributeView[];
     practice: PracticeProgressView[];
     actionAnimation?: ActionAnimation | null;
+    workAnimation?: VisibleWork;
     combatAnimation?: {
       fitSha256: string;
       clip: string;
@@ -1498,6 +1560,8 @@ export interface GameView {
       spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
+      /** Where the tree being cut would land. */
+      fallStrip?: FallStripView;
     } | null;
     traits?: Array<{ id: string; name: string; description: string }>;
     /** Personal history is fetched only by its visible reader; this marks committed changes. */
@@ -1554,6 +1618,12 @@ export interface GameView {
   };
   entities: EntityView[];
   recipes: RecipeView[];
+  /** Item definition to how many the person carries loose. Only these count as materials. */
+  craftStock: Record<string, number>;
+  /** Item definition to how many the person wears or holds. A kept tool can be one of them. */
+  wornStock: Record<string, number>;
+  /** The station kind of every workshop piece in reach. */
+  stationsInReach: string[];
   events: PublicEvent[];
   conversation: ChatMessage[];
   ai: {
@@ -1579,6 +1649,8 @@ export interface GamePatch {
   evaluationCut: number;
   sightConfirmedThrough?: GameView['sightConfirmedThrough'];
   communicationReferences?: GameView['communicationReferences'];
+  /** The whole list again, and only when it changed. */
+  scenery?: SceneryChangeView[];
   /** JSON omits undefined. Removed fields are explicit; null remains a meaningful value. */
   remove?: {
     view?: Array<
@@ -1615,6 +1687,9 @@ export interface GamePatch {
     order?: string[];
   };
   recipes?: GameView['recipes'];
+  craftStock?: GameView['craftStock'];
+  wornStock?: GameView['wornStock'];
+  stationsInReach?: GameView['stationsInReach'];
   events?: {
     upsert: PublicEvent[];
     remove: string[];

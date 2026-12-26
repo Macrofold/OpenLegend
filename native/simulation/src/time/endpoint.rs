@@ -3,6 +3,7 @@
 //! See docs/simulation-time.md#native-interval-contract.
 use super::gifts::{GiftAnswer, GiftStep};
 use super::input::AdmittedWorldInput;
+use super::scenery::SceneryStep;
 use super::{NativeParticipants, SliceActions};
 use crate::activity::PendingActivityResult;
 use crate::body::{BodyAnswer, BodyRateCursor, BodyStep};
@@ -52,6 +53,7 @@ enum Phase {
     Next,
     Heat,
     Gifts,
+    Scenery,
     Done,
 }
 pub(crate) struct EndpointCursor {
@@ -67,6 +69,7 @@ pub(crate) struct EndpointCursor {
     check_pending_release: bool,
     heat: Option<HeatCursor>,
     gifts: super::gifts::DueGifts,
+    scenery: super::scenery::DueScenery,
     phase: Phase,
     next: usize,
     binding: GeometryBinding,
@@ -232,6 +235,7 @@ impl EndpointCursor {
             check_pending_release: false,
             heat,
             gifts: super::gifts::DueGifts::default(),
+            scenery: super::scenery::DueScenery::default(),
             phase: if rate_seconds > 0.0 {
                 Phase::Rates
             } else {
@@ -262,6 +266,8 @@ impl EndpointCursor {
                 self.body.as_ref().ok_or(ExecutionError::Invariant)?.personal()?
             } else if self.phase == Phase::Wounds {
                 self.wound_pulse.as_ref().ok_or(ExecutionError::Invariant)?.personal()?
+            } else if self.phase == Phase::Scenery {
+                self.scenery.personal()?
             } else {
                 self.work
                     .as_ref()
@@ -544,7 +550,19 @@ impl EndpointCursor {
                     match self.gifts.step(core, answer, self.binding, &self.budget)? {
                         GiftStep::Occurrence(event) => return Ok(Progress::Occurrence(event)),
                         GiftStep::Geometry => return Ok(Progress::Geometry),
-                        GiftStep::Complete => self.phase = Phase::Done,
+                        GiftStep::Complete => self.phase = Phase::Scenery,
+                    }
+                }
+                Phase::Scenery => {
+                    let answer = answer.take().map(|answer| match answer {
+                        EndpointAnswer::Occurrence(done) => Ok(BodyAnswer::Occurrence(done)),
+                        EndpointAnswer::Personal(done) => Ok(BodyAnswer::Personal(done)),
+                        EndpointAnswer::Geometry(_) => Err(ExecutionError::UnfinishedOccurrence),
+                    }).transpose()?;
+                    match self.scenery.step(core, answer, &self.budget)? {
+                        SceneryStep::Occurrence(event) => return Ok(Progress::Occurrence(event)),
+                        SceneryStep::Personal => return Ok(Progress::Personal),
+                        SceneryStep::Complete => self.phase = Phase::Done,
                     }
                 }
                 Phase::Done => {

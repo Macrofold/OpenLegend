@@ -794,6 +794,21 @@ The preaquatica branch exists because a late update broke enough existing workfl
 **Potential lesson:** versioned world/runtime compatibility may matter more than forcing every world onto the newest feature set.  
 **Limit:** supporting many historical runtimes can itself become expensive.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players hit trees and rocks by hand or tool, then hand the job to tamed animals. A 2017 critic complained that a felled tree dissolved before landing, but praised the giant beaver and mammoth for taking whole trees at once. [PC Gamer](https://www.pcgamer.com/chopping-down-trees-in-survival-games-ranked-from-worst-to-least-worst)
+
+**What comes back.** On official servers resources return after several hours, but not while a player is near or a blocking structure is too close. Foundations block regrowth. So does a ceiling meeting a pillar. Loose objects such as storage boxes do not. [ARK wiki](https://ark.wiki.gg/wiki/Harvesting) Two server settings scale the player and structure distances, each with a default of 1.0. [ARK wiki, server configuration](https://ark.wiki.gg/wiki/Server_configuration) Those are multipliers. The base distance in metres was not found.
+
+**What goes wrong.**
+
+- Tribes covered mountains with foundations to deny others metal and obsidian. [Steam complaint, March 2016](https://steamcommunity.com/app/346110/discussions/0/385428458165631684/)
+- When pillars stopped blocking regrowth, a player reported a boulder returning inside a base and nearly killing a tame. [Steam, September 2016](https://steamcommunity.com/app/346110/discussions/0/343787283753850878/)
+- In June 2017, lone pillars on official servers began to be destroyed after 12 hours. Some players welcomed it. Others said pillars had also protected resources from being built over. [Steam announcement thread](https://steamcommunity.com/app/346110/discussions/0/2119355556473042051/)
+- In 2018 Wildcard announced fast decay for anything below a minimum viable base, naming pillar and foundation spam as the reason. [Developer post](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/2396358622013564092)
+
+**Interpretation:** If a cheap object stops regrowth, players will use it as a weapon. Tie any protection to a building that is really used, and check for creatures and rooms before placing anything back. Permanent rock removes the respawn exploit but not the wish to fence off a deposit. The counterexample is that some players used the same pillars to keep a deposit open for everyone, so a blanket ban can also remove a useful community tool.
+
 ## R14 — source register, research route, preservation and requirement map
 
 ### Preservation result

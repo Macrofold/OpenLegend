@@ -185,6 +185,12 @@ Reuse the [shelter technical design](../projects/editable-shelters-tech-design.m
 
 Useful entry points: [gameplay availability](../features/README.md), [remaining foundations](remaining-foundational-work.md), [foundations 1–5](../projects/completed/foundations-1-5.md), [multiplayer](multiplayer.md) and [production deployment](production-deployment.md).
 
+## Trees, rocks and a changeable world
+
+[Destructible environment delivery (NRD01–NRD11)](destructible-environment.md) follows the [feature specification](../features/destructible-environment/README.md) in six stages: felling trees, regrowth, loose rock, quarries, buildings and soil. The [technical design](../projects/destructible-environment-tech-design.md) covers the first three.
+
+[Resources and crafting delivery (RCR01–RCR08)](resources-and-crafting.md) follows the [feature specification](../features/resources-and-crafting/README.md): ore and clay, workshops, metals, armor and jewelry. The [technical design](../projects/resources-and-crafting-tech-design.md) covers its first two stages.
+
 ## Elapsed simulation
 
 [Simulation-time delivery](simulation-time.md) follows the [clock contract](../simulation-time.md). The [boundary catalogue](simulation-boundaries.md) collects relevant deadlines/bounds; [speech integration](speech-time-integration.md) coordinates sound behavior.

@@ -70,7 +70,7 @@ impl CommandCursor {
         query.binding.serial = core.journal.next_provider_serial()?;
         self.binding = query.binding;
         self.queries = Some(query);
-        self.impact_routes = Some((candidates, storage));
+        self.work_stances = Some((candidates, storage));
         self.phase = Phase::ImpactSight;
         Ok(true)
     }
@@ -79,7 +79,7 @@ impl CommandCursor {
         &mut self, core: &mut CoreMutation<'_>, answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
         let routing = self.queries.take().ok_or(ExecutionError::Invariant)?.routing;
-        let (candidates, storage) = self.impact_routes.take().ok_or(ExecutionError::Invariant)?;
+        let (candidates, storage) = self.work_stances.take().ok_or(ExecutionError::Invariant)?;
         let NativeCommand::ImpactBoundary { envelope, .. } = &self.command else {
             return Err(ExecutionError::Invariant);
         };
@@ -106,7 +106,7 @@ impl CommandCursor {
         query.binding.serial = core.journal.next_provider_serial()?;
         self.binding = query.binding;
         self.queries = Some(query);
-        self.impact_routes = Some((seen, storage));
+        self.work_stances = Some((seen, storage));
         self.phase = Phase::ImpactRoute;
         Ok(Progress::Geometry)
     }
@@ -115,7 +115,7 @@ impl CommandCursor {
         &mut self, core: &mut CoreMutation<'_>, answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
         self.queries = None;
-        let (candidates, _storage) = self.impact_routes.take().ok_or(ExecutionError::Invariant)?;
+        let (candidates, _storage) = self.work_stances.take().ok_or(ExecutionError::Invariant)?;
         let NativeCommand::ImpactBoundary { envelope, intent, grant: expected_grant } = &self.command else {
             return Err(ExecutionError::Invariant);
         };

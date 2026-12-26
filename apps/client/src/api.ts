@@ -476,6 +476,7 @@ export function applyGamePatch(current: GameView, patch: GamePatch): GameView {
     ...(patch.communicationReferences
       ? { communicationReferences: patch.communicationReferences }
       : {}),
+    ...(patch.scenery ? { scenery: patch.scenery } : {}),
     ...(patch.commandEpoch !== undefined ? { commandEpoch: patch.commandEpoch } : {}),
     ...(patch.commandStream !== undefined ? { commandStream: patch.commandStream } : {}),
     ...(patch.historyEpoch !== undefined ? { historyEpoch: patch.historyEpoch } : {}),
@@ -490,6 +491,9 @@ export function applyGamePatch(current: GameView, patch: GamePatch): GameView {
     player: applyFields(current.player, patch.player, patch.remove?.player),
     ...(patch.entities ? { entities } : {}),
     ...(patch.recipes ? { recipes: patch.recipes } : {}),
+    ...(patch.craftStock ? { craftStock: patch.craftStock } : {}),
+    ...(patch.wornStock ? { wornStock: patch.wornStock } : {}),
+    ...(patch.stationsInReach ? { stationsInReach: patch.stationsInReach } : {}),
     ...(patch.events ? { events } : {}),
     ...(patch.conversation ? { conversation: patch.conversation } : {}),
     ai: applyFields(current.ai, patch.ai, patch.remove?.ai),

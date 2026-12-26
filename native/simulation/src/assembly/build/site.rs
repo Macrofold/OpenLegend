@@ -121,7 +121,8 @@ impl Check {
         )?;
         let candidates = index.candidates_metered(center, envelope, &mut core.journal.meters)?;
         let closed_enclosure = blueprint.gate_family().is_some();
-        let mut occupied = false;
+        let mut occupied = crate::scenery::standing(world, physical)
+            .any(|tree| pieces.iter().any(|piece| intersects(piece, &tree)));
         for (_, handle) in candidates {
             let body = physical
                 .entities
@@ -241,7 +242,7 @@ fn footprint(pieces: &[Bounds], height: f64) -> Option<Bounds> {
     }))
 }
 
-fn intersects(a: &Bounds, b: &Bounds) -> bool {
+pub(crate) fn intersects(a: &Bounds, b: &Bounds) -> bool {
     a.min.x < b.max.x
         && a.max.x > b.min.x
         && a.min.y < b.max.y

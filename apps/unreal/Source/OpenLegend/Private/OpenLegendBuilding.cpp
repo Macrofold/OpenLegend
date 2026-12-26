@@ -101,7 +101,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
             Panel->ClearChildren();
             if (Code != 200 || !Result)
             {
-                BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Hearth plans could not be read."));
+                BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Fires and workshop pieces could not be read."));
                 return;
             }
             const auto Suggested = Object(Result, TEXT("suggested"));
@@ -109,31 +109,40 @@ void AOpenLegendPlayer::ReadBuildChoices()
             const auto& Style = FMenuStyle::Get();
             const auto& Choices = Array(Result, TEXT("choices"));
             if (!bAssembly && Choices.IsEmpty() && String(Result, TEXT("boundaryLabel")).IsEmpty())
-                BuildLabel(*Panel, TEXT("No hearth plans are available here."));
+                BuildLabel(*Panel, TEXT("You can’t place a fire or a workshop piece here."));
+            const auto Loose = Object(Player->Session()->GetView(), TEXT("craftStock"));
+            FString Group;
             for (const auto& Entry : Choices)
             {
                 const auto Choice = Record(Entry);
                 if (!Object(Choice, TEXT("definition"))) continue;
                 const auto Name = String(Choice, TEXT("name"));
+                const auto Kind = String(Choice, TEXT("kind"));
                 const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
                 const bool bAllowed = bAssembly ? Bool(Choice, TEXT("authorized")) : bAuthorized;
+                if (!bAssembly && !SameWireText(Kind, Group))
+                {
+                    Group = Kind;
+                    Panel->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[SNew(STextBlock).Font(Style.Title(15)).ColorAndOpacity(Style.Gold)
+                        .Text(FText::FromString(Kind == TEXT("workshop") ? TEXT("Workshop") : Kind == TEXT("wall") ? TEXT("Walls") : TEXT("Fires")))];
+                }
                 Panel->AddSlot().AutoHeight().Padding(0, 6, 0, 10)[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(SBox)
                         .WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(*Glyph))]]
                     + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Eyebrow(10.5f)).ColorAndOpacity(Style.Ink)
                         .Text(FText::FromString(Name)).AutoWrapText(true)]];
                 BuildLabel(*Panel, String(Choice, TEXT("description")));
+                for (const auto& Value : Array(Choice, TEXT("inputs")))
+                {
+                    const auto Input = Record(Value);
+                    FString Cost = BuildCost(String(Input, TEXT("name")), NumberOr(Input, TEXT("quantity"), 0));
+                    double Available = NumberOr(Loose, *String(Input, TEXT("definitionId")), 0);
+                    if (Number(Input, TEXT("available"), Available) || !bAssembly)
+                        Cost += FString::Printf(TEXT(" (%s free in your pack)"), *FText::AsNumber(Available).ToString());
+                    BuildLabel(*Panel, Cost);
+                }
                 if (bAssembly)
                 {
-                    for (const auto& Value : Array(Choice, TEXT("inputs")))
-                    {
-                        const auto Input = Record(Value);
-                        FString Cost = BuildCost(String(Input, TEXT("name")), NumberOr(Input, TEXT("quantity"), 0));
-                        double Available;
-                        if (Number(Input, TEXT("available"), Available))
-                            Cost += FString::Printf(TEXT(" (%s free in your pack)"), *FText::AsNumber(Available).ToString());
-                        BuildLabel(*Panel, Cost);
-                    }
                     TArray<FString> Tools;
                     for (const auto& Value : Array(Choice, TEXT("tools")))
                     {
@@ -144,9 +153,10 @@ void AOpenLegendPlayer::ReadBuildChoices()
                         BuildLabel(*Panel, FString::Join(Tools, TEXT(" or ")) + TEXT(" (tool you keep)"));
                     if (bAuthorized && !bAllowed) BuildLabel(*Panel, String(Choice, TEXT("reason")));
                 }
-                else BuildLabel(*Panel, BuildCost(String(Choice, TEXT("inputName")), NumberOr(Choice, TEXT("inputQuantity"), 0)));
                 const double Work = NumberOr(Choice, TEXT("workSeconds"), 0);
-                if (Work > 0) BuildLabel(*Panel, FText::AsNumber(Work).ToString() + TEXT(" game seconds of work, plus walking."));
+                const bool bWall = Kind == TEXT("wall");
+                if (Work > 0) BuildLabel(*Panel, FText::AsNumber(Work).ToString()
+                    + (bWall ? TEXT(" game seconds of work for each section, plus walking.") : TEXT(" game seconds of work, plus walking.")));
                 BuildLabel(*Panel, String(Choice, TEXT("help")));
 
                 const auto CanPick = [Weak, Generation, bAllowed] {
@@ -154,8 +164,9 @@ void AOpenLegendPlayer::ReadBuildChoices()
                     return Owner && bAllowed && Owner->BuildOwnsCurrentView() && Owner->BuildRequestIsCurrent(Generation)
                         && Owner->CanSubmitCommand() && !IsBuildingPaused(Owner->Session());
                 };
-                const auto Choose = SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Choose a place")))
-                    .AccessibleText(FText::FromString(TEXT("Choose a place for ") + Name))
+                const FString Label = bWall ? TEXT("Mark a line") : TEXT("Choose a place");
+                const auto Choose = SNew(SMenuCrestButton).Text(FText::FromString(Label))
+                    .AccessibleText(FText::FromString(Label + TEXT(" for ") + Name))
                     .OnClicked_Lambda([Weak, Choice, Suggested, bAssembly, CanPick] {
                         if (auto* Owner = Weak.Get(); Owner && CanPick()) Owner->BeginBuildPlacement(Choice, Suggested, bAssembly);
                         return FReply::Handled();
@@ -210,6 +221,7 @@ void AOpenLegendPlayer::BeginBuildPlacement(const FObject& Choice, const FObject
     Draft.Cursor = ViewSize * .5;
     FVector2D Pointer, Screen;
     if (ReadPickCursor(Pointer, Screen)) Draft.LastPointer = Pointer;
+    if (String(Choice, TEXT("kind")) == TEXT("wall")) return BeginWallLine(Choice);
     FVector Site;
     if (const FString Support = String(Suggested, TEXT("surfaceId")); !Support.IsEmpty() && Point(Suggested, Site)
         && ProjectWorldLocationToScreen(ToScene(Site), Screen) && Screen.X >= 0 && Screen.Y >= 0
@@ -226,6 +238,7 @@ void AOpenLegendPlayer::PickBuildSite(const FVector2D& Cursor)
 {
     if (!BuildDraft) return;
     auto& Draft = *BuildDraft;
+    if (Draft.Wall) return MarkWallLine(Cursor);
     Draft.Cursor = Cursor;
     const auto Hit = TraceSelection(Cursor);
     const auto Site = Hit && !Hit->Surface.IsEmpty()
@@ -241,11 +254,13 @@ void AOpenLegendPlayer::QueueBuildPreview(double Delay)
 {
     if (!BuildDraft) return;
     auto& Draft = *BuildDraft;
+    if (Draft.Wall) RestartWallCheck();
     ++Draft.Revision;
     Draft.Preview.Reset();
     Draft.CheckAt = FPlatformTime::Seconds() + Delay;
     Draft.Status = Draft.Site ? TEXT("Checking this site…") : TEXT("There is no supported ground at that point.");
-    if (Scene) Scene->ShowConstructionPreview(nullptr);
+    if (Draft.Wall) ShowWallLine();
+    else if (Scene) Scene->ShowConstructionPreview(nullptr);
     if (bPickingBuildSite) Outcome = PlacementStatus(Draft.bAssembly, Draft.Status);
     else if (BuildOwnsCurrentView()) ShowBuildReview();
 }
@@ -276,6 +291,7 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
             PickBuildSite(Pointer);
         }
     }
+    if (Draft.Wall && bPickingBuildSite) return;
     if (!Draft.Site || Draft.bChecking || Draft.Checked == Draft.Revision || FPlatformTime::Seconds() < Draft.CheckAt) return;
     const uint64 Request = BuildRequest, Revision = Draft.Revision;
     if (!BuildRequestIsCurrent(Request)) return;
@@ -288,7 +304,9 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
         Current.bChecking = false;
         if (Current.Revision != Revision) return;
         Current.Checked = Revision;
-        Current.Preview = Code == 200 ? Result : nullptr;
+        if (Code != 200) Result.Reset();
+        if (Current.Wall && !Player->CheckWallSection(Result)) return;
+        Current.Preview = Result;
         const auto Materials = Object(Current.Preview, TEXT("materialReview"));
         if (Bool(Current.Preview, TEXT("ok")) && !CanReviewMaterials(Materials))
         {
@@ -297,11 +315,14 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
         }
         else Current.Status = Bool(Current.Preview, TEXT("ok"))
             ? FString(String(Result, TEXT("code")) == TEXT("hearth-route-on-start")
-                ? TEXT("Start will check whether you can reach this spot.")
+                ? TEXT("You can build here if you can reach the spot.")
                 : TEXT("Ready to build here."))
             : String(Result, TEXT("message"));
         if (Current.Status.IsEmpty()) Current.Status = TEXT("This site is unavailable for review.");
-        if (Player->Scene) Player->Scene->ShowConstructionPreview(Current.Preview);
+        if (const int32 Blocked = Current.Wall ? Current.Wall->Blocked : 0; Blocked && Bool(Current.Preview, TEXT("ok")))
+            Current.Status = Blocked == 1 ? FString(TEXT("The wall can't stand at 1 section, marked with a cross. The rest can be built."))
+                : FString::Printf(TEXT("The wall can't stand at %d sections, marked with crosses. The rest can be built."), Blocked);
+        if (Player->Scene && !Current.Wall) Player->Scene->ShowConstructionPreview(Current.Preview);
         if (Player->bPickingBuildSite) Player->Outcome = PlacementStatus(Current.bAssembly, Current.Status);
         else if (Player->BuildOwnsCurrentView()) Player->ShowBuildReview();
     };
@@ -321,10 +342,15 @@ bool AOpenLegendPlayer::CanStartBuild() const
         && !Bool(Object(View, TEXT("clock")), TEXT("paused"));
 }
 
-void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bool> Accepted, const FString& Message)
+void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bool> Accepted, const FString& Code, const FString& Message)
 {
     // The result and its recovery lookup retain the same local command object.
-    if (!BuildDraft || !BuildDraft->SubmittedCommand || BuildDraft->SubmittedCommand != Object(Original, TEXT("command"))) return;
+    const auto Command = Object(Original, TEXT("command"));
+    const bool bReviewed = BuildDraft && BuildDraft->SubmittedCommand && BuildDraft->SubmittedCommand == Command;
+    // The review below tells the player why a wall can't start.
+    if (bReviewed && !Accepted.Get(false) && WallWork && WallWork->Asked == Command) WallWork.Reset();
+    AnswerWallSection(Command, Accepted, Code, Message);
+    if (!bReviewed) return;
     auto& Draft = *BuildDraft;
     Draft.SubmittedCommand.Reset();
     if (Accepted.Get(false))
@@ -340,6 +366,8 @@ void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bo
         ShowOutcome(TEXT("The game could not confirm that building started."));
         return;
     }
+    // Something came into the way of the first section since the check. Look at the line again.
+    if (Draft.Wall && IsPlaceRefused(Code) && BuildOwnsCurrentView()) return QueueBuildPreview(0);
     Draft.Status = Message.IsEmpty() ? TEXT("The game declined this building request.") : Message;
     if (Draft.Preview)
     {
@@ -347,7 +375,7 @@ void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bo
         const auto Preview = MakeShared<FJsonObject>(*Draft.Preview);
         Preview->SetBoolField(TEXT("ok"), false);
         Draft.Preview = Preview;
-        if (Scene) Scene->ShowConstructionPreview(Draft.Preview);
+        if (Scene && !Draft.Wall) Scene->ShowConstructionPreview(Draft.Preview);
     }
 }
 
@@ -369,6 +397,7 @@ void AOpenLegendPlayer::ShowBuildReview()
             return FText::FromString(Bool(Object(View, TEXT("clock")), TEXT("paused"))
                 ? FString(TEXT("Resume the world to start building.")) : Weak->BuildDraft->Status);
         })];
+    if (BuildDraft->Wall && !BuildDraft->Wall->Sections.IsEmpty()) BuildLabel(*BuildChoices, WallCost(*BuildDraft->Wall));
     const auto ReviewedPreview = BuildDraft->Preview;
     const auto Materials = Object(ReviewedPreview, TEXT("materialReview"));
     for (const auto& Entry : Array(Materials, TEXT("materials")))
@@ -379,6 +408,8 @@ void AOpenLegendPlayer::ShowBuildReview()
             + (Source.IsEmpty() ? FString() : TEXT(" · ") + Source));
         BuildLabel(*BuildChoices, String(Material, TEXT("concern")));
     }
+    if (BuildDraft->Wall && Materials && BuildDraft->Wall->Sections.Num() > 1)
+        BuildLabel(*BuildChoices, TEXT("You check claimed stone one section at a time, so the work can stop after this one."));
     auto AddAction = [&](const FString& Label, const FButtonStyle& Button, TAttribute<bool> Enabled, FOnClicked Action)
     {
         BuildChoices->AddSlot().AutoHeight().Padding(4)[SNew(SButton).ButtonStyle(&Button)
@@ -398,8 +429,13 @@ void AOpenLegendPlayer::ShowBuildReview()
                 if (!Digest.IsEmpty()) Plan->SetStringField(TEXT("reviewDigest"), Digest);
                 Command->SetObjectField(bAssembly ? TEXT("assemblyPlan") : TEXT("hearthPlan"), Plan);
                 Player->BuildDraft->SubmittedCommand = Command;
-                if (!Player->SubmitCommand(Command) && Player->BuildDraft)
-                    Player->BuildDraft->SubmittedCommand.Reset();
+                const bool bWall = Player->BuildDraft->Wall.IsSet();
+                if (bWall) Player->BeginWallWork(Command);
+                if (!Player->SubmitCommand(Command))
+                {
+                    if (bWall) Player->WallWork.Reset();
+                    if (Player->BuildDraft) Player->BuildDraft->SubmittedCommand.Reset();
+                }
             }
             return FReply::Handled();
         }));
@@ -413,7 +449,7 @@ void AOpenLegendPlayer::ShowBuildReview()
         if (auto* Player = Weak.Get()) Player->RotateBuildPlan(1);
         return FReply::Handled();
     }));
-    AddAction(TEXT("Choose another site"), Style.Button, CanEdit, FOnClicked::CreateLambda([Weak]
+    AddAction(BuildDraft->Wall ? TEXT("Mark another line") : TEXT("Choose another site"), Style.Button, CanEdit, FOnClicked::CreateLambda([Weak]
     {
         if (auto* Player = Weak.Get(); Player && Player->BuildDraft && Player->CanSubmitCommand()
             && Player->BuildOwnsCurrentView() && !IsBuildingPaused(Player->Session()))
@@ -424,7 +460,12 @@ void AOpenLegendPlayer::ShowBuildReview()
                 Previous.bChecking = false;
                 Player->BuildDraft = MoveTemp(Previous);
                 Player->bPickingBuildSite = true;
-                Player->QueueBuildPreview(PreviewDelay);
+                if (auto& Wall = Player->BuildDraft->Wall)
+                {
+                    Wall->From.Reset();
+                    Player->MarkWallLine(Player->BuildDraft->Cursor);
+                }
+                else Player->QueueBuildPreview(PreviewDelay);
                 FSlateApplication::Get().SetAllUserFocusToGameViewport();
             }
         }
@@ -434,7 +475,7 @@ void AOpenLegendPlayer::ShowBuildReview()
 
 void AOpenLegendPlayer::ReviewBuildSite()
 {
-    if (!BuildDraft || !BuildDraft->Site) return;
+    if (!BuildDraft || (BuildDraft->Wall && !EndWallLine()) || !BuildDraft->Site) return;
     BuildDraft->CheckAt = 0;
     ShowMenu(EOpenLegendMenuPage::Building);
 }
@@ -479,7 +520,7 @@ bool AOpenLegendPlayer::BuildPlacementKey(const FKey& Key, bool bRepeat)
     const int32 Y = Key == EKeys::Down ? 1 : Key == EKeys::Up ? -1 : 0;
     if (!X && !Y) return false;
     FVector2D Cursor = Draft.Cursor;
-    if (Draft.Site)
+    if (Draft.Site && !Draft.Wall)
     {
         FVector2D Projected;
         if (ProjectWorldLocationToScreen(ToScene(Draft.Site->Position), Projected)) Cursor = Projected;

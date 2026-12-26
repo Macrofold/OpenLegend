@@ -56,6 +56,7 @@ const fields: Record<string, readonly string[]> = {
 const activity: Record<string, string> = {
   gathered: 'worked at gathering.',
   harvested: 'worked at harvesting.',
+  'piece-taken-down': 'took something apart.',
   cooked: 'worked at cooking.',
   'cast-completed': 'worked at fishing.',
   struck: 'made a striking motion.',
@@ -82,7 +83,14 @@ const physicalReferences = [
   'destinationId',
 ];
 const shared = ['responseId', 'conversationRelevant', 'semanticTrigger'];
-const contactMetrics = ['rawInjury', 'preventedInjury', 'healthBefore', 'healthAfter', 'damage'];
+const contactMetrics = [
+  'rawInjury',
+  'preventedInjury',
+  'healthBefore',
+  'healthAfter',
+  'damage',
+  'armor',
+];
 /** One authored descriptor is shared with the selected native family. Native
  * installation verifies its complete canonical body before using the law. */
 export const BASE_EVENT_DISCLOSURE_DATA = {

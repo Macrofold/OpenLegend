@@ -1,0 +1,277 @@
+# Gear made of metal: the metals, the shapes, and which metal makes which shape.
+# ../../metalwork.ts turns each pair into an item, a method to make it and a method to melt it.
+# Where the numbers come from: docs/worlds/base/resources-and-crafting.md
+
+# How a metal is worked. `inputs` is spent besides the bars, and `tools` is kept.
+working:
+  casting:
+    station: base:furnace
+    inputs: [{ role: mold, item: clay, quantity: 1 }]
+    tools: []
+  forging:
+    station: base:anvil
+    inputs: []
+    tools:
+      - role: hammer
+        quantity: 1
+        allowedItems: [stone, metal:hammer]
+
+# Gives back half of the bars, rounded down. What would give back none can't be melted.
+melting:
+  station: base:furnace
+  inputs: [{ role: fuel, item: charcoal, quantity: 1 }]
+  workSeconds: 180
+  category: melting
+  description: You get back some of the metal. Anything else it was made of is lost.
+
+# In the order that a list shows them. `toolSpeed` is compared with a flint axe or a stone maul.
+# `pace` changes how long a weapon takes to prepare and recover, and `weight` its packing load.
+metals:
+  - id: bronze
+    name: Bronze
+    description: Bronze is warm brown-gold and the easiest metal to work.
+    bar: bronze_bar
+    working: casting
+    toolSpeed: 1.5
+    armorStops: 2.5
+    shield: { reduction: 0.55, coverageDegrees: 120 }
+    pace: 1
+    weight: 1
+    makes:
+      &common [
+        axe,
+        pick,
+        hammer,
+        knife,
+        sword,
+        spear,
+        mace,
+        battle_axe,
+        helm,
+        breastplate,
+        greaves,
+        shield,
+        arrow,
+      ]
+  - id: iron
+    name: Iron
+    description: Iron is dark gray, and harder than bronze.
+    bar: iron_bar
+    working: forging
+    toolSpeed: 2
+    armorStops: 3.5
+    shield: { reduction: 0.65, coverageDegrees: 125 }
+    pace: 1
+    weight: 1
+    makes: *common
+  - id: steel
+    name: Steel
+    description: Steel is bright gray, and better than iron at every job.
+    bar: steel_bar
+    working: forging
+    toolSpeed: 2.5
+    armorStops: 4.5
+    shield: { reduction: 0.72, coverageDegrees: 130 }
+    pace: 1
+    weight: 1
+    makes: *common
+  - id: skysteel
+    name: Skysteel
+    description: Skysteel is blue-black with pale ripples, and no other metal is as hard.
+    bar: skysteel_bar
+    working: forging
+    toolSpeed: 3.5
+    armorStops: null
+    shield: null
+    pace: 1
+    weight: 1
+    makes: [axe, pick, hammer, knife, sword, spear, mace, battle_axe]
+  - id: orichalcum
+    name: Orichalcum
+    description: Orichalcum glows red-gold, light in the hand and very hard to break.
+    bar: orichalcum_bar
+    working: forging
+    toolSpeed: null
+    armorStops: 6
+    shield: { reduction: 0.8, coverageDegrees: 140 }
+    pace: 0.75
+    weight: 0.5
+    makes: [knife, sword, spear, helm, breastplate, greaves, shield]
+
+# In the order that a list shows them. A weapon's damage has one number for each metal that makes it.
+shapes:
+  - id: axe
+    name: Axe
+    description: An axe for felling trees, splitting wood and cutting.
+    category: tools
+    icon: category.tools
+    bars: 2
+    inputs: [{ role: handle, item: wood, quantity: 1 }]
+    workSeconds: 240
+    packingLoad: 3
+    properties: [rigid, point]
+    tool: true
+    ports: [main-hand]
+    melee: { accuracy: 0.7, range: 1.4, approachRange: 1, windupSeconds: 12, recoverySeconds: 28 }
+    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13 }
+  - id: pick
+    name: Pick
+    description: A pick for breaking ore out of hard rock.
+    category: tools
+    icon: category.tools
+    bars: 2
+    inputs: [{ role: handle, item: wood, quantity: 1 }]
+    workSeconds: 240
+    packingLoad: 3
+    properties: [rigid, point]
+    tool: true
+    ports: [main-hand]
+    melee: { accuracy: 0.6, range: 1.4, approachRange: 1, windupSeconds: 16, recoverySeconds: 34 }
+    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13 }
+  - id: hammer
+    name: Hammer
+    description: A hammer for shaping metal on an anvil and breaking up loose rock.
+    category: tools
+    icon: category.tools
+    bars: 2
+    inputs: [{ role: handle, item: wood, quantity: 1 }]
+    workSeconds: 240
+    packingLoad: 3
+    properties: [rigid]
+    tool: true
+    ports: [main-hand]
+    melee: { accuracy: 0.7, range: 1.3, approachRange: 1, windupSeconds: 12, recoverySeconds: 28 }
+    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13 }
+  - id: knife
+    name: Knife
+    description: A quick knife that also does any cutting job.
+    category: weapons
+    icon: category.melee-weapons
+    bars: 1
+    inputs: [{ role: handle, item: wood, quantity: 1 }]
+    workSeconds: 180
+    packingLoad: 1
+    properties: [rigid, point]
+    tool: true
+    ports: [main-hand]
+    melee: { accuracy: 0.85, range: 1.3, approachRange: 0.8, windupSeconds: 5, recoverySeconds: 15 }
+    damage: { bronze: 8, iron: 9, steel: 11, skysteel: 13, orichalcum: 11 }
+  - id: sword
+    name: Sword
+    description: A one-handed sword that leaves room for a shield.
+    category: weapons
+    icon: category.melee-weapons
+    bars: 3
+    inputs: [{ role: grip, item: leather, quantity: 1 }]
+    workSeconds: 300
+    packingLoad: 3
+    properties: [rigid, point]
+    ports: [main-hand]
+    melee: { accuracy: 0.8, range: 1.5, approachRange: 1, windupSeconds: 8, recoverySeconds: 22 }
+    damage: { bronze: 10, iron: 12, steel: 14, skysteel: 17, orichalcum: 14 }
+  - id: spear
+    name: Spear
+    description: A two-handed spear that strikes before a shorter weapon can reach.
+    category: weapons
+    icon: category.melee-weapons
+    bars: 2
+    inputs: [{ role: shaft, item: straight_pole, quantity: 1 }]
+    workSeconds: 240
+    packingLoad: 4
+    properties: [rigid, point]
+    ports: [main-hand, off-hand]
+    melee: { accuracy: 0.8, range: 2.3, approachRange: 1.8, windupSeconds: 16, recoverySeconds: 34 }
+    damage: { bronze: 11, iron: 13, steel: 16, skysteel: 19, orichalcum: 16 }
+  - id: mace
+    name: Mace
+    description: A heavy mace that hurts even through armor.
+    category: weapons
+    icon: category.melee-weapons
+    bars: 3
+    inputs: [{ role: handle, item: wood, quantity: 1 }]
+    workSeconds: 300
+    packingLoad: 4
+    properties: [rigid]
+    ports: [main-hand]
+    melee: { accuracy: 0.75, range: 1.4, approachRange: 1, windupSeconds: 12, recoverySeconds: 28 }
+    damage: { bronze: 11, iron: 13, steel: 16, skysteel: 19 }
+  - id: battle_axe
+    name: Battle-axe
+    description: A two-handed axe made for one hard blow.
+    category: weapons
+    icon: category.melee-weapons
+    bars: 4
+    inputs: [{ role: handle, item: straight_pole, quantity: 1 }]
+    workSeconds: 360
+    packingLoad: 6
+    properties: [rigid, point]
+    ports: [main-hand, off-hand]
+    melee:
+      { accuracy: 0.75, range: 1.6, approachRange: 1.2, windupSeconds: 18, recoverySeconds: 38 }
+    damage: { bronze: 15, iron: 18, steel: 22, skysteel: 26 }
+  - id: helm
+    name: Helm
+    description: A helm that protects your head.
+    category: armor
+    icon: body.head
+    bars: 3
+    inputs: [{ role: padding, item: leather, quantity: 1 }]
+    workSeconds: 300
+    packingLoad: 4
+    properties: [rigid]
+    ports: [head]
+    armor: { covers: [head], share: 0.08 }
+  - id: breastplate
+    name: Breastplate
+    description: A breastplate that protects your chest, belly and hips.
+    category: armor
+    icon: body.outer-torso
+    bars: 6
+    inputs: [{ role: straps, item: leather, quantity: 1 }]
+    workSeconds: 480
+    packingLoad: 10
+    properties: [rigid]
+    ports: [outer-torso]
+    armor: { covers: [upper-torso, lower-torso, pelvis], share: 0.42 }
+  - id: greaves
+    name: Greaves
+    plural: true
+    description: Greaves that protect your legs and feet.
+    category: armor
+    icon: body.legs
+    bars: 4
+    inputs: [{ role: straps, item: leather, quantity: 1 }]
+    workSeconds: 360
+    packingLoad: 6
+    properties: [rigid]
+    ports: [legs]
+    armor:
+      covers: [left-thigh, right-thigh, left-lower-leg, right-lower-leg, left-foot, right-foot]
+      share: 0.35
+  - id: shield
+    name: Shield
+    description: A metal-faced shield for guarding against blows from the front.
+    category: armor
+    icon: body.off-hand
+    bars: 3
+    inputs: [{ role: board, item: plank, quantity: 3 }]
+    workSeconds: 300
+    packingLoad: 5
+    properties: [rigid]
+    ports: [off-hand]
+    shield: true
+  - id: arrow
+    name: Arrow
+    listName: Arrows
+    description: An arrow for any bow.
+    category: weapons
+    icon: category.ammunition
+    bars: 1
+    inputs:
+      - { role: shaft, item: wood, quantity: 4 }
+      - { role: fletching, item: prepared_fiber, quantity: 4 }
+    makes: 8
+    workSeconds: 240
+    packingLoad: 1
+    properties: [point, projectile, rigid]
+    arrowDamage: { bronze: 2, iron: 4, steel: 6 }

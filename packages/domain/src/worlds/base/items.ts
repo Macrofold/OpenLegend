@@ -32,6 +32,24 @@ const CONTACT_CHARACTERISTICS: ItemDefinition['characteristics'] = [
   { key: 'recovery', label: 'Recovery', path: 'melee.recoverySeconds', unit: 'game seconds' },
 ];
 
+const CAPACITY_CHARACTERISTICS: ItemDefinition['characteristics'] = [
+  { key: 'capacity', label: 'Capacity', path: 'container.capacity', unit: 'packing-load units' },
+  {
+    key: 'packing-load',
+    label: 'Packing requirement',
+    path: 'packingLoad',
+    unit: 'packing-load units',
+  },
+];
+const AMMUNITION_CHARACTERISTICS: ItemDefinition['characteristics'] = [
+  {
+    key: 'damage-bonus',
+    label: 'Damage bonus',
+    path: 'ammunition.damageBonus',
+    unit: 'health points',
+  },
+];
+
 /** Unfamiliar constructed objects can earn an introduction; ordinary materials
  * remain quiet. The story selector still owns all admission. */
 export const CONSTRUCTED_ITEM_STORY_FIELDS = outputRules.constructedStoryFields;
@@ -133,20 +151,7 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     description:
       'A portable woven bag with 24 packing-load units of capacity. Nested contents count toward the limit.',
     properties: ['fiber', 'pouch'],
-    characteristics: [
-      {
-        key: 'capacity',
-        label: 'Capacity',
-        path: 'container.capacity',
-        unit: 'packing-load units',
-      },
-      {
-        key: 'packing-load',
-        label: 'Packing requirement',
-        path: 'packingLoad',
-        unit: 'packing-load units',
-      },
-    ],
+    characteristics: CAPACITY_CHARACTERISTICS,
     container: { capacity: 24, maximumDepth: 16 },
   },
   raw_fiber: {
@@ -210,14 +215,7 @@ const existingItems: Readonly<Record<string, ItemDefinition>> = {
     description: 'A rounded stone that can serve as sling ammunition.',
     properties: ['rigid', 'projectile'],
     ammunition: { kind: 'stone', damageBonus: 0 },
-    characteristics: [
-      {
-        key: 'damage-bonus',
-        label: 'Damage bonus',
-        path: 'ammunition.damageBonus',
-        unit: 'health points',
-      },
-    ],
+    characteristics: AMMUNITION_CHARACTERISTICS,
   },
   bone: {
     id: 'bone',
@@ -332,6 +330,8 @@ export function baseItemDefinitions(
     selectedItems[definition.id] = {
       ...definition,
       ...(definition.melee ? { characteristics: CONTACT_CHARACTERISTICS } : {}),
+      ...(definition.container ? { characteristics: CAPACITY_CHARACTERISTICS } : {}),
+      ...(definition.ammunition ? { characteristics: AMMUNITION_CHARACTERISTICS } : {}),
     };
   }
   return selectedItems;

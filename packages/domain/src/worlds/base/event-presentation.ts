@@ -46,6 +46,7 @@ register(
   [
     'crafted',
     'construction-phase',
+    'piece-taken-down',
     'gate-operated',
     'structure-lowered',
     'cover-lowered',
@@ -66,6 +67,9 @@ register(
   [
     'gathered',
     'harvested',
+    'natural-work-finished',
+    'tree-cracked',
+    'tree-landed',
     'items-picked-up',
     'items-dropped',
     'items-transferred',

@@ -174,7 +174,7 @@ void AOpenLegendPlayer::ResetWorldHover()
 {
     bWorldPointer=false;
     if (HoverId.IsEmpty()) return;
-    if (Scene) Scene->SetHoveredContact({});
+    if (Scene) { Scene->SetHoveredContact({}); Scene->SetHoveredScenery({}); }
     ++HoverGeneration;
     bPreviewPainted=false;
     HoverId.Reset(); HoverMeaning.Reset(); HoverAction.Reset(); HoverBinding.Reset(); HoverBody.Reset();
@@ -225,14 +225,23 @@ void AOpenLegendPlayer::UpdateWorldHover()
     {
         const float Alpha=Shortcut || IsGlassMotionReduced() ? 1.f : FMath::Clamp(float((Now-HoverSince-.2)/.08),0.f,1.f);
         if (HoverCard->GetRenderOpacity()!=Alpha) HoverCard->SetRenderOpacity(Alpha);
-        if (Alpha>0 && Scene) Scene->SetHoveredContact(HoverId);
+        if (Alpha>0 && Scene) { Scene->SetHoveredContact(HoverId); Scene->SetHoveredScenery(HoverId); }
     }
     if (Now<NextHover && Shortcut==bLastHoverModifier) return;
     bLastHoverModifier=Shortcut;
     NextHover=Now+.08;
     const auto Hit=bReadAimBody ? MoveTemp(AimHit) : TraceSelection(Cursor);
     const auto Body=Hit && !Hit->Contact.IsEmpty() ? Scene->CurrentContact(Hit->Contact) : nullptr;
-    if (!Body) {ResetWorldHover();return;}
+    if (!Body)
+    {
+        const FString Standing=Hit && !Shortcut ? Hit->Scenery : FString();
+        if (Standing.IsEmpty() || !SameWireText(Standing,HoverId)) ResetWorldHover();
+        if (Standing.IsEmpty()) return;
+        bWorldPointer=true;
+        if (HoverId.IsEmpty()) {HoverId=Standing; HoverSince=Now;}
+        HoverText=FText::FromString(Scene->SceneryName(Standing));
+        return;
+    }
     const FString Meaning=Shortcut ? PrimaryMeaning(Body) : FString();
     if (SameWireText(Hit->Contact,HoverId) && SameWireText(Meaning,HoverMeaning) && Shortcut==bHoverShortcut)
     {
@@ -245,6 +254,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
     {
         HoverSince=Now;
         Scene->SetHoveredContact({});
+        Scene->SetHoveredScenery({});
     }
     HoverId=Hit->Contact; HoverMeaning=Meaning; bHoverShortcut=Shortcut; HoverBody=Body;
     HoverAction.Reset(); HoverBinding.Reset(); bPreviewPainted=false;

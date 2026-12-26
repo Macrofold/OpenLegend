@@ -234,6 +234,20 @@ Some concrete complaints have changed since those reviews. **The 2025 patches re
 
 These are research questions and design hypotheses. They do not authorize a new Open Legend subsystem, dictate a clinical model of emotion or turn Dwarf Fortress's bundled fantasy rules into universal engine laws.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope and version.** Read December 25, 2026 from the community wiki, whose pages were labelled for v53.17. Some of its farming and tree text was carried over from the 0.47 era. Treat numbers as community-documented, not developer statements.
+
+**What the player does.** The player marks an area of trees, and any idle dwarf with the job and an edged axe walks out and fells them. Skill and axe quality change speed. [A felled tree turns into logs that land on the side away from the cutter; those logs hurt nobody, but anything that was resting in the tree can kill](https://dwarffortresswiki.org/index.php/Wood_cutting). Each trunk tile gives one log and branches give nothing.
+
+**What comes back.** Saplings appear at random on free ground. [A sapling needs about three and a half months to become a tree, then makes one growth check a year; a cleared forest returns within a couple of years](https://dwarffortresswiki.org/index.php/Tree). Foot traffic kills saplings, an object or building on the tile stops them maturing, and nobody can plant a tree. Players who want steady wood [wall off soil so that nobody tramples it](https://dwarffortresswiki.org/index.php/Tree_farming). Mined rock does not return.
+
+**What goes wrong.** Trees grow across wagon routes. For terrain, [only a section cut off from all support falls; it crushes creatures and most items beneath it and throws out dust that knocks others unconscious](https://dwarffortresswiki.org/index.php/Cave_in). The wiki calls the rule highly unrealistic, because a single thin pillar of any material holds everything.
+
+**Who cares.** Elven diplomats object to cutting and may [set a yearly quota counted in trees, not logs. Keeping it improves relations, while breaking or refusing it can lead to war](https://dwarffortresswiki.org/index.php/Elf). The wiki reports a loophole: agree one year, refuse the next, and clear forests every second year. It also says players widely dislike the elves for this.
+
+**Interpretation:** Three lessons transfer. First, trampling and blocked ground are cheap, visible reasons why seedlings fail near a busy camp, and fencing becomes a sensible answer. Second, a neighbour's limit needs a unit people can count, a memory longer than one year and a reason players respect; otherwise it becomes a nuisance or a loophole. Third, "unsupported means it falls" is easy to learn, but it needs a span or load limit if one pillar must not hold up a hill.
+
 ## 11. Preservation, coverage and verification
 
 ### September 27 requirements-and-corrections audit

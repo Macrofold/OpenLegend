@@ -31,6 +31,8 @@ import {
 } from '@open-legend/spatial';
 import { tracksMaterialOrigins, validateMaterialInventoryRule } from './material-inventory.js';
 
+/** Each kind is one more look through a person's belongings when they plan this work. */
+const BOUNDARY_TOOL_KINDS = 32;
 export function boundaryMaterialDefinitionValid(
   definition: ItemDefinition,
   family: GroundedPanelFamily,
@@ -111,7 +113,7 @@ export function validateBoundaryFamily(
       !family.damage.pastTense.trim() ||
       !Array.isArray(family.damage.tools) ||
       !family.damage.tools.length ||
-      family.damage.tools.length > 8 ||
+      family.damage.tools.length > BOUNDARY_TOOL_KINDS ||
       new Set(family.damage.tools.map((profile) => profile.definition.id)).size !==
         family.damage.tools.length ||
       family.damage.tools.some(
@@ -152,7 +154,7 @@ export function validateBoundaryFamily(
     new Set(Object.values(family.roles).map((pin) => pin.id)).size !== 7 ||
     !Array.isArray(family.postTools) ||
     !family.postTools.length ||
-    family.postTools.length > 8 ||
+    family.postTools.length > BOUNDARY_TOOL_KINDS ||
     !family.postTools.every(exactItem) ||
     !hasRecordFields(family.materials, ['post', 'panel', 'binding']) ||
     !Object.values(family.materials).every((material) =>
@@ -199,7 +201,7 @@ export function validateBoundaryFamily(
     family.repair.amount < 1 ||
     !Array.isArray(family.repair.toolDefinitions) ||
     !family.repair.toolDefinitions.length ||
-    family.repair.toolDefinitions.length > 8 ||
+    family.repair.toolDefinitions.length > BOUNDARY_TOOL_KINDS ||
     !family.repair.toolDefinitions.every(exactItem)
   )
     throw new Error('Unsupported exact boundary repair law.');

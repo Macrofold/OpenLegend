@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use std::{mem::size_of, sync::LazyLock};
 
 mod world_storage;
-use super::self_view::recipes::{InspectedRecipe, Recipe};
-use world_storage::{learn_action, recipe_stock};
+use super::self_view::recipes::{InspectedRecipe, RecipeRow};
+use world_storage::learn_action;
 
 #[derive(Serialize)]
 struct RecipeRecord {
@@ -669,17 +669,11 @@ impl PlayerScenePolicy {
                     known,
                     record_pin,
                 }) => {
-                    let template = self.self_view.authored_recipe(recipe_id).ok_or_else(|| {
+                    let method = self.self_view.authored_recipe(recipe_id).ok_or_else(|| {
                         Read(RuntimeError::application_refused(
                             "Installed recipe presentation unavailable",
                         ))
                     })?;
-                    let (stock, _stock) =
-                        recipe_stock(budget, template.stock_definitions(), |stock| {
-                            inventory.tally_recipe_stock(stock)
-                        })?;
-                    let method =
-                        Recipe::prepare(template, &stock, &mut custody).map_err(|_| Capacity)?;
                     custody
                         .resize(
                             custody
@@ -695,7 +689,7 @@ impl PlayerScenePolicy {
                         controlling,
                         || inventory.can_learn(),
                     )?);
-                    Some(RecipeRecord::available(method, known))
+                    Some(RecipeRecord::available(method.clone(), known))
                 }
                 Some(InspectedRecipeRecord::Unavailable) => Some(RecipeRecord::unavailable()),
                 None => None,

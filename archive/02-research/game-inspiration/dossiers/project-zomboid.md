@@ -190,6 +190,18 @@ The September 23 Unstable patch addresses related defect categories, but this do
 
 **Consequences need reliable execution.** Severe loss magnifies ambiguous UI and synchronization failures. Borrow the causal richness, not automatically the lethality, long grind, protected setting or every simulation detail.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope and version.** PZwiki and the developer blog refused automated reading on December 25, 2026, so this section rests on a player guide and dated Steam discussions. Exact tree health and log yields are **not found**.
+
+**What the player does.** Equip an axe and choose to chop a tree, or simply strike it. In 2022 a player reading item data reported [separate tree-damage values of 55 for a wood axe and 35 for a pickaxe](https://steamcommunity.com/app/108600/discussions/0/3198116677724462697). Many logs, branches and twigs already lie on the ground, and [players advise picking those up or using Search Mode, because chopping is rarely necessary](https://steamcommunity.com/app/108600/discussions/0/595155668456994153/) (July 2025, Build 42).
+
+**What comes back.** A world setting called Erosion controls how quickly plants take over. [A guide lists 20, 50, 100 (default), 200 and 500 days to full growth, a custom value up to 36,500, and −1 for none](https://gamerempire.net/project-zomboid-do-trees-grow-back/). The guide also says that felled trees return on this timer. That claim is community-reported and was not confirmed for Build 42.
+
+**What goes wrong.** The main cost is the tool. Around 42.4.2 (March 2025), players reported [about one or two trees per crude stone axe, two or three per hatchet, about five per large stone axe, and dozens per proper wood or fire axe](https://steamcommunity.com/app/108600/discussions/0/604149834549625741). They disagreed about how much the Maintenance skill helps. One called the result "terrible balancing"; others recommended making stone axes in bulk.
+
+**Interpretation:** Three lessons transfer. First, give each tool its own effect on wood, so an axe, a pick and a club differ for an understandable reason. Second, stone tools can wear quickly, but one tree per axe turns felling into axe manufacture. Real polished axes have felled several small trees, though handles and edges can fail early (see the [woodcutting numbers](../../../../docs/research/natural-resources-and-destruction/archive/2026/2026-12-25-real-woodcutting-and-quarrying.md)). Third, plentiful fallen wood is good for newcomers and leaves felling for people who want beams or cleared land. One world-wide growth dial is useful for operators, but it does not tell a player why a particular clearing is or is not recovering.
+
 ## 11. Coverage, preservation and viewing routes
 
 ### September 26 requirements-and-corrections audit

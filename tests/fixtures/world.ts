@@ -55,6 +55,7 @@ export function installFixtureMultiOutputMethod(
         { port: 'first', definitionId: 'prepared_fiber', quantity: 1 },
         { port: 'second', definitionId: 'cord', quantity: 2 },
       ],
+      station: null,
     },
     { source: 'authored-world', profile: { ...world.profile } },
   ).recipe;

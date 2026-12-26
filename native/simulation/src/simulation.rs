@@ -79,6 +79,7 @@ pub(crate) struct InstalledWorld {
     pub ordinary_actions: VerifiedDefinition<crate::worlds::InstalledOrdinaryActionRules>,
     pub fire_care: Option<VerifiedDefinition<crate::fire_care::FireCare>>,
     pub hearth_placement: Option<crate::hearth::InstalledPlacement>,
+    pub scenery: Option<VerifiedDefinition<crate::scenery::SceneryRules>>,
     pub event_appraisal_rules: VerifiedDefinition<crate::worlds::InstalledEventAppraisalRules>,
     pub observation_rules: VerifiedDefinition<crate::worlds::InstalledObservationRules>,
     pub account_rules: VerifiedDefinition<crate::worlds::InstalledAccountRules>,
@@ -161,6 +162,8 @@ impl InstalledWorld {
 pub(crate) struct PhysicalState {
     pub structures: Option<Arc<crate::assembly::scene::StructureScene>>,
     pub gifts: crate::handover::GiftState,
+    pub scenery: crate::scheduled::ScheduledRows<crate::scenery::SceneryChange>,
+    pub supply_clocks: crate::scheduled::ScheduledRows<crate::supply_clock::SupplyClock>,
     pub participation: crate::participation::ParticipationState,
     pub coaching: crate::install::CoachingState,
     pub projectiles: crate::projectile::ProjectileState,
@@ -177,6 +180,17 @@ pub(crate) struct PhysicalState {
 impl PhysicalState {
     pub(crate) fn geometry_revision(&self, installed: &InstalledWorld) -> u64 {
         self.structures.as_ref().map_or(installed.geometry.spatial.revision, |cut| cut.revision())
+    }
+
+    /// The price of walking right now, with every wall that people have built. The
+    /// installed grid alone still answers for water and for the fastest ground,
+    /// because a wall changes neither.
+    pub(crate) fn travel<'a>(
+        &'a self,
+        installed: &'a InstalledWorld,
+    ) -> &'a Arc<crate::geometry::travel::TravelGrid> {
+        self.structures.as_ref().and_then(|cut| cut.walls())
+            .map_or(&installed.geometry.travel, |walls| walls.travel())
     }
 }
 
@@ -208,6 +222,10 @@ pub(crate) struct SimulationState {
 impl SimulationState {
     pub(crate) fn geometry_revision(&self) -> u64 {
         self.physical.geometry_revision(&self.installed)
+    }
+
+    pub(crate) fn travel(&self) -> &Arc<crate::geometry::travel::TravelGrid> {
+        self.physical.travel(&self.installed)
     }
 
     /// The same live and installed commitments admitted by HostWork, without

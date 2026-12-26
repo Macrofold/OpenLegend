@@ -53,6 +53,7 @@ Starting knowledge can differ between a local and a visitor without inventing pa
 
 - A wall, breach, new bridge, washout or deeper water can change clearance, time or exposure. Twelve scattered rocks can obstruct a road like one boulder. A hundred separate wall sections need no common name. Water need not be called a flood.
 - Remember a doorway's last observed opening. Treat a swinging gate as uncertain until observed at rest. Save no intermediate swing as permanent geography. Actual clearance applies throughout the swing. A reported open gate can have closed. Walking never operates it.
+- Under the planned [destructible environment](../destructible-environment/README.md), reachable trees are real. Felling one, dropping a trunk across a path, quarrying a pass or digging a ditch is a lasting change like any other here.
 - People, animals, shadows, paint and purely decorative trees do not revise geography. Occupancy still matters, even when someone stands still.
 - Group unwitnessed edits under the [world's timing rule](../../worlds/base/navigation.md#ground-travel-and-map-sharing). Preserve the half-built wall a passerby actually learned. Never wait for the interval to end to move, observe or share.
 

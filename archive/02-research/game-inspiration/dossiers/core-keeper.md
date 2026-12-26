@@ -365,6 +365,18 @@ Character-held knowledge and goods are not the host world's buildings and histor
 
 **Reading/viewing route:** read §§6–13 before comparing a late-game build; contrast GameGrin's supplied-save experience with Gamereactor's solo onboarding; then inspect the publisher's actual update and host-entry rules. Existing chapter videos and official release trailers remain optional routes, not watched evidence. Current network compatibility, exact edge-case balance and every cited historical source were not freshly tested.
 
+## 33. Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Early wood comes from giant roots, and ore comes from breaking walls. Each wall type [subtracts a flat amount from every strike](https://corekeeper.atma.gg/en/Mining), so a weak pickaxe does nothing. A hit that is too weak makes a different, gong-like sound and knocks the player back the first time. An unfinished wall begins to repair itself after 5 seconds without damage, according to the same community page. Mining skill adds 1 damage per level, up to 100.
+
+**Large ore boulders.** Pickaxes cannot break them. They need powered drills. Each boulder yields [1,800 ore in total](https://corekeeper.atma.gg/en/Mining), however many drills are used. Output per drill falls from 27 ore an hour with one drill to 15 with eight. More drills finish sooner but never yield more. The page does not state its game version, and [search excerpts](https://steamcommunity.com/app/1621690/discussions/0/3825288583716372294) show players reporting about 1,700 to more than 2,000.
+
+**What comes back.** Walls, roots and boulders do not return by themselves. Players [confirmed this in August 2024](https://steamcommunity.com/app/1621690/discussions/0/4428814237726563418) and suggested planting root seeds, collecting ore from enemies, or taking the same character into another world. The wiki lists a root seed as [a 3.89% drop from an ordinary root, growing in 10 minutes](https://core-keeper.fandom.com/wiki/Wood).
+
+**What goes wrong.** Mining experience is granted per hit, so the wiki documents ways to leave the game running while the character punches walls automatically.
+
+**Interpretation:** A distinct sound for a useless hit is a cheap and clear lesson. A fixed total per deposit lets a group choose speed without creating extra material. Rewarding each swing invites automated swinging, so reward finished work. The counterexample is the move to another world when one runs out, which Open Legend's single shared world cannot offer. Finite rock there needs other answers, such as large deposits, reuse and trade.
+
 ## Sources
 
 <a id="ck-a"></a>**CK-A — [Core Keeper on Steam](https://store.steampowered.com/app/1621690/Core_Keeper/).** Pugstorm/Fireshine/Valve; original September 26, 2026 product/reception capture. Mutable counts are not current players.

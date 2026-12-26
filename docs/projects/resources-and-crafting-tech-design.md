@@ -1,0 +1,248 @@
+# Resources, metals and making things: technical design
+
+| Status      | Current progress                                                                                                         | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Stages 1 and 2 are built. The [tracker](../maintainers/resources-and-crafting.md) says what is checked and what is left. | 2026-12-25   |
+
+This page says how to build stages 1 and 2 of the [resources and crafting specification](../features/resources-and-crafting/README.md). The [bundled world profile](../worlds/base/resources-and-crafting.md) owns every number, and the [limits page](../limits/resources-and-crafting.md) owns every cap. Later stages wait for their own [design tasks](../features/resources-and-crafting/open-questions.md#design-tasks).
+
+## The shape of it
+
+Nearly everything here is content. Four small additions to the engine carry it:
+
+| Addition                        | What it does                                                          | Extends                                                                   |
+| ------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Pieces that people place**    | A furnace or an anvil is placed the way a hearth is                   | The hearth owner: `hearths.ts`, `native/simulation/src/hearth.rs`         |
+| **A method that needs a place** | A method may name one kind of piece that must be in reach             | Fixed methods: `manufacture.ts`, `native/simulation/src/manufacturing.rs` |
+| **Armor**                       | A worn item takes a fixed amount off blows to the parts it covers     | Item definitions and the two places that settle a blow                    |
+| **Methods sent once**           | The player's list carries each method once and a small list of counts | `player_scene/self_view/recipes.rs` and the crafting panel                |
+
+Ore rocks, clay banks, tools, weapons, shields, bags and jewelry need no new mechanism. They are rows for the [workable objects](destructible-environment-tech-design.md), items and recipes that already exist.
+
+**Why extend the hearth instead of adding a second placing owner.** A hearth already has all of it: a catalogue with several choices, a preview that runs the real command and rolls back, a check for flat and open ground, the walk, held materials that are spent at the end, saving and permissions. A second copy would be about 2,500 lines with the same meaning. The code keeps the name `hearth` for the placed thing. Its file header says that workshop pieces are placed by it too.
+
+**Why not the shelter and fence owner.** It joins separate parts at joints, with damage and repair for each. A furnace is one thing.
+
+## 1. Pieces that people place
+
+### Definition
+
+`HearthShapeDefinition` in `packages/domain/src/hearths.ts` and `Definition` in `native/simulation/src/hearth.rs` change together:
+
+| Field             | Change                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `implementation`  | `campfire-ring`, `workshop-piece` or `low-wall`                                                  |
+| `inputs`          | Replaces `input`. One to four rows of item and quantity, each item once, at most 16 units in all |
+| `station`         | `null`, or `{ kind, reachMetres }`. `kind` is what methods ask for                               |
+| `appearance`      | `null` for a hearth. Otherwise the key that the client draws                                     |
+| `takeDownSeconds` | `null` for a hearth. Otherwise the work to take it down                                          |
+
+A `campfire-ring` keeps heat and needs the last three empty. A `workshop-piece` has no heat and needs all three. A [`low-wall`](destructible-environment-tech-design.md#low-stone-walls) has a look and a take-down time, no station, and its own `wall` block. Rows live in `config/first-playable/construction.yaml` under `hearths`, and `first-playable-config.ts` resolves their item ids.
+
+Only the hearth's stone had to record where it came from, for building permissions. An input whose item doesn't track that is refused under a restricted permission and accepted otherwise. `materials.rs` already reads an empty list of origins that way for ordinary permission.
+
+### The placed thing
+
+`place_cold_hearth` writes the entity. For a workshop piece its `kind` is `workshop`, `heat` is `None`, `appearance` is the definition's key, and `heading` turns it to face the builder: the direction from the site to where they stood. `PlacedHearth::valid` checks the matching kind and heat. Nothing else about saving changes, because the piece is an ordinary entity.
+
+The footprint stays the round one that placement already checks, with a radius that covers the piece. That refuses a few tight spots that a rectangle would allow, and it needs no turning control. The [specification](../features/resources-and-crafting/workshops.md#building-one) says that a piece faces whoever places it.
+
+**Three rules hold for every piece.** It can't stand in water. Ground within 2.5 m of the builder needs only a turn of the head, so it doesn't have to be in front of them. The builder's own body doesn't count as something in the way, because they step aside to work.
+
+**It doesn't block walking.** Trees, rocks and hearths don't either. [RCR-X2](#experiments) tries it.
+
+### Materials
+
+`select_materials` in `hearth/materials.rs` picks lots for one item. It runs once per input and joins the lots in input order. `Binding.stones` holds them all, so holds, saving and spending keep working on one list. `valid_saved` and `current_problem` compare the total per item with the definition.
+
+### Taking down
+
+Taking down is the same act as harvesting: walk to a thing, work on it, receive what it holds. `harvest` therefore accepts a second kind of target.
+
+- **Who.** The actor whose id the piece records. Anyone else is told that someone else built it. A low wall is the exception: anyone may take it down.
+- **When.** Nobody is crafting within its reach at a method that needs its kind. Read the actors with a `craft` action, not every entity.
+- **Work.** `takeDownSeconds`, with nothing needed in hand.
+- **Result.** In one step, remove the entity and add each input to the actor's bag. If the bag can't hold them, they go to a pile at the feet, as other work does today.
+
+[`hearth/take_down.rs`](../../native/simulation/src/hearth/take_down.rs) owns who may, when, the words and the time. `advance_harvest` branches once on the kind of target. NPC offers list only remains.
+
+## 2. Methods
+
+### A method that needs a place
+
+`FixedTransformDefinition` gains `station: string | null` and `variant`, which only the player's list reads. `InstalledMethod` carries it. Installation refuses a method whose kind no installed piece offers.
+
+`hearth::stations_in_reach` asks the body index for things near the actor. It returns the kind of every piece whose edge is within its `reachMetres` and whose foot is within 1 m of the actor's height. `nearest_station` returns one piece of a kind by the same test. They are used:
+
+1. when a craft is ordered. Refusal `missing-station`: “You need a furnace.”
+2. when the work ends. The craft fails with the same words and spends nothing.
+3. for the player's view, once for the whole list.
+
+### Materials are spent at the end
+
+Stopping a craft costs nothing. If the materials were spent at the start, one interruption could cost six steel bars.
+
+- `prepare_craft` still checks that everything is there, and still holds the kept tool.
+- `advance_craft` selects the materials again when the work ends, records where they came from, spends them and produces the result in one step.
+- If something is missing by then, the craft fails with the missing amount and spends nothing.
+- `Action.consumed` stays empty for a craft. `manufacturing::valid_saved` requires that, and `material_origin_ids` is no longer saved with the action.
+
+This changes every craft, not only metal. It is the rule in [making things](../features/resources-and-crafting/making-things.md#the-rules).
+
+### What counts as material
+
+`manufacturing::materials` skips a lot that is equipped. A worn helm is therefore never melted by accident. Lots in bags still count. A container with something inside is refused as a material: “Empty the iron-bound chest first.”
+
+### Making several
+
+The crafting screen sends one craft at a time. It asks for the next when that craft's own `crafted` event arrives, so stopping, walking off, running out, any other order and a lost connection end the row and keep what is finished. [`OpenLegendOwnWork.h`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendOwnWork.h) follows each one, for walls too. Nothing new is needed on the server.
+
+### Who knows them
+
+`learning: authored-player` gives a method to the player character only. The [weapons work](#work-in-other-branches) uses the same word for the same thing. An NPC's prompt lists every method that person knows, so granting about 125 methods to everyone would add thousands of tokens to each decision. Someone who is taught a method knows it like any other.
+
+## 3. Content
+
+### Gear from one table
+
+`packages/domain/src/worlds/base/config/first-playable/metalwork.yaml` holds three lists: metals, shapes, and which metal makes which shape. `packages/domain/src/worlds/base/metalwork.ts` turns them into item rows, methods and melting methods, in the same form that `resources.yaml` and `recipes.yaml` use. `first-playable-config.ts` joins them before it checks and compiles everything, so the server reads one generated file as before.
+
+- **Ids** are `<metal>_<shape>`, such as `iron_sword`, and `base:make-iron-sword`. Melting is `base:melt-iron-sword`.
+- **Names** are the metal, then the thing. A description is one sentence from the shape and one from the metal.
+- A metal row gives its bar, where it is worked, its damage and armor columns and its pace. A shape row gives bars, other materials, time, weapon timing and what it can be used for.
+- Materials, leather, storage, jewelry and pieces are ordinary rows. They are few and all different.
+
+### Tools
+
+`natural-resources.ts` builds its tool tables from the metals: axes for trees and stumps, picks and hammers for rock. `*cutting-tools` and the hammering-stone lists gain the metal knives, axes and hammers.
+
+### Ore, clay and hide
+
+- **Ore rocks and clay banks** are new kinds in `natural-resources.ts`, matched by their own appearance keys. A broken ore rock becomes `cleared`. A clay bank becomes `dug-clay`, which `grows` back.
+- **Places** come from `landscape.ts` for the main map and `ridge.ts` for South Ridge, as fixed lists. A place must be on walkable ground, outside the camp's reserved spots and at least 1 m from other workable objects. The map builder refuses one that isn't.
+- **Hide** is one more row in `harvestYield` for wolves, deer and bears in `bodies.ts`.
+
+## 4. Armor
+
+An item definition gains `armor: { covers: string[], stops: number, share: number } | null`. `covers` names body regions, and `share` is the part of the body it covers. The worn slot decides which pieces compete, as for clothes.
+
+`native/simulation/src/contact/armor.rs` has one function:
+
+```text
+after_armor(core, target, region | none, blunt, harm) -> (harm, stopped, piece)
+  worn   = equipped items of the target that have armor
+  piece  = the worn piece that covers the region     (region known)
+  stops  = piece.stops, or the sum of stops × share  (no region)
+  stops /= 2 when blunt
+  left   = max(harm - stops, harm / 4)
+```
+
+It is called right after the shield guard and before the injury is worked out, in `contact/impact.rs` for blows and in `time/projectiles/settle.rs` for arrows. Falling trees and branches use the same function with no region and `blunt`. Bites and claws go through the first of these. It reads one actor's equipped items and nothing else. A weapon is blunt when its strike has no `point` property.
+
+What armor stopped is added to the injury that the guard prevented. The person who was hit also gets one short phrase: “Your steel helm took 4.5 of 12.”
+
+## 5. The player's list
+
+Each method in the player's view is about 1.2 KB, and the whole row is sent again whenever one count changes. Twenty-two methods made that harmless. A hundred and fifty would send about 180 KB at the start and up to 60 KB for each bar smelted.
+
+The message to the client becomes:
+
+| Field                                  | Meaning                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes[]`                            | One fixed row for each known method, without counts                                                                                         |
+| `recipes[].ingredients[].definitionId` | Which count applies. The same on each choice in `retainedTools[].choices[]`                                                                 |
+| `recipes[].station`                    | Absent, or `{ kind, name, appearance }`: the piece this method needs, and the look that an entity of that kind has                          |
+| `recipes[].variant`                    | Absent, or `{ shape, shapeName, material, materialName, order }`. Rows with one `shape` are one entry in the list. `order` sorts the metals |
+| `recipes[].category`                   | As today: `{ id, label, icon }`. New ones are tools, weapons, armor, storage, materials, jewelry and melting                                |
+| `outputs[].definitionId`               | Which item it makes, for its picture and for comparing it with what is worn                                                                 |
+| `craftStock`                           | Item definition to how many the person carries and isn't wearing or holding, for every kind carried                                         |
+| `wornStock`                            | The same for what is worn or held. A kept tool may come from either. A material comes only from `craftStock`                                |
+| `stationsInReach`                      | The `kind` of every piece in reach                                                                                                          |
+| Build catalogue: `choices[].inputs`    | Replaces `inputName` and `inputQuantity`: `[{ definitionId, name, quantity }]`                                                              |
+| Build catalogue: `choices[].kind`      | `hearth`, `workshop` or `wall`                                                                                                              |
+| Build catalogue: the rest              | `appearance` and `heightMetres` of the finished piece                                                                                       |
+| `workAnimation` on people              | The lasting work in sight: its `id`, and the tree or rock, the piece or cut wood, and the kind of tool, if there are any                    |
+
+The counts and the reach list are sent once, beside the rows, and only when they change. The client joins rows and counts. A piece that isn't in reach is offered as a walk: an ordinary walk to the nearest one, which the client stops as soon as `stationsInReach` lists that kind. `packages/protocol/src/index.ts`, `player_scene/self_view/recipes.rs` and the crafting panel change together. This is [RCR-X1](#experiments).
+
+Trusted presentation for the server's fixed rows comes from the world definitions, as today. `variant` is authored with the method.
+
+The crafting panel in `OpenLegendCrafting.cpp` then shows:
+
+1. Tabs or headings for the pieces in reach first, then **By hand**, then everything else under the piece it needs.
+2. One entry per `shape`, with its metals as a row of buttons. The best metal whose materials are carried is picked.
+3. Costs with counts, the missing piece in the same style, and the numbers that matter compared with what is worn or held.
+4. Search, as today.
+
+The build panel already lists hearth choices. It shows several materials, and it groups pieces under **Fires**, **Workshop** and **Walls**.
+
+## 6. Looks
+
+Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. [`goods_pictures.py`](../../apps/unreal/tools/goods_pictures.py) draws each material's menu picture from the model of its pile. It draws tools, weapons, armor, storage and jewelry from [`made_goods.py`](../../apps/unreal/tools/made_goods.py), which models each shape once and colors it for every metal. Other items without approved art show the icon of their group. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
+
+## Checks on cost
+
+| Path                       | Work added                                    | Bound                                         |
+| -------------------------- | --------------------------------------------- | --------------------------------------------- |
+| Ordering or ending a craft | One lookup in the body index                  | Things within a few meters                    |
+| Opening the list           | One stock pass, one lookup per kind of piece  | Kinds of piece, five today                    |
+| A blow                     | One read of the target's worn items           | Worn slots, twelve today                      |
+| Each game tick             | Nothing                                       |                                               |
+| Saved world                | One entity per piece, one row per broken rock | [Limits](../limits/resources-and-crafting.md) |
+| NPC prompt                 | Nothing, unless someone is taught a method    |                                               |
+
+`visit_known_manufacture` selects lots for each method in turn, so 150 methods read one bag 150 times. If opening the list becomes slow, take the stock once and compare amounts there.
+
+**The whole view of a new world** is 1.24 MB on the main map and 3.37 MB on South Ridge, counted from an export on December 25, 2026. The server refuses to start above 4 MB. South Ridge is near that, mostly from its trees, so its next large addition needs a smaller message first.
+
+## Experiments
+
+| ID     | Change                                        | Why it isn't certain                                                                     | Compare before and after                                                                                          | State       |
+| ------ | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------- |
+| RCR-X1 | Method rows without counts, plus a count list | It changes a message that every open client reads, and an error would show wrong amounts | Bytes of the first view and of the view after one item changes. Counts shown against the bag for 20 mixed changes | Built, on   |
+| RCR-X2 | Workshop pieces block walking                 | It adds solid shapes that no fence owns to route finding, sight and remembered places    | Route time and failures at a camp with ten pieces, for players, NPCs and animals. Nobody gets stuck beside one    | Not started |
+
+Each is tested alone, on correctness and on cost, and is easy to switch back.
+
+**RCR-X1 result.** One whole view on the main map is 1.27 MB: 1.03 MB of map, 188 KB for all 151 methods, 39 KB for people and things, and 9 KB for the player. The method rows stay the same when items change, so only the short count list is sent again. The counts matched the bag at the start and after 20 mixed orders. Only the drops and equips among those orders changed anything, so counts after a craft were checked separately, by crafting with a server and comparing the bag.
+
+## Steps
+
+Work in this order. Each step builds and leaves the game playable.
+
+1. **Placed pieces.** Section 1 without taking down. Convert the hearth row to `inputs`. Check that a hearth can still be laid, lit and saved.
+2. **Methods.** `station`, spending at the end, and worn items skipped. Check a hand craft, an interrupted craft and a refused one.
+3. **Content for stage 1.** Clay, ore, hide, materials, pieces, `metalwork` with bronze, iron and steel, leather and storage.
+4. **Armor.**
+5. **The list and the panels.**
+6. **Taking down.**
+7. **Stage 2.** Silver, gold, crystal, star iron, mountain copper, two more metals and jewelry. Rows only.
+8. **Looks and sounds.**
+9. **Play it.** Follow [the first hour](../worlds/base/resources-and-crafting.md#the-first-hour) in a real client and server, then the [acceptance checks](../maintainers/resources-and-crafting.md).
+
+## Work in other branches
+
+Three designs outside `main` touch the same ground. None is merged here.
+
+| Work                               | What it shares                                                                | How this design fits                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Frontier weapons (`WPN01`–`WPN08`) | Iron weapons from salvage, `authored-player` learning, item `characteristics` | Separate files and ids. Its iron sword and axe should become two rows of the metal table when they meet. |
+| Construction                       | Planks, bricks and iron fittings. Stations are “placed as themselves”.        | Those materials are made here, and pieces are placed whole.                                              |
+| Skills and item quality            | Every method belongs to one skill                                             | `group` and `station` give each method one kind of work.                                                 |
+
+## Maintained records
+
+- [Specification](../features/resources-and-crafting/README.md) · [World profile](../worlds/base/resources-and-crafting.md) · [Limits](../limits/resources-and-crafting.md) · [Tracker](../maintainers/resources-and-crafting.md) · [Design register, DG39](../maintainers/needs-design.md#dg39--resources-metals-and-crafting)
+
+## Project resync
+
+**Now.** Every [step](#steps) is built. RCR-X2, solid workshop pieces, is not. The [tracker](../maintainers/resources-and-crafting.md) lists what still has to be played.
+
+**Worth knowing.**
+
+- The server embeds `config/first-playable.generated.json`. After a content change run `pnpm config:generate` and rebuild the server.
+- `pnpm config:check` and `pnpm typecheck` catch most content mistakes before a build.
+- A hearth is placed by `commands/run/hearth.rs`, `movement/advance/hearth.rs` and `execution/hearth.rs`. Its messages are in `packages/domain/src/hearth-placement-messages.json`.
+- A new development world is needed to see new content. Saved worlds keep the definitions they were made with.
+
+**Read next.** [Trees and rocks technical design](destructible-environment-tech-design.md) for workable objects and supplies, then the [weapon and armor numbers](../worlds/base/resources-and-crafting.md#weapons).

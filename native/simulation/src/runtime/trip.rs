@@ -229,7 +229,7 @@ impl NativeWorldSession {
             underway: underway.to_vec(),
             approach: approach.cloned(),
             pace,
-            grid: state.installed.geometry.travel.clone(),
+            grid: state.travel().clone(),
             _custody: custody,
         }))
     }

@@ -79,9 +79,7 @@ pub(crate) fn trip<'a>(
             .ok()?;
         let from = entity.supported_position()?;
         let seconds = state
-            .installed
-            .geometry
-            .travel
+            .travel()
             .path(&from, &action.path)
             .seconds
             / pace;

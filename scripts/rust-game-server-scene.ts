@@ -4,7 +4,6 @@ import {
   BASE_RANGED_TEXT,
   BASE_SKILLED_TEXT,
   canonicalJson,
-  manufactureInputQuantities,
   nativeCommandSupported,
   selectedNaturalStrikeBodyPlans,
   selectedPlayerViewRules,
@@ -39,38 +38,12 @@ export function rustGameServerScenePolicy(world: WorldState) {
       defaultAppearance: rules.defaultAppearance,
       portraits: world.presentation?.portraits,
       departureNotice: world.participationPolicy?.exitDescription,
-      // Keep exact definitions with the presentation. The Rust reader supplies
-      // the independent actor grant and current quantities when it serves a view.
+      // Complete rows, sent on as they are. The Rust reader decides who knows a method, and
+      // sends what a person carries beside the rows.
       authoredRecipes: Object.fromEntries(
         Object.values(world.recipes)
           .filter((recipe) => recipe.provenance.source === 'authored-world')
-          .map((recipe) => {
-            const { ingredients, retainedTools, ...details } = authoredRecipeView(
-              world,
-              recipe,
-              () => 0,
-            );
-            return [
-              recipe.id,
-              {
-                details,
-                ingredients: [...manufactureInputQuantities(recipe).keys()].map(
-                  (definitionId, index) => {
-                    const { available: _available, ...view } = ingredients[index]!;
-                    return { definitionId, view };
-                  },
-                ),
-                retainedTools: retainedTools.map(({ role, quantity, choices }, index) => ({
-                  role,
-                  quantity,
-                  choices: choices.map(({ name }, choice) => ({
-                    name,
-                    definitionId: recipe.retainedTools[index]!.allowedDefinitions[choice]!.id,
-                  })),
-                })),
-              },
-            ];
-          }),
+          .map((recipe) => [recipe.id, authoredRecipeView(world, recipe)]),
       ),
       acoustics: world.moduleManifest.acoustics,
       sightBodyFractions: SIGHT_BODY_FRACTIONS,
@@ -180,6 +153,11 @@ export function rustGameServerScenePolicy(world: WorldState) {
       downedOutward: selectedObservationRules(world).outward.incapacitated,
       portraits: world.presentation?.portraits,
       itemArt: world.presentation?.itemArt,
+      crossingPaces: Object.fromEntries(
+        Object.values(world.hearthDefinitions ?? {}).flatMap(({ appearance, wall }) =>
+          wall ? [[appearance, wall.crossingPace]] : [],
+        ),
+      ),
       talkUnavailable: talkUnavailableReason,
       tradeTitle: selectedTradeViewTitle(world),
     },

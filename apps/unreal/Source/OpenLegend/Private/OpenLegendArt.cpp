@@ -283,6 +283,8 @@ TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, flo
     const auto Art = Object(Item, TEXT("art"));
     const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
     if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
+    // Materials without released art have a picture of the pile they make on the ground.
+    if (!Path) Path = IllustrationTexture(TEXT("item:") + String(Item, TEXT("definitionId")));
     if (Path) return SNew(SItemArt, *Path, Icon, Size);
     bool bReleasedSymbol = false;
     if (bInstalledRelease)

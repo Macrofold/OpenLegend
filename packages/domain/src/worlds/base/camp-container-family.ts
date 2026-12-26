@@ -119,7 +119,7 @@ export const BASE_CAMP_CONTAINER_FAMILY: RecipeFamilyDescriptor = {
     guidance: [
       `Choose ${rules.minimumPouchQuantity}–${rules.maximumPouchQuantity} actual native pouch units with fiber, flexible and pouch properties. Use one native or verified manufactured binding item for each ${rules.bindingDivisor} pouch units, rounding up to a whole item. Each cord item supplies one binding item.`,
       `Each pouch unit adds ${rules.capacityPerPouchUnit} packing units of capacity. The empty container takes one packing unit per ${rules.emptyPackingLoadDivisor} pouch units, rounded up. Work takes ${rules.workSecondsPerMaterial} game seconds per total input item. Describe the chosen quantities and physical method in ordinary language; these derived facts are not editable effects.`,
-      'Choose your own fitting names and descriptions. Installation teaches the technique; ordinary crafting consumes inputs when work starts and makes one individual container on completion. Interruption does not refund materials.',
+      'Choose your own fitting names and descriptions. Installation teaches the technique; ordinary crafting uses the inputs and makes one individual container on completion. An interrupted craft keeps every material.',
       'An optional contentsExposureProfile must be an exact installed profile pin from the offered choices. Omit it for a pouch. An admitted open form transmits rain to eligible direct contents; it grants no waterproofing or deeper material nesting.',
       'Raw unprepared fiber alone does not qualify. Nested contents count toward capacity, and ground access is not an ownership lock.',
     ],

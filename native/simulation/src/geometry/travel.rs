@@ -178,10 +178,12 @@ pub fn visit_cells(
 // per block to rule out faster detours without scanning the entire landscape.
 const BLOCK: usize = 8;
 type Support = (String, Option<Footing>);
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct TravelGrid {
     width: usize,
     cells: Vec<Footing>,
+    /// Ground that something built on it slows, in order. Empty on the opening map.
+    slowed: Vec<[i64; 2]>,
     supports: Vec<Support>,
     maxima: Vec<f64>,
     other_max: f64,
@@ -247,11 +249,43 @@ impl TravelGrid {
         Self {
             width,
             cells,
+            slowed: Vec::new(),
             supports,
             maxima,
             other_max,
             max,
         }
+    }
+
+    /// A copy where walking over these cells takes longer. The block maxima
+    /// still bound it from above, because nothing here gets faster.
+    pub(crate) fn slow(&self, mut cells: Vec<([i64; 2], f64)>) -> Self {
+        let mut grid = self.clone();
+        cells.retain(|&([x, z], _)| x >= 0 && (x as usize) < self.width && z >= 0
+            && (z as usize * self.width + x as usize) < self.cells.len());
+        cells.sort_unstable_by_key(|(cell, _)| *cell);
+        cells.dedup_by_key(|(cell, _)| *cell);
+        for &([x, z], factor) in &cells {
+            grid.cells[z as usize * self.width + x as usize].factor *= factor.min(1.0);
+        }
+        grid.slowed = cells.into_iter().map(|(cell, _)| cell).collect();
+        grid
+    }
+
+    pub(crate) fn heap_bytes(&self) -> usize {
+        self.cells.capacity() * size_of::<Footing>()
+            + self.slowed.capacity() * size_of::<[i64; 2]>()
+            + self.maxima.capacity() * size_of::<f64>()
+            + self.supports.iter().map(|(id, _)| size_of::<Support>() + id.capacity()).sum::<usize>()
+    }
+
+    /// The slowed cells that touch an area, for a reader that keeps its own copy of
+    /// part of the ground and has to know when it is out of date.
+    pub fn slowed_within(&self, [x, z, right, far]: [f64; 4]) -> Vec<[i64; 2]> {
+        self.slowed.iter().copied().filter(|&[column, row]| {
+            let (at, from) = (column as f64, row as f64);
+            at + 0.5 >= x && at - 0.5 <= right && from + 0.5 >= z && from - 0.5 <= far
+        }).collect()
     }
 
     // Generated solid tops are independent of the cell underneath.

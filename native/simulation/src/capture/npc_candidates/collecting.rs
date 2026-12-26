@@ -32,7 +32,7 @@ enum Kind {
 /// Nearest sources of one kind considered beyond detailed attention. More than
 /// one, because the nearest can be hidden, taken or out of reach.
 /// Contract: docs/limits/cognition.md#cg18--nearest-gathering-and-harvesting-choices
-const NEARBY_PER_KIND: usize = 3;
+pub(super) const NEARBY_PER_KIND: usize = 3;
 
 struct Site {
     kind: Kind,

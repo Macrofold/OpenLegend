@@ -150,7 +150,7 @@ pub(super) fn prepare_visual_source(
             .map_err(|_| invalid())
         })
         .transpose()?;
-    let (effects, animation) = if subject.actor.is_some() {
+    let (effects, animation, work) = if subject.actor.is_some() {
         let (effects, guard) = project_status_effects(
             subject,
             &state.installed.status_policy,
@@ -163,9 +163,13 @@ pub(super) fn prepare_visual_source(
         if let Some(storage) = storage {
             reservation.merge(storage)?;
         }
-        (Some(effects), Some(animation))
+        let (work, storage) = rules.observed_work(subject, state, budget)?.unzip();
+        if let Some(storage) = storage {
+            reservation.merge(storage)?;
+        }
+        (Some(effects), Some(animation), work)
     } else {
-        (None, None)
+        (None, None, None)
     };
     let assembly = crate::assembly::observed::prepare(state, subject, budget)?
         .map(|(observed, custody)| {
@@ -184,6 +188,7 @@ pub(super) fn prepare_visual_source(
         outward: rules.outward_states(subject).map(str::to_owned),
         activity: rules.outward_body_activity(subject)?,
         animation,
+        work,
         effects,
         body_plan,
         subtype: subtype.cloned(),

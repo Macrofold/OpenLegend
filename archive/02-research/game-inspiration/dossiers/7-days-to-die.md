@@ -828,6 +828,59 @@ Overhauls let communities retain older progression styles or replace major syste
 
 **Limit:** if official design depends on mods to satisfy foundational player types, discoverability and support become fragmented.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+R02 explains mass and support in outline. This section adds current numbers, tree rules, server resets and player experience. Wiki pages were read December 25, 2026, and nothing was tested in play. Sources describe different builds, so each number carries its version.
+
+### What the player does
+
+The player hits a tree or boulder repeatedly with a stone axe, then with iron and steel tools, and finally with powered ones. The official wiki estimates that [four stone axes do the work of three iron pickaxes, two steel pickaxes or one auger](https://7daystodie.wiki.gg/wiki/Mining) (page last edited February 2025, with Alpha 18–21 notes). For ore, the most reliable clue is an exposed ore node on the surface. It usually has two or three more ore blocks directly beneath it, and underground veins are nearly always bordered by gravel or more ore. The surface therefore tells the player where to dig.
+
+### Trees
+
+The [tree page](https://7daystodie.wiki.gg/wiki/Tree) (last edited June 2024, before version 1.0) gives these values:
+
+| Stage | Hit points | Wood | Seeds | Soil fertility needed |
+| --- | ---: | ---: | ---: | ---: |
+| Sapling | 10 | 0 | 0 | 1 |
+| 1 | 300 | 30 | 1 | 1 |
+| 2 | 600 | 70 | 2 | 1 |
+| 3 | 900 | 110 | 2 | 3 |
+| 4 | 1,200 | 150 | 2 | 5 |
+
+Each stage takes 63 minutes. A seed needs natural light and at least 4 blocks to the next tree, and soil fertility caps the final size. Trees made with the map normally never return and never grow. Only planted trees do. Damage stays on a tree and [carries into its next growth stage](https://7daystodie.fandom.com/wiki/Tree).
+
+A cut tree falls. In 2015 players reported being killed by their own trees; one said the tree gave [no warning and that he had died to it on every server](https://steamcommunity.com/app/251570/discussions/0/541907867780433473), while others said there was time to step away. A 2024 player [reported a bug](https://steamcommunity.com/app/251570/discussions/4/4517758984069953557) when trees vanished without the falling animation, which suggests the fall is part of what players expect. The current falling-damage rule was not found.
+
+### Structural support
+
+A block with an unbroken vertical line of blocks down to bedrock is always stable, [whatever its material or the weight above it](https://7daystodie.wiki.gg/wiki/Structural_Integrity). Anything hanging sideways uses up the load limit of the face it hangs from. A server host's guide says it read these values [from the shipped version 3.5.0 files](https://wiki.7d2d.net/hosting/community/drop-mining-physics/); we did not check the files.
+
+| Material | Mass | Load limit | Longest overhang of itself |
+| --- | ---: | ---: | ---: |
+| Soil or farm plot | 10 | 20 | 2 blocks |
+| Glass | 5 | 20 | 4 |
+| Wood | 5 | 40 | 8 |
+| Cobblestone, concrete, natural stone | 10 | 120 | 12 |
+| Steel | 20 | 300 | 15 |
+
+Players also report a [flat limit of 15 blocks](https://steamcommunity.com/app/251570/discussions/4/4516631358206909492) from any support, whatever the arithmetic allows (2024, not verified for the current version). Older sources give steel a limit of 320, so these figures have changed over time.
+
+Before placing a block, the player sees a preview: [normal color is safe, yellow is strained and red will collapse](https://7daystodie.wiki.gg/wiki/Structural_Integrity). The preview covers the new block only. No equivalent warning was found for removing a block. A full stability view exists, but players reach it [through a debug menu](https://steamcommunity.com/app/251570/discussions/0/3810656323963286462).
+
+### What goes wrong and what players say
+
+- **Collapse without a visible cause.** A player digging a wide room under a watchtower lost the top of the tower, although its legs still looked intact. The reply explained that [the ground had been cut off from bedrock](https://community.thefunpimps.com/goto/post?id=495691) (2022).
+- **Frustration and defense.** In a 2023 thread one player quit building after [removing a single block brought down the structure](https://steamcommunity.com/app/251570/discussions/0/3810656323963286462). Others preferred the rule because it prevents bases built in the air.
+- **Workarounds.** Players put a pillar every few blocks, or hold a spare block to read its preview color before removing anything.
+- **Performance.** No developer figures for the cost of collapse calculations were found.
+
+### Restoring the land
+
+Alpha 21 (2023) added an optional reset. `MaxChunkAge` sets how many game days an area must go unvisited before it [returns to its original state, unless a land claim or bedroll protects it](https://community.thefunpimps.com/threads/chunk-reset-system-dedicated-server-setting.32423). It is off by default. A separate disk-space limit can also force resets. In 2024 a host reported that [parts of an occupied base reset](https://steamcommunity.com/app/251570/discussions/1/4753074677208026299) although the setting was off, so a restoration system can destroy exactly what it should protect.
+
+**Interpretation:** Four lessons transfer. First, a support rule can be simple if its result is visible before the player commits, and removing a block needs that warning as much as placing one. Second, damage kept on a tree makes interrupted work count. Third, a falling tree needs a readable direction and time to step clear. Fourth, any automatic restoration needs proof that nobody uses the place. The counterexample is the bedrock rule. It is cheap and predictable for builders, but it lets one thin column hold any weight and makes distant digging break a sound-looking tower. A realistic world should judge support from the nearby ground.
+
 ## R14 — sources, preservation, research route and requirement map
 
 ### Preservation result

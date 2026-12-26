@@ -1,5 +1,6 @@
 //! The finite site queries use the accepted physical index. Only nearby
-//! bodies enter the prepared volume, including the builder when they occupy it.
+//! bodies enter the prepared volume. The builder's own body counts once they
+//! stand where they will work, because until then they are about to walk there.
 use super::Definition;
 use crate::construction_gather::ConstructionSite;
 use crate::execution::{CoreMutation, ExecutionError};
@@ -7,7 +8,7 @@ use crate::geometry::{PlacementStance, PlacementStances, PlacementVolume, SightR
 use crate::host::{ByteBudget, ByteReservation};
 use crate::reception::{horizontal_cone, vision_parameters};
 use crate::simulation::InstalledWorld;
-use crate::state::{Bounds, Entity, SurfacePoint};
+use crate::state::{Bounds, Entity, Point, SurfacePoint};
 use std::mem::size_of;
 
 pub(crate) fn grant_bounds(site: &SurfacePoint, definition: &Definition) -> ConstructionSite {
@@ -20,6 +21,10 @@ pub(crate) fn grant_bounds(site: &SurfacePoint, definition: &Definition) -> Cons
         max_z: site.z + radius,
     }
 }
+
+/// Ground this close needs only a turn of the head, so facing doesn't matter. Someone
+/// who lays a line of pieces steps from one to the next without looking up.
+const BESIDE_METRES: f64 = 2.5;
 
 pub(crate) fn sight_to_site(
     world: &InstalledWorld,
@@ -39,9 +44,11 @@ pub(crate) fn sight_to_site(
         .ok_or(ExecutionError::InvalidPosition)?;
     let to = site.point();
     let sense = vision_parameters(world, actor);
+    let distance = crate::spatial::distance(from, to);
     if sense.radius <= 0.0
-        || crate::spatial::distance(from, to) > sense.radius
-        || !horizontal_cone(from, actor.spatial.heading, sense.field_of_view, to)
+        || distance > sense.radius
+        || distance > BESIDE_METRES
+            && !horizontal_cone(from, actor.spatial.heading, sense.field_of_view, to)
     {
         return Ok(None);
     }
@@ -50,8 +57,11 @@ pub(crate) fn sight_to_site(
     Ok(Some(SightRay { from: eye, to }))
 }
 
-/// Fund nearby physical occupants for the site and the exact arrival stance.
-/// A prospective route leaves traffic to the movement owner.
+/// Fund nearby physical occupants for the site and for the places to stand.
+/// Someone who chooses a place keeps clear of finished pieces, such as the kiln
+/// beside the furnace they are about to build. Nobody can take the place of a builder
+/// who already stands in it. A hare that grazes beside them must not undo the work, so
+/// then only the site is checked for bodies.
 pub(crate) fn placement_geometry(
     core: &mut CoreMutation<'_>,
     actor_id: &str,
@@ -73,11 +83,10 @@ pub(crate) fn placement_geometry(
     let stance_reach = footprint
         + (std::f64::consts::SQRT_2 + 1.0) * body.radius
         + 3.0 * core.state.installed.movement_settings.skin;
-    let footprint_query = if exact.is_some() { stance_reach.max(footprint) } else { footprint };
-    let envelope = footprint_query + index.maximum_extent();
+    let envelope = stance_reach.max(footprint) + index.maximum_extent();
     let (count, _) = index.candidate_capacity(point, envelope);
     let per_candidate = 6 * size_of::<(&str, crate::state::EntityHandle)>()
-        + (1 + usize::from(exact.is_some())) * size_of::<Bounds>();
+        + 2 * size_of::<Bounds>();
     let body_id = actor.ordinary_body_profile().id.len();
     let from = actor
         .supported_position()
@@ -100,9 +109,9 @@ pub(crate) fn placement_geometry(
     site_bodies
         .try_reserve_exact(count)
         .map_err(|_| ExecutionError::Capacity)?;
-    if exact.is_some() {
-        stance_bodies.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
-    }
+    stance_bodies
+        .try_reserve_exact(count)
+        .map_err(|_| ExecutionError::Capacity)?;
     for (_, handle) in candidates {
         let entity = physical
             .entities
@@ -119,13 +128,25 @@ pub(crate) fn placement_geometry(
                 && bounds.max.z >= point.z - radius
                 && bounds.min.z <= point.z + radius
         };
-        if exact.is_some() && overlaps(stance_reach) && entity.id != actor_id {
+        if exact.is_none()
+            && entity.hearth.is_some()
+            && entity.kind != super::WALL
+            && overlaps(stance_reach)
+        {
             stance_bodies.push(bounds.clone());
         }
-        if overlaps(footprint) && bounds.max.y >= point.y && bounds.min.y <= point.y + clearance {
+        if (exact.is_some() || entity.id != actor_id)
+            && overlaps(footprint) && bounds.max.y >= point.y && bounds.min.y <= point.y + clearance
+        {
             site_bodies.push(bounds);
         }
     }
+    let near = Bounds {
+        min: Point { x: point.x - footprint, y: point.y, z: point.z - footprint },
+        max: Point { x: point.x + footprint, y: point.y + clearance, z: point.z + footprint },
+    };
+    site_bodies.extend(crate::scenery::standing(&core.state.installed, physical)
+        .filter(|tree| crate::assembly::build::intersects(tree, &near)));
     custody.resize(
         fixed + (site_bodies.capacity() + stance_bodies.capacity()) * size_of::<Bounds>(),
     )?;

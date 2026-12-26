@@ -730,6 +730,12 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
+    pub(crate) scenery_work: Option<Box<crate::scenery::Binding>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub(crate) assembly_work: Option<Box<crate::assembly::build::Work>>,
     #[serde(
         default,
@@ -1207,6 +1213,21 @@ impl Action {
         self.kind == "place-hearth" && self.hearth_work.is_some()
     }
 
+    pub(crate) fn is_working_scenery(&self) -> bool {
+        self.kind == "work-scenery" && self.scenery_work.is_some() && self.has_work_stance()
+    }
+
+    pub(crate) fn work_scenery(
+        id: String, stance: Option<SurfacePoint>, binding: crate::scenery::Binding, seconds: f64,
+    ) -> Self {
+        let mut action = Self::native_action(id, "work-scenery", "approaching");
+        action.destination = stance.map(Into::into);
+        action.scenery_work = Some(Box::new(binding));
+        action.total_seconds = seconds;
+        action.remaining_seconds = seconds;
+        action
+    }
+
     pub(crate) fn is_placing_assembly(&self) -> bool {
         self.kind == "place-assembly" && self.assembly_work.is_some() && self.construction_grant.is_some()
     }
@@ -1397,6 +1418,7 @@ impl Action {
             || (self.gate_work.is_some() || self.kind == "operate-gate") && !self.is_operating_gate()
             || (self.boundary_impact.is_some() || self.kind == "impact-boundary") && !self.is_structural_impact()
             || self.hearth_work.is_some() != self.is_placing_hearth()
+            || (self.scenery_work.is_some() || self.kind == "work-scenery") && !self.is_working_scenery()
             || (self.construction_grant.is_some() && !self.is_placing_hearth() && !self.is_placing_assembly())
             || ((self.kind == "place-hearth") != self.is_placing_hearth())
             || self.assembly_work.is_some() != self.is_placing_assembly()
@@ -1406,7 +1428,7 @@ impl Action {
             || self.expected_claim_revision.is_some_and(|revision| {
                 revision == 0 || !self.is_picking_up() || self.item_id.is_none()
             })
-            || (self.material_origin_ids.is_some() && !self.is_manufacturing())
+            || self.material_origin_ids.is_some()
             || self.material_contribution_ids.is_some()
             || (!self.is_natural_contact() && !self.is_ranged_attack()
                 && (self.requires_lethal_review.is_some() || self.lethal_permission.is_some()))
@@ -1456,6 +1478,7 @@ impl Action {
             work_approach: None,
             boundary_impact: None,
             hearth_work: None,
+            scenery_work: None,
             assembly_work: None,
             assembly_corner: None,
             construction_grant: None,
@@ -1571,7 +1594,6 @@ impl Action {
         id: String,
         recipe: DefinitionPin,
         seconds: f64,
-        consumed: Vec<Yield>,
         tool: Option<crate::manufacturing::ToolBinding>,
     ) -> Self {
         let mut action = Self::native_action(id, "craft", "working");
@@ -1580,7 +1602,6 @@ impl Action {
         action.manufacture_tools = Some(tool.into_iter().collect());
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
-        action.consumed = consumed;
         action
     }
 
@@ -2194,6 +2215,10 @@ impl Entity {
                 .as_ref()
                 .is_none_or(|remains| remains.phase != "removed")
             && matches!(self.placement, Some(Placement::World { .. }))
+    }
+    /// Worn or held in a slot of its owner's body, not loose in a bag.
+    pub(crate) fn is_worn(&self) -> bool {
+        matches!(self.placement, Some(Placement::Attached { .. }))
     }
     pub fn world_position(&self) -> Option<Point> {
         match &self.placement {

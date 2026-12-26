@@ -127,10 +127,10 @@ const profile = (
   actionLabel: 'Fish here with',
   availableText: 'River reach; choose one cast',
   toolRequiredText: 'Carry a compatible fishing tool, such as a River line.',
-  supplyUnknownText: 'Finite local supply; its remaining quantity is not known',
+  supplyUnknownText: 'It is not known how many fish are here',
   caughtText: 'caught one raw river fish.',
   emptyText: 'finished one cast with no catch.',
-  exhaustedText: 'This inspected reach offers no more catches.',
+  exhaustedText: 'Nothing is biting here now.',
 });
 export const BASE_CAST_DEFINITIONS: Record<string, CastDefinition> = {
   'base:camp-reach': profile('base:camp-reach', 'Camp river reach', 180, 0.65),

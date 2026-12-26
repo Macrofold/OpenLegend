@@ -40,6 +40,8 @@ mod casting;
 use casting::CastTools;
 mod collecting;
 use collecting::CollectingSites;
+mod felling;
+use felling::FellingSites;
 mod cooking;
 use cooking::{CookingChoices, SuccessfulCooks};
 mod learned;
@@ -96,6 +98,7 @@ enum Enumerate {
     Probe(usize),
     Approach(usize),
     Collect(usize),
+    Fell(usize),
     Fish(usize, usize),
     Fire(usize, usize),
     Cook(usize, usize),
@@ -149,6 +152,7 @@ pub(crate) struct NpcCandidateCursor {
     activity_done: Option<NpcActivityRead>,
     cast_tools: Option<CastTools>,
     collecting: Option<CollectingSites>,
+    felling: Option<FellingSites>,
     cooking: Option<CookingChoices>,
     successful_cooks: Option<SuccessfulCooks>,
     learned_coverage_complete: bool,
@@ -185,6 +189,8 @@ struct CommandInput<'a> {
     operation: Option<StatusOperation>,
     #[serde(skip_serializing_if = "Option::is_none")]
     destination: Option<&'a SurfacePoint>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manner: Option<crate::scenery::Manner>,
 }
 impl<'a> CommandInput<'a> {
     fn new(actor: &'a str, id: &'a str, kind: &'a str) -> Self {
@@ -201,6 +207,7 @@ impl<'a> CommandInput<'a> {
             expected_claim_revision: None,
             operation: None,
             destination: None,
+            manner: None,
         }
     }
 }
@@ -382,6 +389,7 @@ impl NpcCandidateCursor {
             activity_done: None,
             cast_tools: None,
             collecting: None,
+            felling: None,
             cooking: None,
             successful_cooks: None,
             learned_coverage_complete: true,
@@ -450,7 +458,8 @@ impl NpcCandidateCursor {
             + usize::from(input.quantity.is_some())
             + usize::from(input.expected_claim_revision.is_some())
             + usize::from(input.operation.is_some())
-            + usize::from(input.destination.is_some());
+            + usize::from(input.destination.is_some())
+            + usize::from(input.manner.is_some());
         self.bind_offer(input.id, input.purpose, input, fields, 0, |envelope| {
             let target = || input.target_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
             let definition = || input.definition_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
@@ -504,6 +513,11 @@ impl NpcCandidateCursor {
                 "harvest" => NativeCommand::Harvest {
                     envelope,
                     target_id: target()?,
+                },
+                "work-scenery" => NativeCommand::WorkScenery {
+                    envelope,
+                    target_id: target()?,
+                    manner: input.manner.ok_or(ExecutionError::Invariant)?,
                 },
                 "eat" => NativeCommand::Eat {
                     envelope,
@@ -733,7 +747,11 @@ impl NpcCandidateCursor {
                     self.targets.retain(|target| target.visible || !selection.sight_only(target.body));
                 }
                 NpcCandidateAnswer::Geometry(answer) if self.queries.is_some() => {
-                    self.finish_gift_reach(core, answer)?
+                    if self.felling.is_some() {
+                        self.finish_tree_sight(answer)?
+                    } else {
+                        self.finish_gift_reach(core, answer)?
+                    }
                 }
                 NpcCandidateAnswer::Geometry(answer) => {
                     child_answer = Some(CommandChoiceAnswer::Geometry(answer))
@@ -808,6 +826,7 @@ impl NpcCandidateCursor {
                     let mut offer = self.pending.take().ok_or(ExecutionError::Invariant)?;
                     if outcome.ok && !already_near {
                         self.describe_collecting(core, &mut offer)?;
+                        self.describe_felling(core, &mut offer)?;
                         self.describe_cast(core, &mut offer)?;
                         self.describe_cooking(core, &mut offer)?;
                         self.describe_fire(core, &mut offer)?;

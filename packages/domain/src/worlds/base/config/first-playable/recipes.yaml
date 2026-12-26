@@ -22,7 +22,9 @@ methods:
     inputs:
       - { role: flint, item: knappable_flint, quantity: 1 }
     retainedTools:
-      - { role: hammer, quantity: 1, allowedItems: [stone] }
+      - role: hammer
+        quantity: 1
+        allowedItems: &hammers [stone, metal:hammer]
     outputs:
       - { port: cutter, item: stone_tool, quantity: 1 }
     learning: authored-elementary
@@ -38,9 +40,69 @@ methods:
     retainedTools:
       - role: cutting-tool
         quantity: 1
-        allowedItems: &cutting-tools [stone_tool, knife]
+        allowedItems:
+          &cutting-tools [stone_tool, knife, flint_axe, stone_axe, metal:axe, metal:knife]
     outputs:
       - { port: club, item: wooden_club, quantity: 1 }
+    learning: authored-elementary
+  - id: base:make-flint-axe
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a flint axe
+    description: Bind a flint head to a handle, shaped with a kept stone hammer.
+    workSeconds: 240
+    inputs:
+      - { role: head, item: knappable_flint, quantity: 2 }
+      - { role: handle, item: wood, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools:
+      - { role: hammer, quantity: 1, allowedItems: *hammers }
+    outputs:
+      - { port: axe, item: flint_axe, quantity: 1 }
+    learning: authored-elementary
+  - id: base:make-stone-axe
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a stone axe
+    description: Grind a stone head and bind it to a handle. It takes longer than a flint axe and needs no flint.
+    workSeconds: 1200
+    inputs:
+      - { role: head, item: stone, quantity: 2 }
+      - { role: handle, item: wood, quantity: 1 }
+      - { role: binding, item: cord, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: axe, item: stone_axe, quantity: 1 }
+    learning: authored-elementary
+  - id: base:make-stone-maul
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a stone maul
+    description: Bind a heavy stone head to a long handle for breaking up large rocks.
+    workSeconds: 240
+    inputs:
+      - { role: head, item: stone, quantity: 4 }
+      - { role: handle, item: wood, quantity: 1 }
+      - { role: binding, item: cord, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: maul, item: stone_maul, quantity: 1 }
+    learning: authored-elementary
+  - id: base:split-pole
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Split a pole
+    description: Split a straight pole into firewood by hand.
+    workSeconds: 60
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: wood, item: wood, quantity: 2 }
     learning: authored-elementary
   - id: base:twist-cord
     revision: 1

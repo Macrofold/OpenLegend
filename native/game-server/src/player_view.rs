@@ -312,6 +312,7 @@ struct ViewOwned {
     contacts: PreparedContacts,
     events: PreparedPlayerEvents,
     item_offers: Option<Arc<openlegend_simulation::handover::CapturedTradeOffers>>,
+    scenery: Vec<openlegend_simulation::runtime::SceneryChangeView>,
     clock: ClockView,
     controls: Vec<ActionOption>,
     history_text: Option<String>,
@@ -502,6 +503,7 @@ pub(crate) async fn prepare_view(
             let perception = read.perception().map_err(runtime)?;
             own.name_action_target(&policy.scene.self_view, &perception)
                 .map_err(ViewError::Capture)?;
+            own.name_work_contact(&scoped, &perception).map_err(ViewError::Capture)?;
             let (mut contacts, first_motion) = prepare_contacts(
                 &perception,
                 &policy.scene.observed,
@@ -549,6 +551,7 @@ pub(crate) async fn prepare_view(
             let item_offers = read.item_offers();
             let journal_reminder = read.journal_reminder.take();
             let journal_revision = read.journal_revision.take();
+            let scenery = std::mem::take(&mut read.scenery);
             // The ordinary scene has storage before the opt-in sight proof
             // uses the installed physical geometry for this read.
             if let Some(queries) = read.stationary_combat_pose_queries()
@@ -574,6 +577,7 @@ pub(crate) async fn prepare_view(
                     contacts,
                     events,
                     item_offers,
+                    scenery,
                     clock,
                     controls,
                     history_text,
@@ -868,6 +872,8 @@ struct MapView<'a> {
     spatial: &'a RawValue,
     tiles: &'a RawValue,
     terrain: &'a RawValue,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    workable: Option<&'a RawValue>,
     seed: u64,
 }
 impl MapPolicy {
@@ -878,6 +884,7 @@ impl MapPolicy {
             spatial: &self.spatial,
             tiles: &self.tiles,
             terrain: &self.terrain,
+            workable: self.workable.as_deref(),
             seed,
         }
     }
@@ -987,6 +994,7 @@ impl Serialize for FullView<'_> {
         wire.serialize_entry("vision", &data.own.vision)?;
         wire.serialize_entry("hearing", &data.own.hearing)?;
         wire.serialize_entry("map", &world.map.wire(data.own.seed))?;
+        wire.serialize_entry("scenery", &data.scenery)?;
         if let Some(cartography) = &world.cartography {
             wire.serialize_entry("cartography", &data.cartography(cartography))?;
         }
@@ -1019,6 +1027,9 @@ impl Serialize for FullView<'_> {
             &data.own.communication_references,
         )?;
         wire.serialize_entry("recipes", &data.own.recipes)?;
+        wire.serialize_entry("craftStock", &data.own.supplies.loose())?;
+        wire.serialize_entry("wornStock", &data.own.supplies.worn())?;
+        wire.serialize_entry("stationsInReach", &data.own.supplies.stations)?;
         wire.serialize_entry("events", data.events.journal())?;
         wire.serialize_entry("conversation", data.events.conversation())?;
         wire.serialize_entry("ai", &host.telemetry.ai)?;

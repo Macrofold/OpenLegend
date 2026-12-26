@@ -848,6 +848,18 @@ Cosmetic Bazaar content still affects trust because it is surfaced through scarc
 
 **Lesson:** commerce UX is part of the player’s world relationship even when items are not required for progression.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players gather with tools, and later with followers or built golems. Sorcery Chapter 3 let a golem carry a sickle for plants or a maul for minerals. [Developer guide, March 2023](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5070528176566147052) The Isle of Siptah's giant redwoods cannot be cut and serve as building platforms. [Funcom, September 2020](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4249665521686578495)
+
+**What comes back.** Placing a foundation removes nearby resources and stops them returning. Players say one setting, `LandClaimRadiusMultiplier`, controls both this and how close others may build. Their estimates disagree: about 5 foundations for resources and 10 for land claim in [June 2020](https://forums.funcom.com/t/building-despawn-area-is-too-large/122889), but about 10 foundations for resources in [March 2018](https://forums.funcom.com/t/please-reduce-the-despawn-radius-of-buildings/1331). At 0.1, resources reportedly return even when touching a foundation. [Forum, May 2018](https://forums.funcom.com/t/remove-foundations-stopping-respawns-in-offline-play/11030) No official distance was found.
+
+**What goes wrong.** Builders dislike losing the forest they chose to live in, while grass still pokes through floors. On official servers Funcom warns that webs of foundations stop resources returning and make land hard to cross. It can demolish them and suspend the clan. It also discourages roads and bridges, because they claim land. [Land-claim guide on the Funcom forum, March 2022](https://forums.funcom.com/t/land-claim-abuse-on-official-servers/190158)
+
+**Unused buildings.** Official decay was 10 days in 2026, extended to 20 from July 1 to September 1 for summer absences. [June 2026 update](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1836506165549955)
+
+**Interpretation:** Keep "who may build here" separate from "what may grow here". Let a builder keep chosen trees. Give absent players a longer grace period, but let abandoned works decay. The counterexample is the road ban: a rule meant to stop land grabbing also discourages useful public building. A persistent social world should judge a road by its use, not only its footprint.
+
 ## R14 — sources, preservation, reading route and requirement map
 
 ### Preservation result

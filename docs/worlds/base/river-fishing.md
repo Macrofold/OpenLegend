@@ -10,7 +10,9 @@ Supply two visible river reaches on actual accessible bank geometry: a near camp
 
 The near reach begins with four catch units, a 0.65 success probability and 180-game-second casts. The farther reach begins with six catch units, 0.8 probability and 240-game-second casts. These are local authored content, not maximum fish/world counts. At normal speed casts take three/four real seconds plus approach. Inspection explains the familiar location's ordinary chance and time; it does not expose a hidden sampled result. Exact remaining stock is private unless actually permitted by the world's observation rule; an exhausted inspected reach can be described as offering no more catches.
 
-One catch unit produces one **Raw river fish** item. Stock is finite with no regrowth in this slice. A different reach has its own stock; moving, renaming, returning, learning the method or restarting never refills either. This is honest finite extraction, not a sustainability or scale claim. Reproduction needs its own later ecology design.
+One catch unit produces one **Raw river fish** item. Each reach has its own stock, which refills slowly with world time. Moving, renaming, returning, learning the method or restarting adds nothing. Fish do not reproduce here. That needs its own later ecology design.
+
+**Refill.** Fish [swim in from up and down the river](../../features/destructible-environment/regrowth-and-planting.md#fish), one [every six game hours](natural-resources.md#fish) in each place, up to its starting amount.
 
 ## One chosen cast
 

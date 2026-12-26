@@ -61,6 +61,7 @@ public:
 
     bool UsesDeliberateAim(EOpenLegendAimInput Input) const;
     bool HasPointStrike() const;
+    bool HasRangedSource() const;
     bool HasFittedAim() const;
     bool HasShotSpread() const;
     double FreeAimRange() const;

@@ -85,7 +85,7 @@ pub(crate) fn private_motion_seconds(
                         .unwrap_or(f64::INFINITY),
                 );
                 let seconds = ground_seconds(
-                    installed,
+                    physical.travel(installed),
                     entity,
                     &action.ground_deadline_path()[..1],
                     speed,
@@ -131,7 +131,7 @@ pub(crate) fn private_motion_seconds(
 /// actual sample avoids successively smaller slices on slow ground. On a long
 /// route only inspect the distance the fastest footing could cover this cut.
 pub(super) fn ground_seconds(
-    installed: &InstalledWorld,
+    grid: &crate::geometry::travel::TravelGrid,
     entity: &crate::state::Entity,
     path: &[crate::state::SurfacePoint],
     speed: f64,
@@ -141,7 +141,6 @@ pub(super) fn ground_seconds(
     let (mut from, surface) = entity
         .world_support()
         .ok_or(ExecutionError::InvalidPosition)?;
-    let grid = &installed.geometry.travel;
     let mut left = metres.min(until * speed * grid.max_factor());
     let mut seconds = 0.;
     for point in path {

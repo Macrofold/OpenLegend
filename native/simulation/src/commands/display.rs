@@ -524,6 +524,7 @@ impl ActivityDisplayCursor {
             | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. } | NativeCommand::PlaceAssembly { .. }
             | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. }
             | NativeCommand::PlaceHearth { .. }
+            | NativeCommand::WorkScenery { .. }
             | NativeCommand::Construction { .. }
             | NativeCommand::Cook { .. }
             | NativeCommand::Craft { .. }

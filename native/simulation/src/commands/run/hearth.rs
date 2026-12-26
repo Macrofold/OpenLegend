@@ -49,6 +49,21 @@ impl CommandCursor {
             self.refuse(&placement::messages().unavailable_definition);
             return Ok(false);
         };
+        if !placement::wall::valid_site(&definition.definition, site) {
+            self.refuse(&placement::messages().unavailable_definition);
+            return Ok(false);
+        }
+        if !installed.geometry.travel.dry_leg(site, site) {
+            self.refuse(&placement::messages().water);
+            return Ok(false);
+        }
+        if definition.definition.wall.is_some()
+            && core.state.physical.structures.as_ref()
+                .and_then(|scene| scene.walls()).is_some_and(|walls| walls.full())
+        {
+            self.refuse(&placement::messages().too_much_wall);
+            return Ok(false);
+        }
         if installed.hearth_placement.is_none()
             || !installed
                 .retained
@@ -59,7 +74,12 @@ impl CommandCursor {
             self.refuse(&placement::messages().unavailable);
             return Ok(false);
         }
-        let Some(sight) = placement::site::sight_to_site(&installed, actor, site, &self.budget)?
+        // The last section of a wall hides the foot of the next one, but not its top.
+        let mut seen = site.clone();
+        if definition.definition.wall.is_some() {
+            seen.y += definition.definition.height_metres;
+        }
+        let Some(sight) = placement::site::sight_to_site(&installed, actor, &seen, &self.budget)?
         else {
             self.refuse(&placement::messages().not_visible);
             return Ok(false);
@@ -158,19 +178,43 @@ impl CommandCursor {
         }
         match selection {
             MaterialSelection::Incomplete => self.refuse(&messages.scan_incomplete),
-            MaterialSelection::Insufficient => match core.journal.material_gather.scope()? {
+            MaterialSelection::Insufficient { input, found } => match core.journal.material_gather.scope()? {
                 crate::construction_gather::ConstructionScope::Ordinary => {
-                    self.refuse(&messages.missing_material)
+                    let need = &meaning.definition.inputs[input];
+                    let name = &installed.retained.items.get(&need.definition.id)
+                        .ok_or(ExecutionError::Invariant)?.named.name;
+                    let copy = &messages.missing_material;
+                    self.reserve(64 + copy.code.len() + 2 * name.storage_bytes() + copy.message.len())?;
+                    let mut refusal = copy.outcome(false);
+                    refusal.message = crate::text::substitute_fields(
+                        &copy.message,
+                        &[
+                            ("need", need.quantity.to_string().as_str().into()),
+                            ("material", (&name.first_case(false)).into()),
+                            ("have", found.to_string().as_str().into()),
+                        ],
+                    );
+                    self.outcome = Some(refusal);
+                    self.phase = Phase::Done;
                 }
                 crate::construction_gather::ConstructionScope::Restricted => {
                     self.refuse(&messages.permission)
                 }
             },
             selection => {
-                let stances = answer
+                let mut stances = answer
                     .placement_stances
                     .pop()
                     .ok_or(ExecutionError::Invariant)?;
+                // Nobody chooses to stand on a wall while there is ground beside it.
+                let ground = core.state.travel();
+                let open = |stance: &PlacementStance| {
+                    let at = &stance.stance;
+                    ground.slowed_within([at.x, at.z, at.x, at.z]).is_empty()
+                };
+                if stances.iter().any(open) {
+                    stances.retain(open);
+                }
                 if stances.is_empty() {
                     self.refuse(&messages.stance);
                 } else {
@@ -395,20 +439,23 @@ impl CommandCursor {
             .get(&definition.id)
             .ok_or(ExecutionError::Invariant)?
             .definition;
-        let material = &core
-            .state
-            .installed
-            .retained
-            .items
-            .get(&definition.input.definition.id)
-            .ok_or(ExecutionError::Invariant)?
-            .named
-            .name;
+        let items = &core.state.installed.retained.items;
+        let mut materials: JsText = "".into();
+        let _materials = self.budget.reserve(definition.inputs.iter().try_fold(0, |bytes, input| {
+            Some(bytes + 32 + 4 * items.get(&input.definition.id)?.named.name.storage_bytes())
+        }).ok_or(ExecutionError::Invariant)?)?;
+        for input in &definition.inputs {
+            if !materials.is_empty() {
+                materials.push_str(", ");
+            }
+            materials.push_str(&format!("{} ", input.quantity));
+            materials.push_text(&items.get(&input.definition.id).ok_or(ExecutionError::Invariant)?.named.name);
+        }
         let copy = &placement::messages().activity;
         let mut custody = self.budget.reserve(
             1024 + definition.action_label.storage_bytes()
                 + definition.help.storage_bytes()
-                + 3 * material.storage_bytes(),
+                + 3 * materials.storage_bytes(),
         )?;
         let fact = |name: &JsText, text| ActivityFact {
             name: name.clone(),
@@ -417,7 +464,6 @@ impl CommandCursor {
             sentence: None,
         };
         let work_time = JsText::from(ryu_js::Buffer::new().format_finite(definition.work_seconds));
-        let amount = JsText::from(definition.input.quantity.to_string());
         let view = ActivityView {
             name: definition.action_label.clone(),
             actor: None,
@@ -426,7 +472,7 @@ impl CommandCursor {
             facts: vec![
                 fact(
                     &copy.material_name,
-                    JsText::concat(&[&amount, &" ".into(), material, &copy.material_suffix]),
+                    JsText::concat(&[&materials, &copy.material_suffix]),
                 ),
                 fact(
                     &copy.work_name,
@@ -458,9 +504,22 @@ impl CommandCursor {
             .get(&definition.id)
             .ok_or(ExecutionError::Invariant)?
             .definition;
+        let text = definition.activity_text.clone();
+        self.work_started(core, actor, "place-hearth", text)
+    }
+
+    /// Say what someone begins, to everyone who can see it.
+    pub(super) fn work_started(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        actor: &str,
+        action: &str,
+        text: JsText,
+    ) -> Result<Progress, ExecutionError> {
+        let installed = core.state.installed.clone();
         let kind = &installed.ordinary_actions.value().action_started_event;
         let _temporary = self.budget.reserve(
-            512 + 3 * actor.len() + kind.len() + 2 * definition.activity_text.storage_bytes(),
+            512 + 3 * actor.len() + kind.len() + 2 * text.storage_bytes(),
         )?;
         let event = core.stage_event(EventEmissionIntent {
             event_type: kind.clone(),
@@ -472,7 +531,7 @@ impl CommandCursor {
                         article: None,
                     },
                     NarrationPart::Literal(" ".into()),
-                    NarrationPart::Literal(definition.activity_text.clone()),
+                    NarrationPart::Literal(text),
                 ],
             }),
             audience: AudienceSelection::Physical,
@@ -480,7 +539,7 @@ impl CommandCursor {
             target_id: None,
             data: Some(IndexMap::from([(
                 "actionType".into(),
-                crate::reception::EventScalar::Text("place-hearth".into()),
+                crate::reception::EventScalar::Text(action.into()),
             )])),
             scope: EventScope::External,
             origin: None,

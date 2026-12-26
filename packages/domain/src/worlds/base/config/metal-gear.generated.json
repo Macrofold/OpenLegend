@@ -1,0 +1,19 @@
+[
+  { "item": "bronze_axe", "shape": "axe", "toolSpeed": 1.5 },
+  { "item": "iron_axe", "shape": "axe", "toolSpeed": 2 },
+  { "item": "steel_axe", "shape": "axe", "toolSpeed": 2.5 },
+  { "item": "skysteel_axe", "shape": "axe", "toolSpeed": 3.5 },
+  { "item": "bronze_pick", "shape": "pick", "toolSpeed": 1.5 },
+  { "item": "iron_pick", "shape": "pick", "toolSpeed": 2 },
+  { "item": "steel_pick", "shape": "pick", "toolSpeed": 2.5 },
+  { "item": "skysteel_pick", "shape": "pick", "toolSpeed": 3.5 },
+  { "item": "bronze_hammer", "shape": "hammer", "toolSpeed": 1.5 },
+  { "item": "iron_hammer", "shape": "hammer", "toolSpeed": 2 },
+  { "item": "steel_hammer", "shape": "hammer", "toolSpeed": 2.5 },
+  { "item": "skysteel_hammer", "shape": "hammer", "toolSpeed": 3.5 },
+  { "item": "bronze_knife", "shape": "knife", "toolSpeed": 1.5 },
+  { "item": "iron_knife", "shape": "knife", "toolSpeed": 2 },
+  { "item": "steel_knife", "shape": "knife", "toolSpeed": 2.5 },
+  { "item": "skysteel_knife", "shape": "knife", "toolSpeed": 3.5 },
+  { "item": "orichalcum_knife", "shape": "knife", "toolSpeed": null }
+]

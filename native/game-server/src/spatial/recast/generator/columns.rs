@@ -1,6 +1,7 @@
 //! Character routing reads one immutable column at a time. The release owns
-//! the grid and opening triangles. Only nearby remembered additions contribute
-//! to this column's key. A different account never swaps geometry under a reader.
+//! the grid and opening triangles. Only nearby remembered additions and walls
+//! contribute to this column's key: patches end where the price of walking changes.
+//! A different account never swaps geometry under a reader.
 use super::*;
 use crate::spatial::{
     NavigationBuild, SpatialProvider, overlaps,
@@ -8,19 +9,67 @@ use crate::spatial::{
 };
 use std::{
     collections::BTreeMap,
-    sync::{Mutex, MutexGuard, TryLockError},
+    sync::{
+        Mutex, MutexGuard, TryLockError,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
 };
 
 #[derive(Default)]
 pub(super) struct Products {
     cache: Mutex<Cache>,
     cold: Mutex<()>,
+    /// Searches someone is waiting on that need the cold builder now.
+    waiting: AtomicUsize,
+}
+
+impl Products {
+    /// Take the one cold builder. Background work leaves at once when it is
+    /// taken. A player's order waits its turn: every build or removal starts a
+    /// warmup, and refusing the next order for that would end their row of work.
+    /// Background holders see the wait between columns and give the builder back.
+    /// Another player's search keeps it until that search ends or runs out of
+    /// time, so two such searches can hold both compute workers for that long.
+    fn builder(
+        &self,
+        build: NavigationBuild<'_>,
+        cancelled: &mut impl FnMut() -> bool,
+    ) -> Result<MutexGuard<'_, ()>, SpatialError> {
+        struct Wait<'a>(&'a AtomicUsize);
+        impl Drop for Wait<'_> {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::AcqRel);
+            }
+        }
+        let mut wait = None;
+        loop {
+            match self.cold.try_lock() {
+                Ok(guard) => return Ok(guard),
+                Err(TryLockError::Poisoned(_)) => return Err(SpatialError::NavigationUnavailable),
+                Err(TryLockError::WouldBlock) => {}
+            }
+            if !matches!(build, NavigationBuild::OnDemand) || cancelled() {
+                return Err(SpatialError::NavigationBusy);
+            }
+            wait.get_or_insert_with(|| {
+                self.waiting.fetch_add(1, Ordering::AcqRel);
+                Wait(&self.waiting)
+            });
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn is_wanted(&self) -> bool {
+        self.waiting.load(Ordering::Acquire) > 0
+    }
 }
 
 pub(in crate::spatial) struct Product {
     pub(in crate::spatial) patches: Vec<Patch>,
     vertices: Vec<u8>,
     indices: Vec<u8>,
+    slowed: Vec<[i64; 2]>,
     bytes: usize,
     _storage: ResidentReservation,
 }
@@ -38,11 +87,18 @@ struct Cache {
 }
 
 impl Cache {
-    fn get(&mut self, slot: Slot, overlay: &TriangleOverlay) -> Option<Arc<Product>> {
+    fn get(
+        &mut self,
+        slot: Slot,
+        overlay: &TriangleOverlay,
+        slowed: &[[i64; 2]],
+    ) -> Option<Arc<Product>> {
         let (&(_, stamp), _) = self
             .versions
             .range((slot, 0)..=(slot, u64::MAX))
-            .find(|(_, p)| p.vertices == overlay.vertices && p.indices == overlay.indices)?;
+            .find(|(_, p)| {
+                p.vertices == overlay.vertices && p.indices == overlay.indices && p.slowed == slowed
+            })?;
         let product = self.remove(slot, stamp);
         self.insert(slot, product.clone());
         Some(product)
@@ -115,6 +171,8 @@ impl NavigationGenerator {
             .collect::<Vec<_>>();
         drop(cache);
         work.dedup();
+        // The caller's own signal stops the batch, so this one is never raised.
+        let interrupt = tokio_util::sync::CancellationToken::new();
         for group in work.chunk_by(|a, b| a.0 == b.0) {
             let [radius, height, max_slope] = group[0].0.map(f64::from_bits);
             let body = BodyProfile {
@@ -127,7 +185,7 @@ impl NavigationGenerator {
                 interaction_height: 0.,
             };
             let mut columns =
-                self.columns(&body, budget, budget.limit(), NavigationBuild::OnDemand)?;
+                self.columns(&body, budget, budget.limit(), NavigationBuild::Background(&interrupt))?;
             for &(_, column) in group {
                 if cancelled() {
                     return Ok(());
@@ -274,6 +332,9 @@ impl<'a> Columns<'a> {
         if overlay.ymax > cfg.ymax {
             return Err(SpatialError::NavigationUnavailable);
         }
+        let slowed = provider.travel.slowed_within([
+            bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
+        ]);
         let products = &self.source.products;
         let slot = (self.profile.0, column);
         let lookup = || {
@@ -281,7 +342,7 @@ impl<'a> Columns<'a> {
                 .cache
                 .lock()
                 .map_err(|_| SpatialError::NavigationUnavailable)
-                .map(|mut cache| cache.get(slot, &overlay))
+                .map(|mut cache| cache.get(slot, &overlay, &slowed))
         };
         if let Some(product) = lookup()? {
             return Ok(product);
@@ -294,15 +355,12 @@ impl<'a> Columns<'a> {
         // Busy leaves the action pending, even with a direct path in hand.
         if self.scratch.is_some()
             && let NavigationBuild::Background(interrupt) = self.build
-            && interrupt.is_cancelled()
+            && (interrupt.is_cancelled() || products.is_wanted())
         {
             return Err(SpatialError::NavigationBusy);
         }
         if self.scratch.is_none() {
-            let guard = products.cold.try_lock().map_err(|e| match e {
-                TryLockError::WouldBlock => SpatialError::NavigationBusy,
-                TryLockError::Poisoned(_) => SpatialError::NavigationUnavailable,
-            })?;
+            let guard = products.builder(self.build, cancelled)?;
             if let Some(product) = lookup()? {
                 return Ok(product);
             }
@@ -368,6 +426,7 @@ impl<'a> Columns<'a> {
         let bytes = size_of::<Product>()
             + 2 * (size_of::<((Slot, u64), Arc<Product>)>() + size_of::<(u64, Slot)>())
             + overlay.scratch.bytes()
+            + slowed.capacity() * size_of::<[i64; 2]>()
             + patches.capacity() * size_of::<Patch>()
             + patches.iter().map(Patch::storage).sum::<usize>();
         let mut cache = products
@@ -394,6 +453,7 @@ impl<'a> Columns<'a> {
             patches,
             vertices: overlay.vertices,
             indices: overlay.indices,
+            slowed,
             bytes,
             _storage: storage,
         });

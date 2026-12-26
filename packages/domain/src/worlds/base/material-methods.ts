@@ -3,9 +3,9 @@ import type { FixedTransformDefinition, ItemDefinition } from '../../types.js';
 
 /** Build-time validated authored selections; native installation returns the actual
  * recipe identities used for knowledge and execution. */
-export const BASE_MATERIAL_METHODS: readonly FixedTransformDefinition[] = bundle.methods.flatMap(
-  (row) => (row.definition ? [row.definition] : []),
-);
+export const BASE_MATERIAL_METHODS = bundle.methods.flatMap((row) =>
+  row.definition ? [row.definition] : [],
+) as readonly FixedTransformDefinition[];
 /** The generator checks source syntax, then the initializer's native validators
  * check these complete definitions before a candidate can be published. */
 export const BASE_MATERIAL_ITEMS: readonly ItemDefinition[] = bundle.items.map(

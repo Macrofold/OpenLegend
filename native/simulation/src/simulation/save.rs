@@ -131,6 +131,8 @@ pub(crate) fn encode_root_changes(
         "nativeInterval",
         "itemOffers",
         "issuedItemOffers",
+        "sceneryChanges",
+        "supplyClocks",
         "archivedEventCount",
         "workState",
         "pendingNativeIntegration",
@@ -217,6 +219,8 @@ pub(crate) fn encode_root_changes(
         state.physical.participation.is_present(),
     );
     marker(&mut body, "itemOffers", !state.physical.gifts.is_empty());
+    marker(&mut body, "sceneryChanges", !state.physical.scenery.is_empty());
+    marker(&mut body, "supplyClocks", !state.physical.supply_clocks.is_empty());
     marker(&mut body, "issuedItemOffers", state.physical.gifts.has_issuances());
     marker(
         &mut body,

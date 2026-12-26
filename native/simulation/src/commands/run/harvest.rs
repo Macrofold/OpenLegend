@@ -1,11 +1,19 @@
+//! Harvest works on a thing for what it holds: fresh remains, or a placed piece
+//! that someone takes down.
 use super::*;
-use crate::{reception::SightBatch, worlds::base_harvest as harvest};
+use crate::{hearth::take_down, reception::SightBatch, worlds::base_harvest as harvest};
 
 impl CommandCursor {
-    pub(super) fn prepare_harvest_view(&mut self) -> Result<(), ExecutionError> {
+    pub(super) fn prepare_harvest_view(&mut self, core: &CoreMutation<'_>) -> Result<(), ExecutionError> {
+        let NativeCommand::Harvest { target_id, .. } = &self.command else {
+            return Err(ExecutionError::Invariant);
+        };
+        let label = core.state.physical.entities.get(target_id)
+            .filter(|target| take_down::piece(core.state, target).is_some())
+            .map_or(harvest::LABEL, |target| take_down::choice(self.actor_id(), target).0);
         let mut store = self.budget.reserve(280)?;
         let view = ActivityView {
-            name: harvest::LABEL.into(),
+            name: label.into(),
             actor: None,
             tool: None,
             target: None,
@@ -29,28 +37,30 @@ impl CommandCursor {
         else {
             return Err(ExecutionError::Invariant);
         };
-        if !core
-            .state
-            .physical
-            .entities
-            .get(target_id)
-            .is_some_and(harvest::fresh)
-        {
+        let target = core.state.physical.entities.get(target_id);
+        let piece = target.and_then(|target| {
+            let (definition, seconds) = take_down::piece(core.state, target)?;
+            Some((take_down::problem(core.state, &envelope.actor_id, target, definition), seconds))
+        });
+        if let Some((Some(problem), _)) = piece {
+            self.outcome = Some(outcome(false, "not-harvestable", problem));
+            self.phase = Phase::Done;
+            return Ok(false);
+        }
+        if piece.is_none() && !target.is_some_and(harvest::fresh) {
             self.outcome = Some(outcome(false, "not-harvestable", harvest::UNAVAILABLE));
             self.phase = Phase::Done;
             return Ok(false);
         }
-        if !harvest::can_cut(core, &envelope.actor_id)? {
+        if piece.is_none() && !harvest::can_cut(core, &envelope.actor_id)? {
             self.outcome = Some(outcome(false, "missing-tool", harvest::MISSING_TOOL));
             self.phase = Phase::Done;
             return Ok(false);
         }
-        let seconds = core
-            .state
-            .installed
-            .ordinary_actions
-            .value()
-            .harvest_seconds;
+        let seconds = piece.map_or(
+            core.state.installed.ordinary_actions.value().harvest_seconds,
+            |(_, seconds)| seconds,
+        );
         self.action_storage = Some(
             self.budget
                 .reserve(envelope.id.len() + target_id.len() + 32)?,

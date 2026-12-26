@@ -409,9 +409,10 @@ TSharedPtr<const FJsonObject> OpenLegendWire::Apply(const FJsonObject& Current, 
         }
     }
     for (const TCHAR* Key : { TEXT("evaluationCut"), TEXT("sightConfirmedThrough"),
-        TEXT("communicationReferences"), TEXT("recipes"), TEXT("commandEpoch"), TEXT("commandStream"), TEXT("historyEpoch"),
+        TEXT("communicationReferences"), TEXT("recipes"), TEXT("craftStock"), TEXT("wornStock"),
+        TEXT("stationsInReach"), TEXT("commandEpoch"), TEXT("commandStream"), TEXT("historyEpoch"),
         TEXT("worldEventsRevision"), TEXT("historyRevision"), TEXT("narrator"), TEXT("conversation"),
-        TEXT("milestones"), TEXT("persistence"), TEXT("cartography"), TEXT("revision") })
+        TEXT("milestones"), TEXT("persistence"), TEXT("cartography"), TEXT("scenery"), TEXT("revision") })
     {
         if (const FValue Change = Patch.TryGetField(Key))
         {

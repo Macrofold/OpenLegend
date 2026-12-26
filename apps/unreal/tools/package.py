@@ -63,7 +63,7 @@ STUDIO_EDITOR_PLUGINS = (
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 WORLD_SHADERS = ("tools/OutdoorSurface.ush", "tools/RiverSurface.ush",
-                 "tools/HearthSurface.ush", "tools/FireVolume.ush")
+                 "tools/HearthSurface.ush", "tools/FireVolume.ush", "tools/DustPuff.ush")
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
@@ -73,7 +73,8 @@ STAGE_RUNTIME_CHARACTERS = "tools/stage_runtime_characters.py"
 COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment"))
 SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
                 "tools/prepare_relief.py",
-                "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/grizzly.py", *WORLD_SHADERS,
+                "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/workshop.py", "tools/grizzly.py",
+                "tools/felled.py", "tools/goods_pictures.py", "tools/made_goods.py", "tools/work_sounds.py", *WORLD_SHADERS,
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART, STAGE_RUNTIME_CHARACTERS)
 
 
@@ -466,8 +467,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     for module in ("mercenary-cloth", "cloth-solver"):
         source = f"apps/client/src/characters/{module}.ts"
         (work / f"{module}.ts").write_bytes(read_source(source))
+    # Clips that people work with. The world's `work` data says which part of each one it plays.
+    work_clips = {movement["clip"] for movement in outdoors["work"]["movements"].values()}
     parts = work / "mercenary-source.json"
-    parts.write_text(json.dumps({"body": models["mercenary-model"], **{
+    parts.write_text(json.dumps({"body": models["mercenary-model"], "clips": ["Idle", "Run", *sorted(work_clips)], **{
         key: str(workspace / source) for key, source in mercenary.items()
     }}), encoding="utf-8")
     assembled = work / "Peacock.glb"
@@ -494,6 +497,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         for gait in cycles.get(source, []):
             if gait["clip"] != "Run":
                 extras.setdefault(key, []).append(gait["clip"])
+    for key in recipe["workers"]:
+        extras.setdefault(key, []).extend(sorted(work_clips))
     combat_fits = {}
     prepared_combat_models = {}
     if combat_fit_plan:
@@ -601,7 +606,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     request = importer / "art-request.json"
     request.write_text(json.dumps({
         "contacts": {source: str(workspace / source) for source in contact_sources},
-        "hearths": prepared["hearths"], "draft": prepared["draft"],
+        "modeled": prepared["modeled"], "draft": prepared["draft"], "sounds": prepared["sounds"],
         "scenery": scenery,
         "conventionalModels": ["woodland-" + slug for slug in woodland_models],
         "treeModels": ["woodland-" + slug for slug in sorted(set().union(*tree_models))],
@@ -612,7 +617,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "models": models,
         "extraClips": extras,
         "combatFits": combat_fits,
-        "readerArt": {source: str(workspace / source) for source in reader_art},
+        "readerArt": {source: str(workspace / source) for source in reader_art} | prepared["goods"],
         "illustrations": illustrations,
         "map": str(workspace / map_source),
         "menuSeal": str(workspace / menu_seal),
@@ -652,13 +657,19 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     bindings.update({key: [path] for key, path in pictures.items()})
     bindings["practice-target:practice-target"] = ["picture", "1.6", "1", pictures["practice-target:practice-target"]]
     contact_meshes = imported["contacts"]
-    if contact_meshes.keys() != set(contact_sources) | prepared["hearths"].keys() or not all(
+    if contact_meshes.keys() != set(contact_sources) | prepared["modeled"].keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)
         for path in contact_meshes.values()
     ):
         raise ValueError("Expected one cooked static mesh for every selected contact model.")
-    for key in prepared["hearths"]:
-        bindings[key] = ["staticFire" if key.endswith("#lit") else "static", contact_meshes[key]]
+    for key in prepared["modeled"]:
+        if key in prepared["grounds"]:
+            continue
+        # A pile looks the same whether it came from broken rock or from somebody's bag.
+        for look in ("resource:" + key[5:], "item:" + key[5:]) if key.startswith("pile:") else (key,):
+            # A trunk keeps its own origin, at the stump. Everything else is centred on its place.
+            bindings[look] = ["staticFire" if key.endswith("#lit") else "laid" if key.startswith("felled-trunk")
+                              else "static", contact_meshes[key]]
     for appearance, sources in contacts.items():
         if appearance in bindings:
             raise ValueError(f"Conflicting static and animated or illustrated art for {appearance}.")
@@ -734,6 +745,16 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         if not entry["texture"].startswith("/Game/CurrentArt/CharacterFrame"):
             raise ValueError("Missing cooked character frame")
     (interface / "CharacterFrames.json").write_text(json.dumps(panels), encoding="utf-8")
+    work_sounds = imported["workSounds"]
+    if {name: len(takes) for name, takes in work_sounds.items()} != {
+            name: len(takes) for name, takes in prepared["sounds"].items()} or not all(
+            re.fullmatch(r"/Game/CurrentArt/WorkSounds/[\w.]+", path) for takes in work_sounds.values() for path in takes):
+        raise ValueError("The Unreal importer did not return every work sound.")
+    # How work looks and sounds is the world's data. The client reads it as it stands.
+    labour = outdoors["work"]
+    if missing := {entry["sound"] for entry in (*labour["kinds"].values(), *labour["falling"].values())} - work_sounds.keys():
+        raise ValueError(f"No such work sound: {sorted(missing)}")
+    (interface / "Work.json").write_text(json.dumps({**labour, "sounds": work_sounds}), encoding="utf-8")
     release = index["release"]
     config = project / "Config" / "DefaultGame.ini"
     contents = config.read_text(encoding="utf-8")
@@ -747,7 +768,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "MapFile": map_source, "MapTexture": map_texture,
         "TerrainMaterial": imported["terrainMaterial"],
         "RiverMaterial": imported["riverMaterial"],
-        "FireVolume": imported["fireVolume"],
+        "FireVolume": imported["fireVolume"], "DustPuff": imported["dustPuff"],
         **outdoors["margin"],
         "PictureMask": imported["pictureMask"], "SceneReveal": imported["sceneReveal"],
         "MenuSeal": seal_texture,
@@ -755,7 +776,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
     reader_textures = imported["readerArt"]
-    if reader_textures.keys() != set(reader_art) or not all(
+    if reader_textures.keys() != set(reader_art) | prepared["goods"].keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/ReaderArt/[\w.-]+", path) for path in reader_textures.values()
     ):
         raise ValueError("Missing cooked reader artwork from the selected public release.")
@@ -798,6 +819,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
             settings.append(f"+Gait={json.dumps(binding)}")
         if "Strike" in clips:
             settings.append("+Strike=" + json.dumps(key + "|" + clips["Strike"]))
+        if key in recipe["workers"]:
+            settings.extend("+WorkClip=" + json.dumps("|".join((key, name, clips[name]))) for name in sorted(work_clips))
     fit_receipts = {}
     if combat_fits:
         published_fits = log.parent / "combat-fits"
@@ -843,6 +866,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         if not re.fullmatch(r"/Game/CurrentArt/Scenery[0-9]+/[\w./-]+", path):
             raise ValueError("Expected a cooked static scenery mesh.")
         settings.append(f"+Scenery={json.dumps(key + '|' + path)}")
+    settings.extend(f"+Scenery={json.dumps(key + '|' + contact_meshes[key])}" for key in prepared["grounds"])
     config.write_text("\n".join(settings) + "\n", encoding="utf-8")
     notices = work / "notices"
     notices.mkdir()

@@ -37,6 +37,7 @@ export const BASE_ACCOUNT_RULES = {
     'fire-extinguished',
     'crafted',
     'construction-phase',
+    'piece-taken-down',
     'cover-lowered',
   ] as readonly string[],
   routineCommandType: 'move',

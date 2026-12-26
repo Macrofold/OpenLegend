@@ -38,6 +38,7 @@
 #include "Misc/Guid.h"
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendCrafting.h"
 #include "OpenLegendScene.h"
 #include "OpenLegendNotes.h"
 #include "OpenLegendPlaces.h"
@@ -484,6 +485,7 @@ bool AOpenLegendPlayer::WalkKeyChanged(int32 Axis, bool bDown, uint64 EventTimes
     {
         EndStorage({}, false);
         ClearWalkMarker();
+        EndRowOfWork({});
     }
     bKeys[Axis] = bDown;
     RefreshDirection();
@@ -642,14 +644,24 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     // The browser's zoom is a half-height in metres at every window aspect ratio.
     if (bOverhead) Camera->SetOrthoWidth(Zoom * 200.f);
     const FVector Desired = Pivot - Ahead * Distance + (bShoulder ? 55 * Right : FVector::ZeroVector);
-    const uint64 GeometryRevision = Scene->CameraGeometryRevision();
-    if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision
+    const uint64 GeometryRevision = Scene->CameraBlockersRevision();
+    const FString Worked = Scene->OwnWorkedScenery();
+    if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision || !SameWireText(LastCameraTrace->Worked, Worked)
         || LastCameraTrace->Pivot != Pivot || LastCameraTrace->Desired != Desired)
     {
         FHitResult Obstruction;
-        const bool bHit = !bOverhead && GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
-            FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12));
-        LastCameraTrace = FCameraTrace{Pivot, Desired, bHit ? Obstruction.Location : Desired, GeometryRevision};
+        FCollisionQueryParams Query;
+        const auto Sweep = [&] { return GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
+            FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12), Query); };
+        bool bHit = !bOverhead && Sweep();
+        // The branches of the tree being cut reach round its cutter and would hold the camera
+        // in their hood. A tree is drawn in several batches, and others share them meanwhile.
+        while (bHit && !Worked.IsEmpty() && SameWireText(Scene->SceneryOf(Obstruction), Worked))
+        {
+            Query.AddIgnoredComponent(Obstruction.GetComponent());
+            bHit = Sweep();
+        }
+        LastCameraTrace = FCameraTrace{Pivot, Desired, bHit ? Obstruction.Location : Desired, GeometryRevision, Worked};
     }
     const FRotator Rotation(LookPitch, LookYaw, 0);
     if (ViewCamera->GetActorLocation() != LastCameraTrace->Result || !ViewCamera->GetActorRotation().Equals(Rotation))
@@ -690,9 +702,13 @@ void AOpenLegendPlayer::ApplyView()
     {
         const uint64 Before = Scene->CameraGeometryRevision();
         Scene->Apply(View);
+        Scene->ShowWork(View);
         if (Before != Scene->CameraGeometryRevision()) Steering.RecheckBlockingGeometry();
     }
     UpdateStorage(View);
+    UpdatePieceWalk(View);
+    TellWhyWorkStopped(View);
+    UpdateWallWork(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
     const auto Access = Object(View, TEXT("access"));
     const FString Scope = String(Access, TEXT("scope"));
@@ -720,10 +736,13 @@ void AOpenLegendPlayer::ApplyView()
         CancelPick();
         bAttackPointerHeld = false;
         Outcome.Reset();
+        LastStop.Reset();
         ++BuildRequest;
         ResetBuildDraft();
         ClearBoundaryBuildPresentation();
         bPickingBuildSite = false;
+        if (WallWork && !View) EndWallWork(TEXT("The connection was interrupted."));
+        WallWork.Reset();
         if (BuildChoices) BuildChoices->ClearChildren();
         if (CampBuildChoices) CampBuildChoices->ClearChildren();
         FailedReplyId.Reset();
@@ -847,6 +866,23 @@ void AOpenLegendPlayer::ApplyView()
         || bSpeechControl != Steering.CanControl())) ReadSpeechAvailability();
     if (bComposerOpen) RefreshComposerPortrait(View);
     UpdateCameraOwner(View);
+    // Say it once for each time a falling tree puts this character in its way.
+    FString Warning = Scene ? Scene->FallWarning(View) : FString();
+    if (Warning == FallWarning) return;
+    FallWarning = MoveTemp(Warning);
+    if (!FallWarning.IsEmpty()) ShowOutcome(FallWarning);
+}
+
+// Work can stop by itself long after it was asked for, and a player may not have the journal open.
+void AOpenLegendPlayer::TellWhyWorkStopped(const FObject& View)
+{
+    if (!View) return;
+    auto Stop = FOwnWork::LatestStop(View);
+    // Whatever stopped before this character came into view is old news.
+    const bool bNew = LastStop && Stop.IsAfter(*LastStop);
+    // A row of wall has its own words, and someone marking a place still needs to read where to click.
+    if (bNew && !WallWork && !bPickingBuildSite) ShowOutcome(Stop.Text);
+    if (bNew || !LastStop) LastStop = MoveTemp(Stop);
 }
 
 void AOpenLegendPlayer::ApplyInputMode()
@@ -959,6 +995,7 @@ void AOpenLegendPlayer::BeginPick()
     const auto Modifier = PrimaryClickModifier();
     if (!bPickingBuildSite && Modifier == EPrimaryClickModifier::None && Attack && Attack->IsAttackMode())
     {
+        if (SwingAtScenery()) return;
         bAttackPointerHeld = true;
         LastHeldAimCursor.Reset();
         Attack->Begin(SampleAttackAim(EOpenLegendAimInput::Begin, false));
@@ -971,6 +1008,22 @@ void AOpenLegendPlayer::BeginPick()
         bContextViaPrimary = !bPickingBuildSite && Modifier == EPrimaryClickModifier::Context;
         if (!bPickingBuildSite && Modifier == EPrimaryClickModifier::Shortcut) BeginPrimaryClick(Cursor);
     }
+}
+
+// In attack mode a click on a tree or rock is one stroke at it, unless somebody is under
+// the pointer. Ranged weapons keep the click for a shot.
+bool AOpenLegendPlayer::SwingAtScenery()
+{
+    FVector2D Cursor;
+    if (Attack->HasRangedSource() || !GetMousePosition(Cursor.X, Cursor.Y)) return false;
+    const auto Hit = TraceSelection(Cursor);
+    if (!Hit || Hit->Scenery.IsEmpty()) return false;
+    auto Swing = MakeShared<FJsonObject>();
+    Swing->SetStringField(TEXT("type"), TEXT("work-scenery"));
+    Swing->SetStringField(TEXT("targetId"), Hit->Scenery);
+    Swing->SetStringField(TEXT("manner"), TEXT("swing"));
+    SubmitCommand(MoveTemp(Swing));
+    return true;
 }
 
 bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag) const
@@ -1021,7 +1074,26 @@ void AOpenLegendPlayer::CancelPointerGesture()
     LastHeldAimCursor.Reset();
 }
 
+// The nearest subject, or else the ground or structure with the tree or rock that stands in
+// front of it. The position stays on the surface behind, so aiming doesn't change. A lying trunk
+// reaches over its own stump and behind other trees, so whichever of them is nearer comes first.
 TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(const FVector2D& Screen,
+    FCollisionQueryParams* Cover) const
+{
+    auto Hit = TraceSurface(Screen, Cover);
+    FVector Start, Ray;
+    const bool bTrunk = Scene && Hit && Scene->LiesAlongGround(Hit->Contact);
+    if (!Scene || (Hit && !bTrunk && !(Hit->Contact.IsEmpty() && Hit->Scenery.IsEmpty()))
+        || !DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Ray)) return Hit;
+    auto Standing = Scene->SceneryAt(Start, Ray, Hit ? FVector::Dist(Start, ToScene(Hit->Position)) : HitResultTraceDistance);
+    if (!Standing) return Hit;
+    if (!Hit) Hit = FSelectionHit{ToWorld(Standing->At)};
+    Hit->Contact.Reset();
+    Hit->Scenery = MoveTemp(Standing->Id);
+    return Hit;
+}
+
+TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSurface(const FVector2D& Screen,
     FCollisionQueryParams* Cover) const
 {
     if (!Scene) return {};
@@ -1039,14 +1111,15 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(co
     {
         FString Contact = Scene->ContactAt(Visible);
         if (!Contact.IsEmpty()) return FSelectionHit{ToWorld(Visible.ImpactPoint), MoveTemp(Contact), {}, {}};
-        // A nearer visible surface also occludes a farther simple hit. Decorative
-        // wood has no support or target ID, so hitting it cannot issue a command.
+        // A nearer visible surface also occludes a farther simple hit. Wood has no
+        // support, so clicking it never starts a walk. It can only select its own tree.
         if (!bHit || Visible.GetComponent() != Surface.GetComponent())
-            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible), Visible.ImpactNormal};
+            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible), Visible.ImpactNormal,
+                {}, 0, Scene->SceneryOf(Visible)};
     }
     if (!bHit) return {};
     return FSelectionHit{ToWorld(Surface.ImpactPoint), Scene->ContactAt(Surface),
-        Scene->SupportAt(Surface), Scene->BlockerAt(Surface), Surface.ImpactNormal};
+        Scene->SupportAt(Surface), Scene->BlockerAt(Surface), Surface.ImpactNormal, {}, 0, Scene->SceneryOf(Surface)};
 }
 
 TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceFittedSelection(const FVector2D& Screen,
@@ -1343,6 +1416,11 @@ void AOpenLegendPlayer::EndPick()
     if (Hit && !Hit->Contact.IsEmpty())
     {
         OpenOffers(Hit->Contact);
+        return;
+    }
+    if (Hit && !Hit->Scenery.IsEmpty())
+    {
+        OpenContextForHit(*Hit, false, Cursor, FSlateApplication::Get().GetCursorPos(), false);
         return;
     }
     if (bChoosingContact || CatalogueKey.IsSet() || !Target.IsEmpty() || bSelfContext || bGroundContext) ClearSelection();
@@ -1772,6 +1850,7 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
             else Self->ShowOutcome(Reason.IsEmpty() ? TEXT("Could not walk there.") : Reason, Order);
         })) return false;
     if (!bOpening) EndStorage({}, false);
+    EndRowOfWork({});
     // The new intent fences older steering. A physical key-up must not send
     // a cancellation after the click or start a new gesture.
     ClearHeldKeys();
@@ -1780,6 +1859,32 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
     if (PointerCheck) ++PointerCheck->Commands;
 #endif
     return true;
+}
+
+void AOpenLegendPlayer::EndRowOfWork(const FObject& Order)
+{
+    if (WallWork && (!Order || WallWork->Asked != Order)) EndWallWork(TEXT("You stopped."));
+    if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
+        ReportOpenLegendCraftingOrder(*CraftingPanel, Order);
+}
+
+void AOpenLegendPlayer::WalkToPiece(const FString& Kind, const FObject& Destination)
+{
+    PieceWalk.Reset();
+    if (!WalkTo(Destination)) return ShowOutcome(TEXT("Could not start that walk."));
+    PieceWalk.Emplace(FPieceWalk{Kind, Steering.CurrentIntent()});
+}
+
+void AOpenLegendPlayer::UpdatePieceWalk(const FObject& View)
+{
+    if (!PieceWalk) return;
+    const auto Current = Steering.CurrentIntent();
+    const bool bCurrent = Current.Intent == PieceWalk->Walk.Intent && SameWireText(Current.Epoch, PieceWalk->Walk.Epoch);
+    const bool bInReach = Array(View, TEXT("stationsInReach")).ContainsByPredicate([this](const auto& Kind)
+        { return Kind && Kind->Type == EJson::String && SameWireText(Kind->AsString(), PieceWalk->Kind); });
+    if (bCurrent && !bInReach) return;
+    PieceWalk.Reset();
+    if (bCurrent) StopLocomotion();
 }
 
 bool AOpenLegendPlayer::StopLocomotion()
@@ -1912,6 +2017,13 @@ bool AOpenLegendPlayer::SendCommandReceipt(TSharedPtr<FJsonObject> Command, cons
     {
         ShowOutcome(TEXT("Could not send the request. Try again."));
         return false;
+    }
+    // Sorting a bag, trading and planning leave the current work alone. Any other order ends
+    // a row of jobs, or its next job would replace what the player just asked for.
+    if (!bInventory && Kind != TEXT("goal") && Kind != TEXT("journal") && Kind != TEXT("handover")
+        && Kind != TEXT("inspect-inventory"))
+    {
+        EndRowOfWork(Object(Pending->Body, TEXT("command")));
     }
     Pending->OutcomeOrder = ++NextOutcomeOrder;
     if (bInventory) InventoryWrite = Pending;
@@ -2067,7 +2179,10 @@ void AOpenLegendPlayer::FinishCommandReceipt(const TSharedPtr<FCommandReceipt>& 
     }
     if (bResolved && Attack) Attack->AcceptCommandResult(Body, Resolved);
     else if (Attack) Attack->AbandonCommandResult(Body);
-    FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(), Message);
+    if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
+        ReportOpenLegendCraftingAnswer(*CraftingPanel, Command, bResolved && bAccepted);
+    FinishBuildRequest(Body, bResolved ? TOptional<bool>(bAccepted) : TOptional<bool>(),
+        String(Resolved, TEXT("code")), Message);
     if ((Type == TEXT("journal") || Type == TEXT("goal")) && ReadingPanel
         && ReadingPanel.Get() != &SNullWidget::NullWidget.Get())
         ReportOpenLegendJournalWrite(*ReadingPanel, Command, bResolved && bAccepted);

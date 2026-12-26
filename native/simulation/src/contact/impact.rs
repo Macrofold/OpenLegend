@@ -73,6 +73,8 @@ pub(crate) struct ImpactCursor {
     health_before: f64,
     raw_injury: f64,
     prevented_injury: f64,
+    /// What the struck person is told about their armor.
+    armor_note: Option<crate::text::JsText>,
     hit_reason: Option<&'static str>,
     status_ids: Vec<String>,
     status_index: usize,
@@ -130,6 +132,7 @@ impl ImpactCursor {
             health_before: 0.0,
             raw_injury: 0.0,
             prevented_injury: 0.0,
+            armor_note: None,
             hit_reason: None,
             status_ids: Vec::new(),
             status_index: 0,
@@ -1142,14 +1145,19 @@ impl ImpactCursor {
         let defense = if region.is_none() {
             super::guard::apply_contact(core, &target, toward_source, raw)?
         } else { super::guard::Defense { prevented: 0.0, injury: raw } };
+        let blunt = form == super::regional::ImpactForm::Blunt;
+        let armor = super::armor::after_armor(
+            core.state, &target, region.map(|(region, _)| region), blunt, defense.injury,
+        );
         let damage = if let Some((region, point)) = region {
             super::regional::resolve(core, &target, &self.action, super::regional::RegionalImpact {
-                region, point, harm: defense.injury, penetration: None, form,
+                region, point, harm: armor.harm, penetration: None, form,
             }, &self.budget)?
-        } else { defense.injury };
+        } else { armor.harm };
+        self.armor_note = armor.note;
         self.target = target;
         self.strike_interceptor = interceptor;
-        self.record_damage(core, health, raw, defense.prevented, damage, final_blow)?;
+        self.record_damage(core, health, raw, defense.prevented + armor.stopped, damage, final_blow)?;
         Ok(true)
     }
 
@@ -1187,6 +1195,14 @@ impl ImpactCursor {
             y: source_position.y - target_position.y,
             z: source_position.z - target_position.z,
         };
+        // A weapon with no measured swing says what it is by its own shape.
+        let blunt = match (super::sweep::installed(installed, source, action), &definition.kind) {
+            (Some((_, _, strike)), _) => strike.form == super::regional::ImpactForm::Blunt,
+            (None, ContactKind::Equipped { definition, .. }) => {
+                !definition.properties.iter().any(|property| property == "point")
+            }
+            (None, ContactKind::Natural(_)) => false,
+        };
         // Ineligible contact never draws. An equipped attempt draws exactly
         // once, including at guaranteed accuracy. Keep the existing natural
         // strike policy until its separate AC09.6 reconciliation.
@@ -1201,7 +1217,10 @@ impl ImpactCursor {
             return Ok(());
         }
         let defense = super::guard::apply_contact(core, &self.target, direction, raw_injury)?;
-        self.record_damage(core, health_before, raw_injury, defense.prevented, defense.injury, final_blow)
+        let armor = super::armor::after_armor(core.state, &self.target, None, blunt, defense.injury);
+        self.armor_note = armor.note;
+        let prevented = defense.prevented + armor.stopped;
+        self.record_damage(core, health_before, raw_injury, prevented, armor.harm, final_blow)
     }
 
     fn record_damage(
@@ -1433,6 +1452,9 @@ impl ImpactCursor {
         if harmful || blocked {
             data.insert("preventedInjury".into(), EventScalar::Number(self.prevented_injury));
             data.insert("rawInjury".into(), EventScalar::Number(self.raw_injury));
+        }
+        if let Some(note) = self.armor_note.take() {
+            data.insert("armor".into(), EventScalar::Text(note));
         }
         let verb = if hit {
             match definition.kind {

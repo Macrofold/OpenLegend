@@ -118,9 +118,14 @@ export interface HearthConstructionView {
     description: string;
     help: string;
     icon: string;
-    inputName: string;
-    inputQuantity: number;
+    /** A hearth holds a fire. A workshop piece is somewhere to make things. A wall is
+     * laid in sections, each on one whole square metre of ground. */
+    kind: 'hearth' | 'workshop' | 'wall';
+    /** The public look of the finished piece. */
+    appearance?: string;
+    inputs: Array<{ definitionId: string; name: string; quantity: number }>;
     workSeconds: number;
+    heightMetres: number;
   }>;
 }
 /** Choose one installed Build card and a site. Rust selects and verifies its materials. */

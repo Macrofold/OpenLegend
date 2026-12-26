@@ -46,7 +46,7 @@ def keep_source_detail(mesh):
         editor.set_nanite_settings(mesh, settings, True)
 
 
-def import_static_contacts(sources, hearths, hearth_material):
+def import_static_contacts(sources, modeled, modeled_material):
     # Keep the stock glTF material/texture import. Bake the source scene’s node
     # transforms into one mesh so multi-part tools and plants retain their assembly.
     default = unreal.load_object(None, "/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
@@ -62,17 +62,17 @@ def import_static_contacts(sources, hearths, hearth_material):
         unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"),
     ])
     contacts = {}
-    for number, (key, source) in enumerate((sources | hearths).items()):
+    for number, (key, source) in enumerate((sources | modeled).items()):
         meshes = [asset for asset in import_assets(Path(source), f"/Game/CurrentArt/Contact{number}", options)
                   if isinstance(asset, unreal.StaticMesh)]
         if len(meshes) != 1:
             raise RuntimeError(f"Expected one assembled static mesh for {key}.")
-        if key in hearths:
+        if key in modeled:
             keep_source_detail(meshes[0])
-            meshes[0].set_material(0, hearth_material)
-            unreal.log(f"Hearth {key}: {meshes[0].get_num_triangles(0)} triangles, {meshes[0].get_bounds().box_extent} cm half size")
+            meshes[0].set_material(0, modeled_material)
+            unreal.log(f"Modeled {key}: {meshes[0].get_num_triangles(0)} triangles, {meshes[0].get_bounds().box_extent} cm half size")
             if not unreal.EditorAssetLibrary.save_loaded_asset(meshes[0]):
-                raise RuntimeError(f"Could not save hearth finish on {key}.")
+                raise RuntimeError(f"Could not save the finish on {key}.")
         contacts[key] = meshes[0].get_path_name()
     return contacts
 
@@ -500,8 +500,33 @@ def make_river_material(destination, grain):
     return save_compiled_material(material)
 
 
-def make_fire_materials(source):
-    """Bake the solid fuel bed and the translucent volume separately so logs occlude flame."""
+def import_work_sounds(sounds):
+    """Import the takes that work_sounds.py wrote, by name."""
+    folder = "/Game/CurrentArt/WorkSounds"
+    made = {}
+    for name, takes in sounds.items():
+        made[name] = []
+        for take in takes:
+            task = unreal.AssetImportTask()
+            task.filename, task.destination_path = take, folder
+            task.automated = task.save = True
+            # Naming the plain factory gives exactly one sound for each file, with no import pipeline between.
+            task.factory = unreal.SoundFactory()
+            unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+            wave, = [asset for asset in task.get_objects() if isinstance(asset, unreal.SoundWave)]
+            # The furnace is the only sound that lasts as long as the work does.
+            if name == "roar":
+                wave.set_editor_property("looping", True)
+                if not unreal.EditorAssetLibrary.save_loaded_asset(wave):
+                    raise RuntimeError(f"Could not save the repeating sound {take}.")
+            made[name].append(wave.get_path_name())
+    return made
+
+
+def make_noise_materials(source):
+    """Bake the solid surface, the flame and the dust, which all read one noise picture.
+
+    The fuel bed and the flame stay separate so logs hide the flame behind them."""
     folder = "/Game/CurrentArt/Hearth"
     draft = unreal.load_asset(import_texture(source, folder))
     draft.set_editor_property("srgb", False)
@@ -511,7 +536,8 @@ def make_fire_materials(source):
     if not unreal.EditorAssetLibrary.save_loaded_asset(draft):
         raise RuntimeError("Could not save the fire noise field.")
     graph = unreal.MaterialEditingLibrary
-    for name in ("HearthSurface", "FireVolume"):
+    made = {}
+    for name in ("HearthSurface", "FireVolume", "DustPuff"):
         material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             name, folder, unreal.Material, unreal.MaterialFactoryNew())
         node = lambda kind: graph.create_material_expression(material, kind)
@@ -521,12 +547,29 @@ def make_fire_materials(source):
         inputs = {"worldCm": node(unreal.MaterialExpressionWorldPosition), "draft": noise}
         if name == "HearthSurface":
             material.set_editor_property("tangent_space_normal", False)
-            surface = material
+            # Ore rocks and clay banks are drawn in batches with the rest of the scenery.
+            graph.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
             region = node(unreal.MaterialExpressionTextureCoordinate)
             region.set_editor_property("coordinate_index", 1)
             inputs.update(tint=node(unreal.MaterialExpressionVertexColor), region=region,
                           uv=node(unreal.MaterialExpressionTextureCoordinate))
-            outputs = {"": "BASE_COLOR", "RockNormal": "NORMAL", "Coals": "EMISSIVE_COLOR", "Finish": "ROUGHNESS"}
+            outputs = {"": "BASE_COLOR", "RockNormal": "NORMAL", "Coals": "EMISSIVE_COLOR", "Finish": "ROUGHNESS",
+                       "Metal": "METALLIC"}
+        elif name == "DustPuff":
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+            # The client tints each puff by the daylight, as unlit dust would glow at night.
+            material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+            tint = node(unreal.MaterialExpressionVectorParameter)
+            tint.set_editor_property("parameter_name", "Tint")
+            fade = node(unreal.MaterialExpressionScalarParameter)
+            fade.set_editor_property("parameter_name", "Fade")
+            seed = node(unreal.MaterialExpressionScalarParameter)
+            seed.set_editor_property("parameter_name", "Seed")
+            inputs.update(tint=tint, fade=fade, seed=seed,
+                          towardEye=node(unreal.MaterialExpressionCameraVectorWS),
+                          exitZ=node(unreal.MaterialExpressionPixelDepth),
+                          sceneZ=node(unreal.MaterialExpressionSceneDepth))
+            outputs = {"": "EMISSIVE_COLOR", "Coverage": "OPACITY"}
         else:
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
             # The exit face can lie behind the ground. Clip at scene depth in the shader.
@@ -552,7 +595,7 @@ def make_fire_materials(source):
         for key in list(outputs)[1:]:
             pin = unreal.CustomOutput()
             pin.set_editor_property("output_name", key)
-            pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Coverage") else types.CMOT_FLOAT3)
+            pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Metal", "Coverage") else types.CMOT_FLOAT3)
             pins.append(pin)
         expr.set_editor_property("additional_outputs", pins)
         expr.set_editor_property("code", Path(__file__).with_name(name + ".ush").read_text(encoding="utf-8"))
@@ -563,7 +606,8 @@ def make_fire_materials(source):
             if not graph.connect_material_property(expr, key, getattr(unreal.MaterialProperty, "MP_" + prop)):
                 raise RuntimeError(f"Could not wire {name}.{prop}")
         save_compiled_material(material)
-    return surface, material.get_path_name()
+        made[name] = material
+    return made
 
 
 def make_reveal_materials():
@@ -917,12 +961,14 @@ def dress_leaves(mesh, source, master, bark, destination, tree):
     styles = {m["name"]: m for m in gltf["materials"]}
     for slot, entry in enumerate(mesh.get_editor_property("static_materials")):
         key = str(entry.get_editor_property("imported_material_slot_name"))
-        scanned = tree and key.startswith("Decorative")
-        trunk = key.startswith("Solid") or scanned
-        if not (trunk or key.startswith("Foliage")):
-            continue
         paint = styles[key]
         pbr = paint["pbrMetallicRoughness"]
+        scanned = tree and key.startswith("Decorative")
+        # Twigs from crown.py have their bark color on each point. The importer's own paint is plain white.
+        twigs = not tree and key.startswith("Decorative") and "baseColorTexture" not in pbr
+        trunk = key.startswith("Solid") or scanned or twigs
+        if not (trunk or key.startswith("Foliage")):
+            continue
         instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             key + "Canopy", destination, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         editor = unreal.MaterialEditingLibrary
@@ -1071,12 +1117,13 @@ def run(request):
     frames = {style: import_texture(source, f"/Game/CurrentArt/CharacterFrame{number}")
               for number, (style, source) in enumerate(plan["characterFrames"].items())}
     seal = import_texture(plan["menuSeal"], "/Game/CurrentArt/Interface")
-    hearth, fire = make_fire_materials(plan["draft"])
+    painted = make_noise_materials(plan["draft"])
     request.with_name("art-bindings.json").write_text(
         json.dumps({**make_reveal_materials(), "readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
-                    "contacts": import_static_contacts(plan["contacts"], plan["hearths"], hearth),
-                    "fireVolume": fire, "clips": clips,
+                    "contacts": import_static_contacts(plan["contacts"], plan["modeled"], painted["HearthSurface"]),
+                    "fireVolume": painted["FireVolume"].get_path_name(), "dustPuff": painted["DustPuff"].get_path_name(),
+                    "workSounds": import_work_sounds(plan["sounds"]), "clips": clips,
                     **make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"]), "scenery": scenery, "models": bindings,
                     "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",

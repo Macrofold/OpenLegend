@@ -240,6 +240,23 @@ These are **constructed examples**, not observed sessions or player testimonials
 
 **Intention:** finish a batch beyond the owner's productive skill. **Conditions:** the site is permitted and a qualified helper agrees. **Actions:** supply ingredients, create a public job, let the helper contribute timed work, then collect. **Result:** the helper earns work experience while output ownership stays with the initiator. **Next decision:** agree on payment, reciprocity or another job. **Limit:** the handler provides shared work and ownership, not an automatic employment contract. [M05: crafting][M05] · [M06: collection][M06].
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Click a tree or rock with a suitable tool. Each action spends stamina and may wear the tool. It removes health from the resource, and [items and experience follow the damage done](https://github.com/clockworklabs/BitCraftPublic/blob/85c972d8d9433560fb51a906424b74b7958ddf99/BitCraftServer/packages/game/src/game/handlers/player/extract.rs). Several people can work one resource, and each is rewarded for their own share. Tool and skill strength add up to a bigger hit.
+
+**What comes back.** The server source at the November 13, 2026 release shows two mechanisms:
+
+- A region has a target count for each resource. When the count [falls below 95% of the target, replacements are tried at random places across the region](https://github.com/clockworklabs/BitCraftPublic/blob/85c972d8d9433560fb51a906424b74b7958ddf99/BitCraftServer/packages/game/src/agents/resources_regen.rs), never on claimed land.
+- Some resources instead have [their own timer](https://github.com/clockworklabs/BitCraftPublic/blob/85c972d8d9433560fb51a906424b74b7958ddf99/BitCraftServer/packages/game/src/game/entities/resource_deposit.rs) and return somewhere in the same map block.
+
+Actual times were not found, because they sit in data that is not in those files. The tree's fall is only an animation on the player's screen. For the server, the tree is already gone.
+
+**Planting and working together.** The [August 27, 2026 update](https://bitcraftonline.com/news/patch-notes-giddy-up) added fertile seeds dropped by trees. A planted seed becomes a tree in 20 minutes, or a tougher mature tree if left for 8 hours. Special trees leave a stump for 30 seconds that a whole group can harvest without using it up. [Quarries](https://bitcraftonline.com/news/patch-notes-no-stone-unturned) open a large shared rock every 30–45 minutes. In September, [exhausted sand and clay gained a chance to reveal brief shared finds](https://mmos.com/news/mmo-news/bitcraft-online-patch).
+
+**What players say.** [Game8's June 2025 review](https://game8.co/articles/reviews/bitcraft-online-review-early-access) liked becoming skilled by doing, but found most people grinding the same steps in silence. This predates the forestry changes. No specific complaints about deforestation were found.
+
+**Interpretation:** Three lessons could transfer. Reward each helper for the work they did. Let felling lead to a short shared moment. Give replanting a quick option and a patient one. The counterexample is refilling a whole region at random: supply stays steady, but cutting a wood beside town leaves no lasting local mark, and nobody can point to the seedling that replaced it.
+
 ## Selected source register
 
 Links beside claims are the citation owners. This register explains how to use the most consequential evidence; related production and technical sources are registered in their respective chapters.

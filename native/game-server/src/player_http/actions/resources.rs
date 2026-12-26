@@ -36,6 +36,8 @@ pub(super) enum Intent {
     Impact { command: super::gate::ImpactCommand },
     #[serde(rename = "command")]
     Pickup { command: super::pickup::Command },
+    #[serde(rename = "command")]
+    Scenery { command: super::scenery::Command },
     Unavailable,
 }
 

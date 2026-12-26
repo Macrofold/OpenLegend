@@ -4,6 +4,7 @@ use crate::simulation::InstalledWorld;
 use crate::state::{Action, ActorState, Entity, EntityStore};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
+pub(crate) mod armor;
 pub(crate) mod guard;
 pub(crate) mod material;
 mod impact;

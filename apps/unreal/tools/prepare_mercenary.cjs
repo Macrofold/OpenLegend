@@ -210,7 +210,7 @@ function copyMotionData(index) {
 // authored ground speed while solving so the back panel trails a moving body.
 const samples = [];
 model.animations = motion.json.animations
-  .filter((a) => ['Idle', 'Run'].includes(a.name))
+  .filter((a) => sources.clips.includes(a.name))
   .map((original) => {
     const anim = structuredClone(original);
     const channels = anim.channels.map((ch) => {

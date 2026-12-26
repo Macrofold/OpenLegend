@@ -745,6 +745,16 @@ UE5.5, maps, paid packs, cross-platform certification and server fixes all draw 
 
 **Lesson:** platform ambition should price long-term maintenance, not only implementation.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Launch material promised foliage that reacts to creatures and explosions, including trees that can be knocked down. [Launch post, October 2023](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5229301621574880861) Specialised animals still do the bulk work. In June 2025 Wildcard announced that Ankylosaurus, Doedicurus and Dunkleosaurus riders could choose one resource type, so a metal run no longer means repeatedly dropping stone. [Community Crunch 464](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1803527891558127)
+
+**What comes back.** Resources near buildings follow the same general distance rule as the original game. Owners can shorten it, but results vary in player reports. One owner set the multiplier to 0.1 and found that a feeding trough still stopped regrowth around it. [Steam, November 2024](https://steamcommunity.com/app/2399830/discussions/0/4633735012740574004/) This was one server, not a controlled test.
+
+**What goes wrong.** The picture and the server can disagree. A June 2025 fix addressed harvested plants that reappeared on the client after login or leaving a cave but could not be harvested. [Ragnarok release notes](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1802893906755016) A May 2026 fix addressed trees on Lost Colony that looked regrown after leaving view distance. [Community Crunch 505](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1831432155572815) In December 2026 the large redwoods that hold tree platforms on Dragontopia were made unharvestable. [Community Crunch 536](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463739961)
+
+**Interpretation:** Cut trees must stay cut in every distance view and after every reconnect, so that state needs one authority. Let workers choose what they collect. Decide early what happens to a structure attached to a tree. Wildcard's counterexample to "everything can be cut" is to protect trees that carry buildings. Open Legend could instead make the building fall, but players would need a clear warning.
+
 ## R14 — annotated sources, preservation, reading route and requirement map
 
 ### Preservation result

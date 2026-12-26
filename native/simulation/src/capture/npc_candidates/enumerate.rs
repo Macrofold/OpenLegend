@@ -411,6 +411,18 @@ impl NpcCandidateCursor {
                     || !self.offer_collecting(core, index, preparation_id)?
                 {
                     self.finish_collecting();
+                    self.stage = Enumerate::Fell(0);
+                }
+            }
+            Enumerate::Fell(step) => {
+                self.stage = Enumerate::Fell(step + 1);
+                if !actor
+                    .body
+                    .as_ref()
+                    .is_some_and(|body| rules.manual_work_body_plans.contains(&body.plan))
+                    || !self.offer_felling(core, step, preparation_id)?
+                {
+                    self.felling = None;
                     self.stage = Enumerate::Fish(0, 0);
                 }
             }

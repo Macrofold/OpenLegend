@@ -84,18 +84,21 @@ void AOpenLegendScene::UpdateAssembly(FContact& Contact, const FString& Id, cons
     if (!Contact.AssemblyPieces.IsEmpty()) ++GeometryRevision;
 }
 
+void AOpenLegendScene::ReadyConstructionPreview()
+{
+    if (ConstructionPreview) return;
+    ConstructionPreview = NewObject<ULineBatchComponent>(this);
+    ConstructionPreview->SetupAttachment(GetRootComponent());
+    ConstructionPreview->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ConstructionPreview->RegisterComponent();
+}
+
 void AOpenLegendScene::ShowConstructionPreview(const FObject& Preview)
 {
     if (ConstructionPreview) ConstructionPreview->Flush();
     const auto& Shapes = Array(Preview, TEXT("shapes"));
     if (Shapes.IsEmpty()) return;
-    if (!ConstructionPreview)
-    {
-        ConstructionPreview = NewObject<ULineBatchComponent>(this);
-        ConstructionPreview->SetupAttachment(GetRootComponent());
-        ConstructionPreview->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        ConstructionPreview->RegisterComponent();
-    }
+    ReadyConstructionPreview();
     const FLinearColor Color(Bool(Preview, TEXT("ok")) ? FColor(201, 224, 161) : FColor(240, 153, 128));
     auto& Lines = ConstructionPreview->BatchedLines;
     const auto Edge = [&](const FVector& A, const FVector& B)

@@ -218,6 +218,20 @@ A player responds to the elderly Garou's request for a home. They gather, plan a
 
 **Do not copy every survival meter.** Autonomous agents change the cost of gathering and maintenance. Systems balanced around human click time need reassessment when labour can be delegated.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players pick up loose logs, then fell a tree, split the trunk and clear the stump. Woodcutting unlocks an [overhead chop](https://game8.co/games/Runescape-Dragonwilds/archives/514789) that is strong on fallen logs and weak on standing trees. The community wiki gives an [ash](https://dragonwilds.runescape.wiki/w/Ash_tree) 800 health, needing a stone axe, and an [oak](https://dragonwilds.runescape.wiki/w/Oak_tree) 1,080, needing bronze. Each yields 28 logs; the oak page counts the stump in that total. Falling damage was not found.
+
+**Spells.** [Axtral Projection](https://dragonwilds.runescape.wiki/w/Axtral_Projection) (level 11) fells trees lined up within 30 metres on a 45-second cooldown. It cannot split logs, which is the job of Splinter. Release 1.0 also lets a skilled miner turn five ore into a [personal vein](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1843481262704158).
+
+**What comes back.** The wiki lists [three in-game days](https://dragonwilds.runescape.wiki/w/Respawn) for trees, copper, tin, iron and clay, and two for stone boulders. The ash page contradicts itself, giving half a day in its summary box. Trees regrow from the stump, and cutting the stump prevents it. An early [forum thread](https://steamcommunity.com/app/1374490/discussions/0/614286717396988788) shows players disagreeing about that rule. Farming level 20 allows [planted trees anywhere](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1817483467047452) since December 2025.
+
+**What goes wrong.** Regrowth near homes failed in both directions. [0.10.1](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1821922921812637) (January 2026) stopped trees growing through foundations in Fellhollow. [0.11.2](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1832700592789801) (May 2026) fixed trees failing to return because the no-regrowth area around buildings was too large. Before that, one group reported [two bare in-game weeks](https://steamcommunity.com/app/1374490/discussions/0/604155538456973500) near its base. Patches also stopped the spells from deleting stumps by accident, which would have ended regrowth.
+
+**What players say.** PC Gamer praised [spells that shorten chopping](https://www.pcgamer.com/games/survival-crafting/runescape-dragonwilds-has-fixed-the-classic-survival-crafting-trope-of-endlessly-chopping-down-trees-thanks-to-an-excellent-spell-system-that-does-the-hard-work-for-you). PCGamesN found the loop [still a grind](https://www.pcgamesn.com/runescape-dragonwilds/early-access-impressions) and stopped using magic because manual chopping was faster. One player objected that [picking up loose logs beat felling](https://steamcommunity.com/app/1374490/discussions/0/604154160348191139).
+
+**Interpretation:** (1) Test the no-regrowth distance around buildings in both directions. (2) Show the stump rule in the world, because players guessed wrong. (3) Felling must pay better than tidying the forest floor. **Counterexample:** line-up spells add a positioning choice, but a cooldown can leave the plain axe faster.
+
 ## 21. Completion, preservation and reading routes
 
 | Requirement                                                         | Coverage                          |

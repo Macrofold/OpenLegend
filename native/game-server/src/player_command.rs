@@ -199,6 +199,9 @@ struct CommandInput {
     gate_choice: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     impact_choice: Option<String>,
+    /// With `work-scenery`: steady work, work that ignores buildings, or one swing.
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    manner: Option<openlegend_simulation::SceneryManner>,
     #[serde(
         default,
         deserialize_with = "openlegend_simulation::values::deserialize_present_safe_integer",
@@ -440,6 +443,8 @@ enum CommandKind {
     TreatScar,
     #[serde(rename = "treat-injury")]
     TreatInjury,
+    #[serde(rename = "work-scenery")]
+    WorkScenery,
     #[serde(rename = "place-hearth")]
     PlaceHearth,
     Construction,
@@ -1350,7 +1355,9 @@ impl PlayerCommands {
                             let target = match (raw.primary_action.as_ref().filter(|_| raw.lethal_review_id.is_none()), target_ref.filter(|_| {
                                 // Contained bags bind through the inspected page and its
                                 // root. Bare world storage needs the exact body reference.
-                                nested.is_none() && !own_status && !matches!(raw.kind, CommandKind::Say)
+                                // Scenery is on the public map, so its ID is no private reference.
+                                nested.is_none() && !own_status
+                                    && !matches!(raw.kind, CommandKind::Say | CommandKind::WorkScenery)
                                     && (raw.kind.arrangement().is_none() || world_destination)
                                 && !raw.handover_operation.is_some_and(|op| op.ends())
                             })) {
@@ -1951,6 +1958,7 @@ impl CommandRequest {
             || (!matches!(command.kind, CommandKind::TreatScar) && command.scar_id.is_some())
             || (!matches!(command.kind, CommandKind::TreatInjury)
                 && (command.method.is_some() || command.injury_id.is_some() || command.injury_revision.is_some()))
+            || (matches!(command.kind, CommandKind::WorkScenery) != command.manner.is_some())
             || (matches!(command.kind, CommandKind::OperateGate) != command.gate_choice.is_some())
             || (matches!(command.kind, CommandKind::ImpactBoundary) != command.impact_choice.is_some())
             || (!matches!(command.kind, CommandKind::PlaceHearth) && command.hearth_plan.is_some())
@@ -2264,6 +2272,11 @@ impl CommandRequest {
                     && command.item_id.is_none()
                     && command.target_id.as_deref().is_some_and(id)
                     && command.scar_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
+                => Ok(()),
+            CommandKind::WorkScenery
+                if command.position.is_none() && command.known_place.is_none() && command.expected_action_id.is_none()
+                    && command.gathering_mode.is_none() && command.item_id.is_none()
+                    && command.target_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
                 => Ok(()),
             CommandKind::TreatInjury
                 if command.position.is_none() && command.known_place.is_none() && command.expected_action_id.is_none()
@@ -2605,6 +2618,10 @@ impl PreparedRequest {
             CommandKind::TreatScar => Ok(RuntimePlayerCommand::TreatScar {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 scar: input.scar_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+            }),
+            CommandKind::WorkScenery => Ok(RuntimePlayerCommand::WorkScenery {
+                target: input.target_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+                manner: input.manner.ok_or(StoreError::InvalidRecord)?,
             }),
             CommandKind::TreatInjury => Ok(RuntimePlayerCommand::TreatInjury {
                 method: input.method.as_deref().ok_or(StoreError::InvalidRecord)?,

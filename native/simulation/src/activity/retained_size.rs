@@ -126,6 +126,8 @@ impl HeapBytes for NativeCommand {
                 review_digest.heap_bytes()?,
                 envelope.heap_bytes()?, definition.heap_bytes()?, site.heap_bytes()?,
             ]),
+            Self::WorkScenery { envelope, target_id, .. } =>
+                heap_sum([envelope.heap_bytes()?, target_id.heap_bytes()?]),
             Self::PlaceAssembly { envelope, plan } => heap_sum([
                 envelope.heap_bytes()?, plan.heap_bytes()?,
             ]),

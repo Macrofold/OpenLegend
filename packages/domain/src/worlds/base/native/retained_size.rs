@@ -252,6 +252,7 @@ heap_record!(ObservedActionAnimation {
     progress,
     direction
 });
+heap_record!(ObservedWork { id, scenery, contact, tool });
 impl HeapBytes for RemainsPhase {
     fn heap_bytes(&self) -> Option<usize> {
         match self {

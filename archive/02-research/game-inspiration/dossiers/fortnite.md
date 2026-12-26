@@ -295,6 +295,14 @@ The player listing is self-selected, associated with a particular platform page 
 
 These are reference lessons, not an instruction for Open Legend to copy Fortnite's scale, event calendar, license strategy, monetization or competitive structure.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**The harvesting swing (historical guide).** Striking a tree, rock or wall shows a [blue circle that marks a weak spot](https://www.sportskeeda.com/fortnite/what-melee-weapon-fortnite-advantages-explained). The guide lists 50 damage for a normal hit on a structure and 100 for a hit on the circle. All harvesting tools do the same damage and differ only in appearance. Older and newer community pages quote other values for player-built pieces, so treat these as one version's numbers. The current values were not verified.
+
+**Support as an all-or-nothing rule.** Battle Royale buildings depend on support, as section 3 describes. Creators meet the same rule when editing. One [2024 forum request](https://forums.unrealengine.com/t/ability-to-turn-off-environmental-destruction-via-building-destruction-in-the-editor-live-edit/2011646) explains that deleting a supporting floor also deletes the props around it, with no undo, and that nothing shows which pieces are supported. The writer calls this good for Battle Royale but harmful when building. A [2025 request](https://forums.unrealengine.com/t/turn-off-map-structural-integrity/2660165) asks for an island-wide off switch. These are creators' opinions, not Epic documentation. An official explanation of the support calculation was not found.
+
+**Interpretation:** The weak spot turns repeated chopping into a small aiming task and pays in time saved, while a player who ignores it still succeeds. That suits common gathering, provided the mark looks like part of the world, such as a notch or crack. Support needs a preview before a piece is removed, particularly where losses are permanent. The same collapse can be exciting in a short match and unacceptable in someone's long-term home.
+
 ## 18. Reading routes, coverage and preservation
 
 ### September 27 requirements-and-corrections audit

@@ -156,6 +156,8 @@ impl MoveAdvanceCursor {
         core.record_owned_debit_sources(&self.actor_id, id, &debit)?;
         core.use_owned_lots(&self.actor_id, "place-hearth", debit)?;
         let hearth = core.place_cold_hearth(&self.actor_id, definition)?;
+        // A wall section changes the shared shape, and this work still has to end.
+        self.binding.geometry_revision = core.state.geometry_revision();
         let mut result = installed
             .ordinary_actions
             .value()
@@ -164,7 +166,7 @@ impl MoveAdvanceCursor {
         result.code = "hearth-placed".into();
         result.message = definition.completed_text.clone();
         result.entity_id = Some(hearth.clone());
-        result.spent = Some(definition.input.quantity);
+        result.spent = Some(definition.input_units());
         let event = core.stage_event(crate::events::EventEmissionIntent {
             event_type: "hearth-placed".into(),
             text: crate::events::EmissionText::Narration(crate::narration::Narration {

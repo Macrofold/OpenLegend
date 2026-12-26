@@ -14,7 +14,8 @@ use openlegend_simulation::{
     text::JsText,
     values::AttributeValue,
     worlds::base_observed::{
-        BodyPlan, ObservedActionAnimation, ObservedAssembly, RemainsPhase, StatusEffectProjection,
+        BodyPlan, ObservedActionAnimation, ObservedAssembly, ObservedWork, RemainsPhase,
+        StatusEffectProjection,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,9 @@ pub struct ObservedPolicy {
     portraits: IndexMap<String, PublicArt>,
     #[serde(default)]
     pub(super) item_art: IndexMap<String, PublicArt>,
+    /// Pieces that people walk over slowly, by appearance.
+    #[serde(default)]
+    crossing_paces: IndexMap<String, f64>,
     talk_unavailable: Arc<str>,
     trade_title: Arc<str>,
 }
@@ -354,6 +358,10 @@ pub struct ObservedEntity {
     radius: f64,
     body_size: BodySize,
     action_animation: Option<ObservedActionAnimation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    work_animation: Option<ObservedWork>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    crossing_pace: Option<f64>,
     status: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     description: Option<JsText>,
@@ -414,6 +422,7 @@ pub fn prepare_contacts(
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
     let mut first_motion = None;
+    let contact = |id: &str| visible_contact(read, references, id);
     for (index, row) in read.bodies().enumerate() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
@@ -434,6 +443,7 @@ pub fn prepare_contacts(
             player_can_speak,
             trade_reader_revision,
             inspected_storage,
+            &contact,
         )?);
     }
     Ok((
@@ -448,6 +458,17 @@ pub fn prepare_contacts(
     ))
 }
 
+/// The name that this viewer's own list gives a body, if the body is on that list.
+pub(super) fn visible_contact(
+    read: &PlayerPerception<'_>,
+    references: &PlayerReferences<'_>,
+    id: &str,
+) -> Result<Option<String>, SceneError> {
+    let row = read.bodies().flatten().find(|row| row.source_id == id);
+    Ok(row.map(|row| references.contact(row.source_id, row.physical_life.unwrap_or(0), row.lease_id))
+        .transpose()?)
+}
+
 fn project_contact(
     row: PlayerObservedBody<'_>,
     sight: Option<f64>,
@@ -456,6 +477,7 @@ fn project_contact(
     player_can_speak: bool,
     trade_reader_revision: &str,
     inspected_storage: Option<(&str, u64)>,
+    contact: &dyn Fn(&str) -> Result<Option<String>, SceneError>,
 ) -> Result<ObservedEntity, SceneError> {
     let received = row.body_facet().ok_or(SceneError::Capture)?;
     let SensoryFacet::Body { body } = &received.value else {
@@ -528,6 +550,13 @@ fn project_contact(
             Ok::<_, serde_json::Error>(selected)
         })
         .transpose()?;
+    let work_animation = body.work.as_ref().map(|work| {
+        Ok::<_, SceneError>(ObservedWork {
+            id: references.personal_source(&("outward-action", &received.id, &work.id))?,
+            contact: work.contact.as_deref().map(contact).transpose()?.flatten(),
+            ..work.clone()
+        })
+    }).transpose()?;
     let portrait = row
         .actor
         .then(|| {
@@ -635,6 +664,9 @@ fn project_contact(
             height: body.height,
         },
         action_animation,
+        work_animation,
+        crossing_pace: body.appearance.as_unicode()
+            .and_then(|key| policy.crossing_paces.get(key)).copied(),
         status: body
             .outward
             .iter()
@@ -724,7 +756,8 @@ impl EntityFields<'_> {
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
             "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
-            "wornAppearance"=>worn_appearance,"assembly"=>assembly,
+            "wornAppearance"=>worn_appearance,"assembly"=>assembly,"workAnimation"=>work_animation,
+            "crossingPace"=>crossing_pace,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -749,7 +782,8 @@ impl Serialize for EntityFields<'_> {
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
           "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
-          "wornAppearance"=>worn_appearance,"assembly"=>assembly,
+          "wornAppearance"=>worn_appearance,"assembly"=>assembly,"workAnimation"=>work_animation,
+          "crossingPace"=>crossing_pace,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

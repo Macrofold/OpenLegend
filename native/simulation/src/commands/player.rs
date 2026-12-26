@@ -115,6 +115,7 @@ pub enum RuntimePlayerCommand<'a> {
     OperateGate(&'a crate::assembly::gate::GateIntent),
     ImpactBoundary(&'a crate::assembly::impact::ImpactIntent),
     PlaceHearth { definition: &'a DefinitionPin, site: &'a SurfacePoint, review_digest: Option<&'a str> },
+    WorkScenery { target: &'a str, manner: crate::scenery::Manner },
     Construction(&'a crate::assembly::construction::BoundaryPlan),
     PlaceAssembly(&'a crate::assembly::build::RuntimeAssemblyPlan),
     TreatScar { target: &'a str, scar: &'a str },
@@ -212,6 +213,7 @@ impl RuntimePlayerCommand<'_> {
                 + intent.family_id.len() + intent.family_digest.len(),
             Self::PlaceHearth { definition, site, review_digest } =>
                 definition.id.len() + definition.digest.len() + site.surface_id.len() + review_digest.map_or(0, str::len),
+            Self::WorkScenery { target, .. } => target.len(),
             Self::Construction(plan) => plan.heap_bytes().unwrap_or(usize::MAX),
             Self::PlaceAssembly(plan) => plan.definition.id.len() + plan.definition.digest.len() + plan.site.surface_id.len(),
             Self::TreatScar { target, scar } => target.len() + scar.len(),
@@ -342,6 +344,13 @@ impl RuntimePlayerCommand<'_> {
         }
         if let Self::PlaceHearth { definition, site, review_digest } = self {
             return bind_hearth(id, actor, definition, site, review_digest);
+        }
+        if let Self::WorkScenery { target, manner } = self {
+            let record = json_record(&serde_json::json!({
+                "id": id, "actorId": actor, "type": "work-scenery", "humanInitiated": true,
+                "targetId": target, "manner": manner,
+            }))?;
+            return Ok((serde_json::from_str(&record)?, record));
         }
         if let Self::PlaceAssembly(plan) = self {
             let record = json_record(&serde_json::json!({
@@ -547,6 +556,7 @@ impl RuntimePlayerCommand<'_> {
             | Self::OperateGate(..)
             | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
+            | Self::WorkScenery { .. }
             | Self::Construction(_)
             | Self::PlaceAssembly(..)
             | Self::LearnRecord(_)
@@ -800,6 +810,7 @@ impl RuntimePlayerCommand<'_> {
             | Self::OperateGate(..)
             | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
+            | Self::WorkScenery { .. }
             | Self::Construction(_)
             | Self::PlaceAssembly(..)
             | Self::LearnRecord(_)

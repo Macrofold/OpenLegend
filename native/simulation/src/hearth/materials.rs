@@ -20,7 +20,8 @@ pub(crate) enum MaterialSelection {
         custody: ByteReservation,
     },
     Incomplete,
-    Insufficient,
+    /// The first material that is short, and how much was found.
+    Insufficient { input: usize, found: u64 },
 }
 
 pub(crate) fn select_materials(
@@ -46,6 +47,7 @@ pub(crate) fn select_materials(
     let mut incomplete = false;
     let transfer = limits();
     let mut has_claims = false;
+    let mut short = (0, 0);
     for allow_claims in [false, true] {
         if allow_claims && !has_claims { break; }
         let choices = (scope == ConstructionScope::Ordinary).then_some(None).into_iter()
@@ -65,7 +67,7 @@ pub(crate) fn select_materials(
                 + transfer.moved_lots * size_of::<Stone>(),
         )?;
         let mut stones = Vec::with_capacity(transfer.moved_lots);
-        let mut open = definition.input.quantity;
+        let mut open: Vec<u64> = definition.inputs.iter().map(|input| input.quantity).collect();
         let mut examined = 0;
         world.inventory.visit_owned_until(
             &world.physical.entities,
@@ -81,8 +83,14 @@ pub(crate) fn select_materials(
                 let Some(lot) = entity
                     .item
                     .as_ref()
-                    .filter(|lot| lot.definition_pin == definition.input.definition)
+                    // Something worn or held is in use, not a supply.
+                    .filter(|_| !entity.is_worn())
                 else {
+                    return Ok(false);
+                };
+                let Some(input) = definition.inputs.iter().zip(&open).position(|(input, open)| {
+                    *open != 0 && input.definition == lot.definition_pin
+                }) else {
                     return Ok(false);
                 };
                 let origins = lot.material_origin_ids.as_deref().unwrap_or_default();
@@ -104,7 +112,7 @@ pub(crate) fn select_materials(
                     .holds
                     .quantity(&entity.id)
                     .saturating_sub(released);
-                let quantity = open.min(lot.quantity.saturating_sub(still_held));
+                let quantity = open[input].min(lot.quantity.saturating_sub(still_held));
                 if quantity == 0 {
                     return Ok(false);
                 }
@@ -135,18 +143,22 @@ pub(crate) fn select_materials(
                         .ok_or(ExecutionError::Capacity)?,
                 )?;
                 stones.push(Stone {
+                    input,
                     item_id: entity.id.clone(),
                     quantity,
                     origin_ids: origins.to_vec(),
                     claim_revision,
                 });
-                open -= quantity;
-                let at_limit = open != 0 && stones.len() == transfer.moved_lots;
+                open[input] -= quantity;
+                let done = open.iter().all(|open| *open == 0);
+                let at_limit = !done && stones.len() == transfer.moved_lots;
                 incomplete |= at_limit;
-                Ok(open == 0 || at_limit)
+                Ok(done || at_limit)
             },
         )?;
-        if open == 0 {
+        if let Some(input) = open.iter().position(|open| *open != 0) {
+            short = (input, definition.inputs[input].quantity - open[input]);
+        } else {
             custody.resize(
                 custody
                     .bytes()
@@ -164,7 +176,7 @@ pub(crate) fn select_materials(
     Ok(if incomplete {
         MaterialSelection::Incomplete
     } else {
-        MaterialSelection::Insufficient
+        MaterialSelection::Insufficient { input: short.0, found: short.1 }
     })
 }
 
@@ -229,8 +241,11 @@ fn stone_current(
         &entity.id,
     )?;
     let held = world.physical.holds.quantity(&entity.id);
+    let Some(material) = definition.material_of(stone) else {
+        return Ok(false);
+    };
     Ok(own.is_some()
-        && lot.definition_pin == definition.input.definition
+        && lot.definition_pin == *material
         && crate::property::disclosed_claim(entity, &actor.id, true)
             .is_none_or(|revision| Some(revision) == stone.claim_revision)
         && lot.material_origin_ids.as_deref().unwrap_or_default() == stone.origin_ids.as_slice()
@@ -243,7 +258,7 @@ fn stone_current(
             &action.id,
             index,
             stone,
-            &definition.input.definition,
+            material,
         )
         && crate::execution::can_debit_lot_after_hold(
             world,

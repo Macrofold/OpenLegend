@@ -24,6 +24,14 @@ void AOpenLegendScene::ClearScenery()
     for (const auto& Part : Scenery)
         if (Part.IsValid()) Part->DestroyComponent();
     Scenery.Reset();
+    for (auto& Pair : Workables)
+        for (const auto& Part : Pair.Value.Parts)
+            if (Part.IsValid()) Part->DestroyComponent();
+    Workables.Reset();
+    WorkableSizes.Reset();
+    FallingTrees.Reset();
+    SceneryRows.Reset();
+    RefreshWorkOutline({});
     ProtectedGround.RemoveAll([](const auto& Part){ return !Part.IsValid(); });
 }
 
@@ -556,13 +564,7 @@ void AOpenLegendScene::AddSurroundingGround(TArray<FSceneryPlacement>& OutDistan
             const bool bNear = FMath::Max(FMath::Max(-Foot.X, Foot.X - MapWidth), FMath::Max(-Foot.Z, Foot.Z - MapHeight)) < 43.;
             OutDistant.Add({Key, Foot, Width, Height, double(OutDistant.Num()), bNear});
         };
-        auto EdgeHeight = [this](double X, double Z)
-        {
-            const FVector Point(X, 0., Z);
-            for (const auto& Surface : Surfaces)
-                if (Surface.bTerrain && Surface.Contains(Point)) return Surface.HeightAt(Point);
-            return 0.;
-        };
+        auto EdgeHeight = [this](double X, double Z) { return GroundAt(X, Z, 0.); };
         for (auto* Hills : CreateHorizon(*this, MapWidth, MapHeight, Paint, BorderPaint(true),
             ValleyCenters.X, ValleyCenters.Y, FordCentre ? TOptional<double>(FordCentre->Y) : TOptional<double>{},
             Dress, Face, EdgeHeight))
@@ -581,47 +583,19 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
 
     // Both the placement list and its matching cooked art release must be current.
     // Build once per public map/release change, without adding any simulation geometry.
-    TMap<FString, FString> Paths;
-    TArray<FString> Bindings;
-    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("Scenery"), Bindings, GGameIni);
-    for (const FString& Binding : Bindings)
+    SceneryArt.Load();
+    const auto& Paths = SceneryArt.Paths;
+    const auto& TreeForms = SceneryArt.TreeForms;
+    struct FInstances
     {
-        FString Key, Path;
-        if (Binding.Split(TEXT("|"), &Key, &Path)) Paths.Add(MoveTemp(Key), MoveTemp(Path));
-    }
-    struct FTreeFamily
-    {
-        double CanopyMetres;
-        TArray<FString> Understory, Canopy;
+        TArray<FTransform> Lit, Shadow;
+        TArray<TPair<int32, FString>> LitIds, ShadowIds;
+        // Remember which instance the last one was, when players can change it.
+        void Name(const FString& Id, bool bShadow)
+        {
+            if (!Id.IsEmpty()) (bShadow ? ShadowIds : LitIds).Emplace((bShadow ? Shadow : Lit).Num() - 1, Id);
+        }
     };
-    TMap<FString, FTreeFamily> TreeForms;
-    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("TreeForm"), Bindings, GGameIni);
-    for (const FString& Binding : Bindings)
-    {
-        TArray<FString> Parts;
-        if (Binding.ParseIntoArray(Parts, TEXT("|")) != 4) continue;
-        FTreeFamily Family;
-        Family.CanopyMetres = FCString::Atod(*Parts[1]);
-        Parts[2].ParseIntoArray(Family.Understory, TEXT(","));
-        Parts[3].ParseIntoArray(Family.Canopy, TEXT(","));
-        if (!Family.Understory.IsEmpty() && !Family.Canopy.IsEmpty())
-            TreeForms.Add(Parts[0], MoveTemp(Family));
-    }
-    // Choose by the planted foot, so streaming or adding a neighbour cannot
-    // change the silhouette. The same rule covers trees beyond the map.
-    auto FootHash = [](const FVector& Foot)
-    {
-        return HashCombine(GetTypeHash(FMath::RoundToInt(Foot.X * 100.)),
-            GetTypeHash(FMath::RoundToInt(Foot.Z * 100.)));
-    };
-    auto VisibleKey = [&TreeForms, FootHash](const FSceneryPlacement& P) -> const FString&
-    {
-        const auto* Family = TreeForms.Find(P.Key);
-        if (!Family) return P.Key;
-        const auto& Forms = P.Height < Family->CanopyMetres ? Family->Understory : Family->Canopy;
-        return Forms[FootHash(P.Foot) % Forms.Num()];
-    };
-    struct FInstances { TArray<FTransform> Lit, Shadow; };
     // Horizon instances can share the on-map tree *mesh*. Keep them in
     // separate components so they never inherit wood collision or queries.
     TMap<FString, FInstances> Groups, Background, QueryTreeVisuals;
@@ -690,7 +664,7 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             // the thin submerged chips and the ledges' separate bedding.
             const bool bMoss = !bDistant && P.Width > .36 && P.Height > .31 * P.Width &&
                 FMath::PerlinNoise2D(FVector2D(P.Foot.X, P.Foot.Z) * .18) > -.06;
-            P.Key = bMoss ? FloorForms[FirstMoss + FootHash(P.Foot) % (FloorForms.Num() - FirstMoss)] :
+            P.Key = bMoss ? FloorForms[FirstMoss + FSceneryArt::FootHash(P.Foot) % (FloorForms.Num() - FirstMoss)] :
                 StoneForms[P.Height > .47 * P.Width && Mix > .48 ? RockBlock : Mix < .26 ? RockFlat : RockChip];
             // Settle the broken lower face in the soil, including on the
             // far bank. Small chips should show their top, not four sides.
@@ -710,18 +684,37 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             P.bShadow = true;
         }
     };
+    if (const auto Named = Object(Map, TEXT("workable")))
+        for (const auto& Pair : Named->Values)
+        {
+            auto& Sizes = WorkableSizes.Add(FString(Pair.Key));
+            for (const auto& Value : Array(Named, *FString(Pair.Key)))
+            {
+                const auto Size = Record(Value);
+                Sizes.Add({NumberOr(Size, TEXT("below"), 0), String(Size, TEXT("name")), .5 * NumberOr(Size, TEXT("trunk"), 0)});
+            }
+        }
     auto Place = [&](FSceneryPlacement Placement)
     {
+        if (!Placement.Id.IsEmpty())
+        {
+            const auto Size = WorkableSize(Placement.Key, Placement.Height);
+            // Nobody can reach what stands off the walkable ground, so it stays scenery.
+            const bool bReachable = Surfaces.ContainsByPredicate(
+                [&](const FSurface& Ground) { return Ground.Contains(Placement.Foot); });
+            if (Size.Name.IsEmpty() || !bReachable) Placement.Id.Reset();
+            else Workables.Add(Placement.Id, FWorkable{Placement, Size.Name, {}, Placement.Key, Size.Name, Placement.Width,
+                Placement.Height, CanopyKeys.Contains(Placement.Key), true, Size.Trunk});
+        }
         const bool bLedge = FordCentre && Placement.Foot.X < 0. && Placement.Key == RiverStone &&
             Placement.Width >= 1.25 && FMath::Abs(Placement.Foot.Z - FordCentre->Y) < 11.;
         if (!bLedge) FieldModel(Placement, false);
         const auto& Key = Placement.Key;
-        const FString& Visible = VisibleKey(Placement);
+        const FString& Visible = SceneryArt.VisibleKey(Placement);
         if (!Paths.Contains(Visible)) return;
         FVector Foot = Placement.Foot;
         const double Width = Placement.Width, Height = Placement.Height, Seed = Placement.Seed;
-        // The glTF importer puts source X along Unreal X. ToScene puts it along -Y.
-        const double Angle = -90.0 - FMath::Sin(Foot.X * 12.9898 + Foot.Z * 78.233 + Seed) * 360.0;
+        const double Angle = FSceneryArt::Bearing(Placement);
         if (bLedge)
         {
             if (!StoneForms.IsEmpty())
@@ -761,6 +754,7 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
         {
             auto& Wood = Groups.FindOrAdd(Key);
             Wood.Lit.Emplace(FRotator(0, Angle, 0), ToScene(Foot), FVector(Width, Width, Height));
+            Wood.Name(Placement.Id, false);
         }
         // A tree on the playable map can share a visual model with the
         // distant woods. Only the former inherits the query tree's reveal.
@@ -817,6 +811,7 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
         }
         (Placement.bShadow ? Group.Shadow : Group.Lit).Emplace(
             FRotator(0, Angle, 0), ToScene(Foot), FVector(Width, Width, Height));
+        Group.Name(Placement.Id, Placement.bShadow);
     };
     for (const auto& Placement : Dressing) Place(Placement);
     if (!Shelves.IsEmpty())
@@ -841,7 +836,7 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             for (auto& Placement : Distant)
             {
                 FieldModel(Placement, true);
-                const FString& Visible = VisibleKey(Placement);
+                const FString& Visible = SceneryArt.VisibleKey(Placement);
                 if (!Paths.Contains(Visible)) continue;
                 auto& Group = Background.FindOrAdd(Visible);
                 (Placement.bShadow ? Group.Shadow : Group.Lit).Emplace(
@@ -861,34 +856,94 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
         {
             const auto& Transforms = bShadow ? Pair.Value.Shadow : Pair.Value.Lit;
             if (Transforms.IsEmpty()) continue;
-            auto* Part = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
-            Part->SetupAttachment(GetRootComponent());
-            Part->SetStaticMesh(Model);
-            Part->SetCanEverAffectNavigation(false);
-            Part->SetCollisionEnabled(bHasWood ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
-            Part->SetCollisionResponseToAllChannels(ECR_Ignore);
-            Part->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
-            Part->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+            auto* Part = PlantBatch(Pair.Key, *Model, Transforms, bHasWood, bShadow);
             if (!bHasWood && Batch != &QueryTreeVisuals) ProtectGround(Part);
             Part->SetHiddenInGame(TreeForms.Contains(Pair.Key));
-            Part->SetCastShadow(bShadow);
-            // Keep the dense, low layer local. The ground and taller
-            // understorey remain visible across the valley.
-            const bool bSward = Sward.Contains(Pair.Key);
-            if (bSward || (!Brush.IsEmpty() && Pair.Key == Brush[BrushSorrel]))
-                Part->SetCullDistances(0, 5300);
-            Part->SetNumCustomDataFloats(1);
-            Part->AddInstances(Transforms, false, false, false);
-            // Wind takes height in metres. Field plants retain the source
-            // dimensions, whereas the trees use normalized one-metre bounds.
-            const double Unit = bSward || Brush.Contains(Pair.Key)
-                ? .02 * Model->GetBounds().BoxExtent.Z : 1.;
-            for (int32 Index = 0; Index < Transforms.Num(); ++Index)
-                Part->SetCustomDataValue(Index, 0, Unit * Transforms[Index].GetScale3D().Z, false);
-            Part->SetBoundsScale(1.06f);
-            Part->SetEvaluateWorldPositionOffset(!bSceneryStill);
-            Part->RegisterComponent();
             Scenery.Add(Part);
+            for (const auto& Named : bShadow ? Pair.Value.ShadowIds : Pair.Value.LitIds)
+                if (auto* Changeable = Workables.Find(Named.Value))
+                    Changeable->Drawn.Add({Part, Named.Key, Transforms[Named.Key]});
         }
     }
+}
+
+UHierarchicalInstancedStaticMeshComponent* AOpenLegendScene::PlantBatch(const FString& Key, UStaticMesh& Model,
+    const TArray<FTransform>& Transforms, bool bWood, bool bShadow)
+{
+    auto* Part = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+    Part->SetupAttachment(GetRootComponent());
+    Part->SetStaticMesh(&Model);
+    Part->SetCanEverAffectNavigation(false);
+    Part->SetCollisionEnabled(bWood ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+    Part->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Part->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+    Part->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+    Part->SetCastShadow(bShadow);
+    // Keep the dense, low layer local. The ground and taller
+    // understorey remain visible across the valley.
+    const bool bSward = Sward.Contains(Key);
+    if (bSward || (!Brush.IsEmpty() && Key == Brush[BrushSorrel]))
+        Part->SetCullDistances(0, 5300);
+    Part->SetNumCustomDataFloats(1);
+    Part->AddInstances(Transforms, false, false, false);
+    // Wind takes height in metres. Field plants retain the source
+    // dimensions, whereas the trees use normalized one-metre bounds.
+    const double Unit = bSward || Brush.Contains(Key) ? .02 * Model.GetBounds().BoxExtent.Z : 1.;
+    for (int32 Index = 0; Index < Transforms.Num(); ++Index)
+        Part->SetCustomDataValue(Index, 0, Unit * Transforms[Index].GetScale3D().Z, false);
+    Part->SetBoundsScale(1.06f);
+    Part->SetEvaluateWorldPositionOffset(!bSceneryStill);
+    // The engine sorts a new batch in the background and draws none of it until then. A tree that
+    // starts to fall would blink out, so sort a few plants at once.
+    if (Transforms.Num() <= 16) Part->BuildTreeIfOutdated(false, true);
+    Part->RegisterComponent();
+    return Part;
+}
+
+void AOpenLegendScene::FSceneryArt::Load()
+{
+    Paths.Reset();
+    TreeForms.Reset();
+    TArray<FString> Bindings;
+    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("Scenery"), Bindings, GGameIni);
+    for (const FString& Binding : Bindings)
+    {
+        FString Key, Path;
+        if (Binding.Split(TEXT("|"), &Key, &Path)) Paths.Add(MoveTemp(Key), MoveTemp(Path));
+    }
+    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("TreeForm"), Bindings, GGameIni);
+    for (const FString& Binding : Bindings)
+    {
+        TArray<FString> Parts;
+        if (Binding.ParseIntoArray(Parts, TEXT("|")) != 4) continue;
+        FTreeFamily Family;
+        Family.CanopyMetres = FCString::Atod(*Parts[1]);
+        Parts[2].ParseIntoArray(Family.Understory, TEXT(","));
+        Parts[3].ParseIntoArray(Family.Canopy, TEXT(","));
+        if (!Family.Understory.IsEmpty() && !Family.Canopy.IsEmpty())
+            TreeForms.Add(Parts[0], MoveTemp(Family));
+    }
+}
+
+// Choose by the planted foot, so streaming or adding a neighbour cannot
+// change the silhouette. The same rule covers trees beyond the map.
+uint32 AOpenLegendScene::FSceneryArt::FootHash(const FVector& Foot)
+{
+    return HashCombine(GetTypeHash(FMath::RoundToInt(Foot.X * 100.)),
+        GetTypeHash(FMath::RoundToInt(Foot.Z * 100.)));
+}
+
+// The glTF importer puts source X along Unreal X. ToScene puts it along -Y.
+double AOpenLegendScene::FSceneryArt::Bearing(const FSceneryPlacement& Placement)
+{
+    const FVector& Foot = Placement.Foot;
+    return -90.0 - FMath::Sin(Foot.X * 12.9898 + Foot.Z * 78.233 + Placement.Seed) * 360.0;
+}
+
+const FString& AOpenLegendScene::FSceneryArt::VisibleKey(const FSceneryPlacement& Placement) const
+{
+    const auto* Family = TreeForms.Find(Placement.Key);
+    if (!Family) return Placement.Key;
+    const auto& Forms = Placement.Height < Family->CanopyMetres ? Family->Understory : Family->Canopy;
+    return Forms[FootHash(Placement.Foot) % Forms.Num()];
 }

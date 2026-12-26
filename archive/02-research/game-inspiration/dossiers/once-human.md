@@ -779,6 +779,18 @@ Open Legend research/design should distinguish:
 - shallow AI hidden behind spectacular art;
 - NetEase/Starry's protected anomalies, characters, scenarios or visual designs.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players chop and mine with tools, or use helpers such as the Logging Beaver. In March 2026 some trees became a threat. A Morphic Tree hides in a corrupted grove. Each tree cut worsens the player's hallucinations but also points toward the creature, and beating it yields a large amount of wood. [Version 2.3.5](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1827626365767734) The October 2026 Misty Marsh has giant trees that cannot be felled, though their trunks and canopies hold materials. [Isles of Abyss preview](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846651706680362)
+
+**What comes back.** One fan guide gives 5–15 minutes for ore and 20 minutes for large ancient trees. [Oncehuman.wiki](https://www.oncehuman.wiki/guides/resources.html) These are unverified, and no developer figure was found.
+
+**What goes wrong.** In a thread begun in July 2024, players reported trees returning through foundations. One found a whole base regrown in the morning. Another had a palm blocking three floors of doors, and one said they would not buy housing items while this continued. [Steam](https://steamcommunity.com/app/2139460/discussions/0/6256146068609888482/) Distant views also failed: an October 2026 fix covered felled trees that still appeared from far away. [3.1.1 fixes](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847286114032188)
+
+**Offline protection.** The same March 2026 update raised maximum territory reinforcement from 24 to 72 hours, explicitly to cover time offline. [Version 2.3.5](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1827626365767734)
+
+**Interpretation:** Fast regrowth helps crowded servers but breaks trust when it ignores a home. Clearing land should last while someone is using it. A rare dangerous grove is a good example of gathering that changes what the player pays attention to. The counterexample is the giant tree: an uncuttable object can still be useful, but it breaks a promise that every reachable tree can be cut unless the game explains the exception.
+
 ## R14 — sources, preservation, routes and requirement map
 
 ### Prior-owner / preservation check

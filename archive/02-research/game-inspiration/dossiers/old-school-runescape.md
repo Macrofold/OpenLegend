@@ -219,6 +219,48 @@ After the dog-shelter quest, a player nurtures a puppy and later brings the grow
 
 **Do not copy the grind uncritically.** Long-lived accomplishment depends on durable value, not solely on time required. A simulation with autonomous agents also changes the economics: labour that a human MMO treats as scarce attention may become cheap delegated computation.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+Numbers below come from the community wiki as read on December 25, 2026, unless a Jagex post is named. The wiki's timing tables are community-maintained.
+
+**What the player does.** Click a tree while carrying an axe. The character chops until the inventory fills or the tree falls. The game [rolls for a log every 4 game ticks, or 2.4 seconds](https://oldschool.runescape.wiki/w/Forestry). Level, axe and tree type set the odds, and [low trees can reach 100% success](https://oldschool.runescape.wiki/w/Woodcutting). The player then burns, fletches, banks or drops the logs. A higher level gives access to new trees and faster logs, not more wood per swing.
+
+**Before June 28, 2023.** Trees that gave more than one log had a [1 in 8 chance to fall with each log](https://oldschool.runescape.wiki/w/Update:Forestry:_The_Way_of_the_Forester_-_Overview). Jagex wrote there that this made chopping alone the better choice, so competition was fierce and the skill solitary.
+
+**After the Forestry update.** The tree now has a [timer that starts at the first cut and refills when nobody is cutting](https://oldschool.runescape.wiki/w/Woodcutting). Ten seconds of chopping is undone by ten seconds of rest. When the timer reaches zero, the next successful log fells the tree.
+
+| Tree | Standing time while cut | Time until it returns |
+| --- | --- | --- |
+| Oak | 27 seconds | 8.4 seconds |
+| Maple | 1 minute | 35.4 seconds |
+| Yew | 1 minute 54 seconds | 59.4 seconds |
+| Magic | 3 minutes 54 seconds | 1 minute 59.4 seconds |
+| Redwood | 4 minutes 24 seconds | 1 minute 59.4 seconds |
+
+[Source table](https://oldschool.runescape.wiki/w/Forestry). Each person at a shared tree also gets [an invisible +1 Woodcutting level per person there, up to +10](https://oldschool.runescape.wiki/w/Woodcutting). Ordinary starter trees, the Woodcutting Guild and player-farmed trees are excluded. In the [official poll](https://oldschool.runescape.wiki/w/Poll:Forestry:_The_Way_of_the_Forester_-_Gameplay_%26_Rewards), 87.2% approved the timer and 80.2% approved the group bonus.
+
+**Mining keeps the older competitive rule.** A rock [turns grey after its ore is taken](https://oldschool.runescape.wiki/w/Mining). Iron returns in about 5 seconds and runite in 12 minutes. For the slow rocks, the same page says changing server is often faster than waiting. Two activities avoid this:
+
+- **Motherlode Mine:** a vein runs out [23–27 seconds after anyone first mines it, or 36–40 seconds upstairs](https://oldschool.runescape.wiki/w/Motherlode_Mine). Ore is washed in a shared machine that breaks for everyone and is repaired for everyone. The guide therefore recommends busy servers, despite the crowding.
+- **Shooting Stars:** a star lands [roughly every 90 minutes per server](https://oldschool.runescape.wiki/w/Shooting_Stars). Each of its layers lasts exactly 7 minutes however many people mine it. It needs a click about every 7 minutes.
+
+**Small surprises.** On most trees a bird's nest falls at [1 in 256 per log](https://oldschool.runescape.wiki/w/Bird_nest), with a chirp, and may hold seeds, a ring or an egg. [Redwoods do not drop ordinary nests](https://oldschool.runescape.wiki/w/Woodcutting). Gems have a [1 in 256 chance per mining attempt](https://oldschool.runescape.wiki/w/Mining). Forestry adds [nine group events](https://oldschool.runescape.wiki/w/Forestry), such as tending a sapling or chopping moving roots, with 40–120 seconds between them. Event chance doubles with ten or more people compared with one.
+
+**What went wrong.** The second phase, in October 2023, required players to craft a separate item to trigger many events. [PC Gamer reported](https://www.pcgamer.com/timb-err-old-school-runescapes-new-forestry-update-gets-panned-for-being-too-convoluted-for-its-own-good/) that the official post had only 36% upvotes on Reddit, with complaints about currencies, recipes and upkeep around a simple activity. Jagex [removed the event-triggering items on February 14, 2024](https://oldschool.runescape.wiki/w/Forestry), and converted the leftovers to coins. Players also changed servers to chase events. Jagex said it [did not want to forbid this entirely](https://osrs.game/Forestry-PartOne), but later required people to have been chopping nearby. In January 2025 it fixed the extra events that server changes produced.
+
+**Low attention and high attention coexist.** Redwoods need [very little attention](https://oldschool.runescape.wiki/w/Pay-to-play_Woodcutting_training), while the same guide lists click-heavy methods reaching about 255,000 experience per hour. In the pre-poll survey, players asked for Forestry to pay [more than idle redwoods and far less than the click-heavy methods](https://oldschool.runescape.wiki/w/Update:An_Update_On_Forestry). They also objected to violent events interrupting a peaceful job.
+
+**Interpretation:** Four lessons could transfer.
+
+1. Measure a shared tree so that a second person is welcome. A visible group benefit is stronger than good manners.
+2. Keep the basic job to one click and put optional involvement on top. Do not add ingredients or upkeep to it.
+3. Rare finds and sounds let people look away without missing much.
+4. Shared upkeep, like the washing machine, can turn a crowd from a cost into a help.
+
+The counterexample is finite wood. In this model each chopper rolls for logs separately while the timer runs at one speed, so ten people draw far more wood from one tree than one person does. That works because the tree is back within two minutes. A tree with a fixed amount of wood that stays cut cannot copy the rule. Its helpers need another benefit, such as faster felling, safer control of the fall, or shared hauling. The refill rule has the same limit: a half-cut real tree should keep its notch.
+
+**Limits:** Reddit threads could not be read directly, so the player reaction to Forestry rests on PC Gamer, Jagex and the poll. No measured effect of Forestry on log prices was found.
+
 ## 22. Requirement, inventory and preservation review
 
 | Requirement | Substantive coverage |

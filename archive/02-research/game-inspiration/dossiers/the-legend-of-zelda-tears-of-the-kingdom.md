@@ -247,6 +247,14 @@ On the device guide, `lyle_catcliffe` reports on May 30, 2023 that substantial p
 
 These are comparative hypotheses, not permission to implement construction, copy named powers/assets or change Open Legend's architecture.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Developer account.** At GDC 2024 Nintendo's Takuhiro Dohta and Takahiro Takayama described why the sequel moved to physics for every movable object. [Game Developer's report](https://gamedeveloper.com/programming/how-nintendo-did-the-impossible-with-tears-of-the-kingdom-s-physics-system) says early gears and gates followed hand-made animation and behaved as if they had infinite mass. They broke regularly when they met freely moving objects, so the team dropped that mixture. Mass came from an object's shape and material, but was then adjusted by feel. Boards, stone slabs and plates were made thicker than real ones so players could see and handle them.
+
+**Trees and ore.** The Zelda Wiki [tree page](https://zeldawiki.wiki/wiki/Tree) documents the felling rule (thin and medium trees fall, thick ones do not) for *Breath of the Wild*. Its sequel entry covers fruit, nuts and tree-shaped monsters, not felling limits. A sequel [ore guide](https://www.gamerevolution.com/guides/940313-zelda-tears-of-the-kingdom-when-ore-deposits-respawn), seen only as a search excerpt, says deposits have a random chance of returning each minute rather than a fixed timer. That matches the datamined rule for the earlier game, but sequel data was not checked.
+
+**Interpretation:** If a log can fall against a wall, a bridge or a person, all of them need compatible physical rules; one animated exception can cause visible failures. Readable proportions matter more than exact dimensions. This was a single-player game on one machine, so it does not show that the same freedom can be saved and agreed between many players. Open Legend should decide the final resting place on the server and keep freely moving pieces few.
+
 ## Annotated source register
 
 All accessed **September 26, 2026**, either in the original pass or the expressly labeled follow-up. Interviews establish creator accounts; products establish marketed features; reviews establish individual reception; guides and labeled community documents establish observed rules. None is a code audit. Embedded footage was not watched. Reading a guide does not imply reading every outbound link or testing all permutations.

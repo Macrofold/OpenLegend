@@ -188,7 +188,8 @@ pub use player::{
     InspectedRecipeRecord, RuntimeCatalogueOffer, RuntimeFollowOffer, RuntimeWorldStorage,
 };
 pub use player::{OBJECT_HISTORY_SELECTION, RuntimeObjectHistoryEntry, RuntimeObjectHistoryRead};
-pub use player::{RuntimeActionCatalogue, RuntimeCoachingOffer, RuntimePracticeOffer, RuntimeRangedChoice};
+pub use crate::scenery::SceneryChangeView;
+pub use player::{RuntimeActionCatalogue, RuntimeCoachingOffer, RuntimePracticeOffer, RuntimeRangedChoice, RuntimeSceneryOffer};
 pub use player::{
     RuntimeOfferCursor, RuntimeOfferPage, RuntimeOfferProblem, RuntimeOfferSelection,
     RuntimeOfferSource,

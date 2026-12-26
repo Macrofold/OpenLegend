@@ -1071,16 +1071,16 @@ const placeFire: Form = {
       site = subject && constructionProfile(subject.world)?.profile.suggested;
     return {
       id: this.id,
-      label: 'Place a fire at the selected construction site',
+      label: 'Build at the selected construction site',
       description: BASE_COMMAND_DESCRIPTIONS['place-hearth']!,
       requires: ['place-hearth'],
       fields: {
         definitionId: choiceField(
-          'Fire construction',
-          Object.values(world.hearthDefinitions ?? {}).map((definition) => ({
-            value: definition.id,
-            label: definition.actionLabel,
-          })),
+          'What to build',
+          // RCR-L09: residents don't build workshops or walls yet.
+          Object.values(world.hearthDefinitions ?? {})
+            .filter(({ station, wall }) => !station && !wall)
+            .map(({ id, actionLabel }) => ({ value: id, label: actionLabel })),
         ),
         site: choiceField(
           'Personally visible site',

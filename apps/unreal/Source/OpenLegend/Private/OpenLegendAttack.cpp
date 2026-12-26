@@ -333,6 +333,8 @@ bool FOpenLegendAttack::UsesDeliberateAim(EOpenLegendAimInput Input) const
 
 bool FOpenLegendAttack::HasPointStrike() const { return IsPointStrike(AimSource()); }
 
+bool FOpenLegendAttack::HasRangedSource() const { return IsRanged(AimSource()); }
+
 bool FOpenLegendAttack::HasPreparedPointStrike() const
 {
     return Attempt && IsPointStrike(Attempt->Source);

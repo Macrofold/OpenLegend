@@ -368,6 +368,18 @@ After constructing the Fort's Command Centre, the player reaches several establi
 
 **Do not finance the game by preserving bad friction.** A sold workaround can constrain future improvements. This is a design warning, not a claim that every paid convenience is harmful or that RuneScape's private finances were reconstructed.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Click a rock and leave the character swinging every 2.4 seconds. Each swing fills a progress bar, and a full bar gives one ore. Clicking again restores stamina. Sometimes [a nearby rock sparkles, and moving to it gives one swing worth 4 to 6 times normal](https://runescape.wiki/w/Mining). These sparkles are private to each player and return 24–36 seconds after use. A weaker pickaxe still works on a hard rock, only more slowly.
+
+**What changed.** Before January 7, 2019, one ore emptied most rocks for everybody. The rework [stopped most rocks running out, chiefly to end competition](https://runescape.wiki/w/Mining_and_Smithing_rework). Jagex [advertised completely idle mining at modest rates](https://secure.runescape.com/m=news/mining-and-smithing-rework), with better pay for attention.
+
+**What went wrong.** On October 28, 2019, [Jagex said](https://secure.runescape.com/m=news/mining--smithing---stone-spirit-and-component-fixes) idle mining had flooded the game with near-effortless ore and kept prices low. Many more people mined, but demand from Smithing did not grow to match. Idle mining gave about 40% of the active rate; the plan was to cut it to about 10%, partly to discourage people running several idle accounts. The [February 3, 2020 update](https://secure.runescape.com/m=news/patch-notes---0302) reduced a swing at zero stamina from 80% to 20% strength. It also hurt half-attentive players by 10–20%, so [Jagex restored their full rate while any stamina remained](https://devtrackers.gg/runescape/p/fd8e8868-mining-fixes-to-changes) and kept the penalty at zero.
+
+**Trees took another path.** Most RuneScape 3 trees still have a [12.5% chance to fall with each log](https://runescape.wiki/w/Woodcutting). Eternal magic trees instead stand for a fixed five minutes, shown on a bar. The wiki also says the price of yew logs [usually follows the number of bots cutting them](https://runescape.wiki/w/Yew_logs), and that prices jumped when bots were nearly removed in December 2007.
+
+**Interpretation:** Three lessons could transfer. Keep partial progress so that no swing is wasted. Pay attention with an occasional visible opportunity, not constant clicking. Judge gathering together with the demand for what it produces. The counterexample is removing depletion altogether: it ended rock-stealing, but idle labour then had no natural limit. This matters more in a world where NPCs also work without tiring of it. Rock that never regrows is the opposite choice, so it avoids the flood but brings the competition back.
+
 ## 37. Requirement, preservation and access review
 
 | Requirement | Substantive owner |

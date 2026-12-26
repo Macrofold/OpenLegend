@@ -36,6 +36,8 @@ These conclusions synthesize the evidence linked in the chapters. They are resea
 | [05 — Open Legend lessons](pax-dei/05-openlegend-lessons.md) | What should this change about how we evaluate the first playable, independent people, shelters, economics, continuity, art, marketing and service costs? Links to existing owners. |
 | [06 — Evidence and coverage](pax-dei/06-evidence-and-coverage.md) | How was the research conducted? Where are R01–R15 covered, what could not be established, and which primary sources and presentations are worth reading next? |
 
+**Added December 25, 2026:** [Gathering, regrowth and destruction](pax-dei/01-gameplay-and-world.md#gathering-regrowth-and-destruction--december-25-2026-addition).
+
 For a short route, read this page, chapter 00, the concrete instance failures in chapter 02, the reception synthesis in chapter 04, and chapter 05. For the complete study, read all seven chapters in order.
 
 ## Version and evidence discipline

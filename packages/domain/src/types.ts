@@ -41,6 +41,13 @@ export interface Ammunition {
   /** Game-relative penetration budget for each point of harm. */
   penetrationPerHarm?: number;
 }
+/** What a worn piece takes off a blow: `stops` for each blow that lands on a region it
+ * `covers`, and `share` of the body for a blow with no exact place. */
+export interface ArmorProfile {
+  covers: string[];
+  stops: number;
+  share: number;
+}
 export interface ItemDefinition extends Named {
   /** Optional authored monetary estimate for one item. It is never a trade precondition. */
   unitValue?: { unit: string; amount: number };
@@ -57,6 +64,7 @@ export interface ItemDefinition extends Named {
   melee?: import('./strikes.js').MeleeProfile;
   execution?: import('./combat-execution.js').AttackExecutionProfile;
   equipment?: import('./equipment.js').EquipmentProfile;
+  armor?: ArmorProfile;
   contactDefense?: import('./contact-defense.js').ContactDefenseProfile;
   /** Consumed by the installed item-handling mechanic; absent means not portable. */
   portable?: boolean;
@@ -134,6 +142,14 @@ export interface AuthoredRecipeProvenance {
   source: 'authored-world';
   profile: { id: string; version: number };
 }
+/** Several methods can make one shape in different materials. Only the player's list reads this. */
+export interface MethodVariant {
+  shape: string;
+  shapeName: string;
+  material: string;
+  materialName: string;
+  order: number;
+}
 /** Trusted authored conversion, never an option in player-generated family JSON. */
 export interface FixedTransformDefinition {
   id: string;
@@ -144,6 +160,9 @@ export interface FixedTransformDefinition {
   inputs: RecipeInput[];
   retainedTools: Array<{ role: string; quantity: number; allowedDefinitionIds: string[] }>;
   outputs: Array<{ port: string; definitionId: string; quantity: number }>;
+  /** The kind of placed piece that must be in reach, or null for work by hand. */
+  station: string | null;
+  variant?: MethodVariant;
 }
 export interface RecipeDefinition {
   name: string;
@@ -451,6 +470,8 @@ export interface Entity extends Named {
     | 'animal'
     | 'resource'
     | 'campfire'
+    | 'workshop'
+    | 'wall'
     | 'remains'
     | 'item-pile'
     | 'item'
@@ -601,6 +622,10 @@ export interface WorldState {
   /** Deadline authority is owned by participation, separate from operational presence. */
   exitExposures?: Record<string, number>;
   resourceReservations?: Record<string, import('./resource-claims.js').ResourceReservation>;
+  /** Trees, rocks and supplies that differ from the created map. Only the running
+   * game writes them. docs/projects/destructible-environment-tech-design.md#saved-state */
+  sceneryChanges?: Record<string, unknown>;
+  supplyClocks?: Record<string, unknown>;
   /** Pending offers only, bounded per offerer; saved with the world settings record. */
   itemOffers?: Record<string, import('./handover.js').ItemOffer>;
   /** Revocation references retained independently of remembered terms. */

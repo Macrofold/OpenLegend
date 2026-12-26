@@ -90,7 +90,6 @@ pub fn catalogue_facts(
     material: &JsText,
     target: &JsText,
 ) -> [(&'static str, JsText); 3] {
-    let duration = work_time(work_seconds);
     let amount = format!("{yield_units} ");
     [
         ("Target", target.clone()),
@@ -98,6 +97,11 @@ pub fn catalogue_facts(
             &WORDS.menu_yield_name,
             JsText::concat(&[&amount.into(), material]),
         ),
-        (&WORDS.menu_time_name, duration.into()),
+        time_fact(work_seconds),
     ]
+}
+
+/// The one line in which menus state how long outdoor work takes.
+pub fn time_fact(work_seconds: f64) -> (&'static str, JsText) {
+    (&WORDS.menu_time_name, work_time(work_seconds).into())
 }

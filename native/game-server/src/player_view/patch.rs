@@ -136,8 +136,10 @@ fn same_output(
         .changed()
         && before.contacts.entities == after.contacts.entities
         && before.own.communication_references == after.own.communication_references
-        && same_recipes(&before.own, &after.own)
+        && before.own.recipes == after.own.recipes
+        && before.own.supplies == after.own.supplies
         && before.own.map_markers == after.own.map_markers
+        && before.scenery == after.scenery
         && before.host.history.places_revision == after.host.history.places_revision
         && before.host.history.plots_revision == after.host.history.plots_revision
         && before.events.journal() == after.events.journal()
@@ -146,10 +148,6 @@ fn same_output(
             || before.host.telemetry.ai == after.host.telemetry.ai)
         && before.host.milestones == after.host.milestones
         && before.host.persistence == after.host.persistence
-}
-
-fn same_recipes(before: &PreparedSelf, after: &PreparedSelf) -> bool {
-    before.recipes == after.recipes
 }
 
 #[derive(Serialize)]
@@ -305,8 +303,13 @@ impl Serialize for GamePatch<'_> {
                 &after.own.communication_references,
             )?;
         }
-        if !same_recipes(&before.own, &after.own) {
+        if before.own.recipes != after.own.recipes {
             map.serialize_entry("recipes", &after.own.recipes)?;
+        }
+        if before.own.supplies != after.own.supplies {
+            map.serialize_entry("craftStock", &after.own.supplies.loose())?;
+            map.serialize_entry("wornStock", &after.own.supplies.worn())?;
+            map.serialize_entry("stationsInReach", &after.own.supplies.stations)?;
         }
         if before.host.command_epoch != after.host.command_epoch {
             map.serialize_entry("commandEpoch", &after.host.command_epoch)?;
@@ -327,6 +330,10 @@ impl Serialize for GamePatch<'_> {
         }
         if self.clock.changed() {
             map.serialize_entry("clock", &self.clock)?;
+        }
+        // The whole list again: it changes a few times for each tree, not each blow.
+        if before.scenery != after.scenery {
+            map.serialize_entry("scenery", &after.scenery)?;
         }
         if self.player.changed() {
             map.serialize_entry("player", &self.player)?;

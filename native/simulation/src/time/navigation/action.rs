@@ -334,7 +334,7 @@ impl PreparedActionNavigation {
             // a tie, incomplete search or failure. A later map or body change
             // invalidates this proof, so follow ordinary refresh instead.
             let replans = action.replans;
-            let grid = &core.state.installed.geometry.travel;
+            let grid = core.state.travel();
             let faster = current
                 && matches!(&self.result, ActionNavResult::Ready { travel, .. }
                 if travel.seconds
@@ -461,7 +461,7 @@ impl PreparedActionNavigation {
                 }
                 if action.avoid_exposure {
                     // Reprice the retained primary at the same pace as the alternative.
-                    let grid = &core.state.installed.geometry.travel;
+                    let grid = core.state.travel();
                     let quickest = grid.path(&self.request.from, &action.path).at_pace(pace);
                     let alternative = ready.map(|(_, cost)| cost);
                     let incomplete = choice.incomplete

@@ -112,6 +112,12 @@ pub(super) fn event_text(
         )
         .into());
     }
+    // Armor speaks only to the person wearing it.
+    if evidence.target_id.as_deref() == Some(evidence.actor_id.as_str())
+        && let Some(EventScalar::Text(armor)) = evidence.data("armor")
+    {
+        return Ok(JsText::concat(&[&rendered, &" ".into(), armor]));
+    }
     Ok(rendered)
 }
 

@@ -13,8 +13,8 @@ workBatches:
   automaticToolLabel: Choose best available once
   help: >-
     Run only the chosen batches. Each checks its own materials and tool. Stop
-    keeps completed goods and spent materials. No other source or tool is
-    substituted; finishing never restarts.
+    keeps completed goods and every material not yet used. No other source or
+    tool is substituted; finishing never restarts.
 meal:
   conditionId: base:chosen-meal
   maximumUnits: 16
@@ -36,7 +36,7 @@ workRequests:
   craft:
     id: base:repeat-craft
     label: Craft a chosen number of batches
-    description: Repeat one known method for a chosen finite count. Each batch spends its own inputs and uses the chosen kept tools. Stop on a blocker; never choose another method or tool.
+    description: Repeat one known method for a chosen finite count. Each batch uses up its own materials when it finishes, and uses the chosen kept tools. Stop on a blocker; never choose another method or tool.
     selectionLabel: Known method
   meal:
     id: base:eat-meal
@@ -48,15 +48,22 @@ catalogue:
   allLabel: All purposes
   defaultCategoryId: tools
   categories:
+    - { id: tools, label: Tools, icon: category.tools }
+    - { id: weapons, label: Weapons, icon: category.melee-weapons }
+    - { id: armor, label: Armor, icon: body.outer-torso }
+    - { id: storage, label: Storage, icon: category.containers }
+    - { id: materials, label: Materials, icon: category.materials }
+    - { id: jewelry, label: Jewelry, icon: ui.special }
+    - { id: melting, label: Melting, icon: action.fire }
     - { id: food-fire, label: Food and fire, icon: category.survival }
-    - { id: tools, label: Tools and carrying, icon: category.tools }
-    - { id: camp, label: Camp components, icon: category.materials }
+    - { id: camp, label: Building parts, icon: ui.build }
+  # The generator adds one rule for each metal method: ../../metalwork.ts
   rules:
     - { categoryId: camp, kind: transform, id: 'base:trim-canopy-post' }
     - { categoryId: camp, kind: transform, id: 'base:dress-tall-canopy-post' }
     - { categoryId: camp, kind: transform, id: 'base:weave-roof-mat' }
-    - { categoryId: camp, kind: transform, id: 'base:clean-fibers' }
-    - { categoryId: camp, kind: transform, id: 'base:twist-cord' }
+    - { categoryId: materials, kind: transform, id: 'base:clean-fibers' }
+    - { categoryId: materials, kind: transform, id: 'base:twist-cord' }
     - { categoryId: camp, kind: transform, id: 'base:trim-camp-post' }
     - { categoryId: camp, kind: transform, id: 'base:trim-camp-gate-post' }
     - { categoryId: camp, kind: transform, id: 'base:weave-wattle-panel' }
@@ -64,6 +71,42 @@ catalogue:
     - { categoryId: camp, kind: transform, id: 'base:weave-sliding-gate' }
     - { categoryId: camp, kind: transform, id: 'base:weave-gate-access-panel' }
     - { categoryId: tools, kind: transform, id: 'base:knap-cutting-stone' }
-    - { categoryId: tools, kind: transform, id: 'base:trim-club' }
+    - { categoryId: weapons, kind: transform, id: 'base:trim-club' }
+    - { categoryId: tools, kind: transform, id: 'base:make-flint-axe' }
+    - { categoryId: tools, kind: transform, id: 'base:make-stone-axe' }
+    - { categoryId: tools, kind: transform, id: 'base:make-stone-maul' }
+    - { categoryId: food-fire, kind: transform, id: 'base:split-pole' }
     - { categoryId: food-fire, kind: family, id: 'base:fishing-line' }
-    - { categoryId: camp, kind: family, id: 'base:cordage' }
+    - { categoryId: materials, kind: family, id: 'base:cordage' }
+    - { categoryId: weapons, kind: family, id: 'base:flex' }
+    - { categoryId: weapons, kind: family, id: 'base:swing' }
+    - { categoryId: weapons, kind: family, id: 'base:arrow' }
+    - { categoryId: armor, kind: family, id: 'base:shield' }
+    - { categoryId: storage, kind: family, id: 'base:woven-container' }
+    - { categoryId: materials, kind: transform, id: 'base:burn-charcoal' }
+    - { categoryId: materials, kind: transform, id: 'base:bake-bricks' }
+    - { categoryId: materials, kind: transform, id: 'base:split-planks' }
+    - { categoryId: materials, kind: transform, id: 'base:tan-leather' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-bronze' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-iron' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-steel' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-silver' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-gold' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-skysteel' }
+    - { categoryId: materials, kind: transform, id: 'base:smelt-orichalcum' }
+    - { categoryId: armor, kind: transform, id: 'base:make-leather-cap' }
+    - { categoryId: armor, kind: transform, id: 'base:make-leather-coat' }
+    - { categoryId: armor, kind: transform, id: 'base:make-leather-leggings' }
+    - { categoryId: storage, kind: transform, id: 'base:make-leather-pack' }
+    - { categoryId: storage, kind: transform, id: 'base:make-wooden-chest' }
+    - { categoryId: storage, kind: transform, id: 'base:make-iron-bound-chest' }
+    - { categoryId: storage, kind: transform, id: 'base:make-clay-jar' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-silver-earrings' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-silver-pendant' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-silver-circlet' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-gold-earrings' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-gold-pendant' }
+    - { categoryId: jewelry, kind: transform, id: 'base:make-gold-crown' }
+    - { categoryId: melting, kind: transform, id: 'base:melt-iron-bound-chest' }
+    - { categoryId: melting, kind: transform, id: 'base:melt-silver-circlet' }
+    - { categoryId: melting, kind: transform, id: 'base:melt-gold-crown' }

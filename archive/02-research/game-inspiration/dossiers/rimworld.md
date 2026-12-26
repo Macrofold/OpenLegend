@@ -652,6 +652,29 @@ Recommended order for understanding RimWorld without needing dozens of hours:
 
 **Spoilers:** the detailed Anomaly endgame and Odyssey late-game machine-hive content are better avoided before playing those expansions. This dossier names their structural existence but does not reproduce encounter-by-encounter resolutions. Royalty/Ideology ending premises are summarized at a high level because they are openly described on official product pages.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope and version.** Community wiki pages read December 25, 2026. The precept page's history reaches 1.6.4850 and the tree table includes Odyssey biomes. The figures are wiki-documented game data. No timed test was run.
+
+**What the player does.** The player marks trees to chop, or sows them in a growing zone. Sowing needs a research project and a grower with Plants 6. Trees must stand at least one tile apart, cannot grow under a roof, and stop growing below 0 °C. [Cutting at 40% growth returns 50% of the yield](https://rimworldwiki.com/wiki/Trees). A living tree can also be dug up and moved, but it dies after seven days unless replanted, a feature added in 1.3.
+
+**How long it takes.** The same table lists growth in ideal days and in actual days, since trees rest at night:
+
+| Tree | Ideal days | Actual days | Wood |
+| --- | --- | --- | --- |
+| Poplar | 15.05 | 27.78 | 27 |
+| Birch, pine | 20 | 36.92 | 27 |
+| Oak | 30 | 55.38 | 46 |
+| Cypress | 35 | 64.61 | 60 |
+
+**What remains.** A stump stays after chopping and rots away within days unless someone clears it. Fire leaves burnt trunks.
+
+**What goes wrong.** The wiki says unmanaged colonists sow trees in wasteful patterns, so players build one-tile zones or forbidden floor plans to force a grid.
+
+**Who cares.** With Ideology, a belief can disapprove of cutting at three strengths. [Under the strictest, believers will not cut, a felled tree gives the colony −4 mood for three days, and the cutter loses 10 opinion. The middle level gives the cutter −10 mood, other believers −2, and −5 opinion](https://rimworldwiki.com/wiki/Precepts). A separate belief that trees are desired gives −5 to +9 mood for how wooded the map is and 0 to −20 for how many were chopped in the last quadrum.
+
+**Interpretation:** Three lessons transfer. First, separate two feelings: anger at the act and its doer, and sadness about how bare the land has become. The second lets a slow loss matter without a complaint per tree. Second, let early cutting yield something but clearly less, so impatience is a real choice. Third, workers who plant need a sensible spacing rule of their own, or players must micromanage them.
+
 ## 26. Requirement map
 
 ### September 27 requirements-and-corrections audit

@@ -120,7 +120,7 @@ Burning timber is not automatically eligible for the current plain-material Add 
 
 When a later supported thermal profile affects a DG13 shelter support, construction must apply that shelter's existing failure contract: coverage ends at the actual support failure and its selected light cloth lowers recoverably without injuring or blocking occupants. This does not grant fire behavior to cloth, qualify arbitrary wooden posts, or extend harmless collapse to heavy structures. The first wall and bowl do not require that later combination.
 
-Geometry matters before and after damage. A supported stone obstruction can stop a path; a real gap can separate targets; removing a panel can expose a new neighbor. A noncombustible material is not automatically a perfect barrier: only the first specifically supported stone form has the declared blocking behavior. Decorative trees remain decorative and do not become millions of burnable objects because their artwork resembles wood.
+Geometry matters before and after damage. A supported stone obstruction can stop a path; a real gap can separate targets; removing a panel can expose a new neighbor. A noncombustible material is not automatically a perfect barrier: only the first specifically supported stone form has the declared blocking behavior. Decorative trees remain decorative and do not become millions of burnable objects because their artwork resembles wood. [Reachable trees](../features/destructible-environment/README.md) can be cut but do not burn. Burning them needs [its own design](../features/destructible-environment/open-questions.md#design-tasks). Anything that can both burn and be struck has one integrity.
 
 ## 8. Moisture shares the existing material owner
 

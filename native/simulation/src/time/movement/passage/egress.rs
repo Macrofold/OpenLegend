@@ -130,7 +130,7 @@ impl PassageDecisions {
                             .map(|w| w.since)
                     };
                     let body = e.travel_body_profile();
-                    let grid = &state.installed.geometry.travel;
+                    let grid = state.travel();
                     let mut last = &start;
                     let mut travelled = 0.;
                     for waypoint in path {
@@ -210,9 +210,7 @@ impl PassageDecisions {
                 let from = approach.from.point();
                 let distance = approach.distance
                     + state
-                        .installed
-                        .geometry
-                        .travel
+                        .travel()
                         .segment(
                             &approach.from.surface_id,
                             from,

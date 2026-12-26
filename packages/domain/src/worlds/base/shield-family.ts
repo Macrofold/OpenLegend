@@ -91,7 +91,7 @@ export const BASE_SHIELD_FAMILY: RecipeFamilyDescriptor = {
     guidance: [
       'Use three rigid body items and two binding items. Guard timing and exclusive physical action rules are fixed by this world.',
       `Choose injury reduction ${rules.minimumReduction}–${rules.maximumReduction} and front coverage ${rules.minimumCoverage}–${rules.maximumCoverage} degrees.`,
-      'Crafting spends real inputs at work start and produces one shield. Guard is a separate finite choice.',
+      'Crafting uses real inputs when the work is finished and produces one shield. Guard is a separate finite choice.',
     ],
     rules: { ...rules, guard: BASE_GUARD_PROFILE, equipment: BASE_SHIELD_EQUIPMENT },
   },

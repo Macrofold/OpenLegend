@@ -121,6 +121,8 @@ export function nativeDefinitionInputs(
     hearthPlacement: world.hearthPlacement === null ? null : policy(world.hearthPlacement),
     fireCare:
       world.fireCare === null ? null : definition(world.fireCare, definitionPin(world.fireCare)),
+    scenery:
+      world.scenery === null ? null : definition(world.scenery, definitionPin(world.scenery)),
     observationRules: definition(world.observationRules, definitionPin(world.observationRules)),
     eventAppraisalRules: definition(
       world.eventAppraisalRules,
