@@ -60,7 +60,7 @@ metals:
     working: forging
     toolSpeed: 2
     armorStops: 3.5
-    shield: { reduction: 0.6, coverageDegrees: 125 }
+    shield: { reduction: 0.65, coverageDegrees: 125 }
     pace: 1
     weight: 1
     makes: *common
@@ -71,7 +71,7 @@ metals:
     working: forging
     toolSpeed: 2.5
     armorStops: 4.5
-    shield: { reduction: 0.65, coverageDegrees: 130 }
+    shield: { reduction: 0.72, coverageDegrees: 130 }
     pace: 1
     weight: 1
     makes: *common
@@ -93,7 +93,7 @@ metals:
     working: forging
     toolSpeed: null
     armorStops: 6
-    shield: { reduction: 0.75, coverageDegrees: 140 }
+    shield: { reduction: 0.8, coverageDegrees: 140 }
     pace: 0.75
     weight: 0.5
     makes: [knife, sword, spear, helm, breastplate, greaves, shield]

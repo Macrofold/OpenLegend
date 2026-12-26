@@ -152,9 +152,11 @@ For a blow with no exact place, the head counts for 8% of the body, the middle f
 | ---------- | -----------------------: | -----: |
 | Wood       |                      50% |   120° |
 | Bronze     |                      55% |   120° |
-| Iron       |                      60% |   125° |
-| Steel      |                      65% |   130° |
-| Orichalcum |                      75% |   140° |
+| Iron       |                      65% |   125° |
+| Steel      |                      72% |   130° |
+| Orichalcum |                      80% |   140° |
+
+An iron sword's 12 becomes 6 behind wood, 5 behind bronze, 4 behind iron, 3 behind steel and 2 behind orichalcum, so each better shield is felt.
 
 ## Leather, storage and jewelry
 

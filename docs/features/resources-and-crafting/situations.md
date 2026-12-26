@@ -13,7 +13,7 @@ Each row is a situation and exactly what happens. The chapters give the rules be
 | Two people work the same ore rock                          | Their work adds up, as with [any rock](../destructible-environment/rocks-and-mining.md). Its ore lies where it broke. Either can pick it up. |
 | Someone stops halfway through                              | The rock stays half worked. Anyone can finish it.                                                                                            |
 | The bag is full when the rock breaks                       | The ore lies on the ground, as with any broken thing.                                                                                        |
-| Someone digs a clay bank that is already dug out           | It isn't offered. Looking at it says the river will bring more.                                                                              |
+| Someone digs a clay bank that is already dug out           | It isn't offered. Its name reads “Dug-out clay bank, filling again”.                                                                         |
 | Someone builds a hut beside a dug-out clay bank            | The bank still fills again. It never covers or moves anything.                                                                               |
 | A wolf is harvested                                        | Meat, bone and one hide                                                                                                                      |
 | A deer was already harvested by someone else               | Nothing is left, as today                                                                                                                    |

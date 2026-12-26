@@ -19,7 +19,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 - [x] Ore rocks of eight kinds that give their ore and need the right tool.
 - [x] Clay banks that fill again.
-- [ ] Looking at an empty clay bank says that the river will bring more. It only shows its name.
+- [x] An empty clay bank says in its name that it is filling again.
 - [x] Hide from wolves, deer and bears.
 - [x] Both maps have their own ore and clay, placed by hand.
 - [ ] Walk to every kind of deposit on South Ridge. On Main, copper, iron and clay were reached and worked.

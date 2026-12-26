@@ -5913,7 +5913,7 @@
         "icon": "body.off-hand",
         "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
         "contactDefense": {
-          "reduction": 0.6,
+          "reduction": 0.65,
           "coverageDegrees": 125,
           "preparationSeconds": 15,
           "readySeconds": 180,
@@ -5938,7 +5938,7 @@
         "icon": "body.off-hand",
         "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
         "contactDefense": {
-          "reduction": 0.65,
+          "reduction": 0.72,
           "coverageDegrees": 130,
           "preparationSeconds": 15,
           "readySeconds": 180,
@@ -5963,7 +5963,7 @@
         "icon": "body.off-hand",
         "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
         "contactDefense": {
-          "reduction": 0.75,
+          "reduction": 0.8,
           "coverageDegrees": 140,
           "preparationSeconds": 15,
           "readySeconds": 180,

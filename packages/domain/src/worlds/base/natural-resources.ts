@@ -661,7 +661,7 @@ const clayKinds = (): [string, SceneryKind][] => [
   [
     DUG_CLAY,
     {
-      name: 'dug-out clay bank',
+      name: 'dug-out clay bank, filling again',
       look: { appearance: 'clay.dug', height: 0.15, width: CLAY_BANK_SIZE.width },
       work: null,
       grows: { into: CLAY_BANK, seconds: 5 * DAY, spreadSeconds: 0 },
