@@ -1,0 +1,32 @@
+# Bark up close in 8 fixed views: dry, wet in sun, downpour, snow. The before pictures in S3 have these names too.
+console DisableAllScreenMessages
+console ol.timeofday 12
+click 1146 145
+wait 20
+console ol.camera reset
+wait 3
+console ol.camera 280 6 700 230 24
+wait 4
+clean 01_dry_280.png
+console ol.camera 320 6 700 230 24
+wait 4
+clean 02_dry_320.png
+console ol.Weather off cloud=.3 groundWet=1 wind=2
+wait 14
+clean 12_wet_sun_320.png
+console ol.camera 280 6 700 230 24
+wait 4
+clean 11_wet_sun_280.png
+console ol.Weather off cloud=1 rain=1 storm=1 groundWet=1 wind=9 gust=.6 sight=.85
+wait 24
+clean 21_downpour_280.png
+console ol.camera 320 6 700 230 24
+wait 4
+clean 22_downpour_320.png
+console ol.Weather off cloud=.5 temperature=-4 snowCentimetres=26 wind=2
+wait 30
+clean 32_snow_320.png
+console ol.camera 280 6 700 230 24
+wait 4
+clean 31_snow_280.png
+quit
