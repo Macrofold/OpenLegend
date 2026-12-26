@@ -22,6 +22,7 @@ import {
   MINE_MOUTH,
   MINE_MOUTH_APPEARANCE,
   ORE_ROCK,
+  SHED_ANTLER_SIZE,
   SLATE_ROCK,
 } from './natural-resources.js';
 import { baseSpatial } from './spatial-definitions.js';
@@ -30,6 +31,7 @@ type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: nu
 const CLAY = 'clay.bank';
 const LIMESTONE = 'stone.limestone';
 const SLATE = 'stone.slate';
+const ANTLER = 'antler.shed';
 export const MAIN_DEPOSITS: Deposits = {
   'ore.copper': [
     [12, 34.6],
@@ -124,6 +126,11 @@ export const MAIN_DEPOSITS: Deposits = {
     [23.5, 75.5],
     [29.5, 78.5],
   ],
+  [ANTLER]: [
+    [30.5, 99.5],
+    [88.5, 74.5],
+    [94.5, 18.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -188,6 +195,12 @@ export const RIDGE_DEPOSITS: Deposits = {
     [195.5, 64.5],
     [183.5, 70.5],
   ],
+  [ANTLER]: [
+    [183.5, 97.5],
+    [125.5, 160.5],
+    [143.5, 166.5],
+    [196.5, 146.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -239,9 +252,11 @@ export function placeDeposits(
           ? LIMESTONE_ROCK
           : appearance === SLATE
             ? SLATE_ROCK
-            : appearance === MINE_MOUTH_APPEARANCE
-              ? MINE_MOUTH
-              : ORE_ROCK;
+            : appearance === ANTLER
+              ? SHED_ANTLER_SIZE
+              : appearance === MINE_MOUTH_APPEARANCE
+                ? MINE_MOUTH
+                : ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {

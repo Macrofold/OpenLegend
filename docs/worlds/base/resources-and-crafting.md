@@ -65,12 +65,13 @@ Harvesting a wolf or a deer gives 1 hide, and a bear 3. Hares and birds give non
 
 Work is in game seconds with the softest tool that bites. Faster tools divide it.
 
-| Resource  | Softest tool | Work with it | Gives                | On the main map | On South Ridge | Returns |
-| --------- | ------------ | -----------: | -------------------- | --------------: | -------------: | ------- |
-| Limestone | Stone maul   |          480 | 6 limestone, 2 stone |               6 |             12 | Never   |
-| Slate     | Bronze pick  |          600 | 6 slate, 2 stone     |               5 |             11 | Never   |
+| Resource     | Softest tool | Work with it | Gives                | On the main map | On South Ridge | Returns        |
+| ------------ | ------------ | -----------: | -------------------- | --------------: | -------------: | -------------- |
+| Limestone    | Stone maul   |          480 | 6 limestone, 2 stone |               6 |             12 | Never          |
+| Slate        | Bronze pick  |          600 | 6 slate, 2 stone     |               5 |             11 | Never          |
+| Great antler | Bare hands   |           30 | 1 great antler       |               3 |              7 | 7–10 game days |
 
-**Where they lie.** On the main map, six pale layered limestone outcrops sit along the dry northern rise east of the camp, within hauling distance of where people build and clear of the central iron valley. Five dark blue-gray slate ledges sit on the southwest slope, hinted downhill by three patches of flat slate shingle washed toward the river bank. South Ridge adds six limestone outcrops along the high dry southeastern shoulder above the descending track, and six slate ledges along the high eastern shoulder with two shingle washes below.
+**Where they lie.** On the main map, six pale layered limestone outcrops sit along the dry northern rise east of the camp, within hauling distance of where people build and clear of the central iron valley. Five dark blue-gray slate ledges sit on the southwest slope, hinted downhill by three patches of flat slate shingle washed toward the river bank. Three shed great antlers lie far out in the outer stag woods (southwest, southeast and northeast), leaving a bare mossy stag rub that sheds again after seven to ten game days when undisturbed. South Ridge adds six limestone outcrops along the high dry southeastern shoulder above the descending track, six slate ledges along the high eastern shoulder with two shingle washes below, and four more shed great antler rubs in its deep eastern and southern woods.
 
 ## Materials
 

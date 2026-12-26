@@ -4700,6 +4700,20 @@
     {
       "revision": 1,
       "definition": {
+        "id": "great_antler",
+        "version": 1,
+        "name": "Great antler",
+        "description": "A heavy branching crown antler shed by an old stag in the outer woods, prized for strong bows, carved handles and hall trophies.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials",
+        "gatherLabel": "Gather great antler"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "charcoal",
         "version": 1,
         "name": "Charcoal",

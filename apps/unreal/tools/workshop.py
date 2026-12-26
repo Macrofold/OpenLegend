@@ -56,6 +56,7 @@ PILES = {
     "clay": ("lumps", CLAY, ASH), "charcoal": ("lumps", (.020, .018, .016), CHAR),
     "limestone": ("rubble", LIMESTONE_PALE, STONE), "lime": ("lumps", LIME_WHITE, ASH),
     "slate": ("slabs", SLATE_DARK, STONE), "slates": ("slates", SLATE_SPLIT, STONE),
+    "great_antler": ("antler", ANTLER, ASH),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -519,6 +520,26 @@ def pile(name):
             row, col = i // 2, i % 2
             block(part, ((col - .5) * .13 + rng.uniform(-.012, .012), .010 + row * .017, rng.uniform(-.02, .02)),
                   (.16, .012, .22), rng.uniform(-.08, .08), shade(tint, .88 + .10 * ((i + row) % 3)), kind, bevel=.003)
+    elif shape == "antler":
+        # Full sweeping royal stag antler lying mostly flat so top-down menu icons and ground piles
+        # show every curved tine clearly against the background.
+        worn_fragment(part, sphere(2), rng, (-.16, .022, -.06), (.048, .036, .048), .2, ASH, shade(tint, .72), soot=0., power=2.4)
+        beam = [(-.15, .024, -.06), (-.05, .026, -.08), (.06, .028, -.05), (.15, .034, .01), (.20, .042, .10)]
+        rads = [.018, .016, .014, .011, .006]
+        for i in range(len(beam) - 1):
+            pole(part, beam[i], beam[i + 1], rads[i], shade(tint, .88 + .05 * i), 1. + i,
+                 kind=kind, ends=shade(tint, .82), tip=rads[i + 1] / rads[i], bow=.02)
+        # Wide sweeping tines curving across the XZ plane (visible from top-down AND 3/4 view).
+        for pts, r in (
+            ([(-.11, .025, -.07), (-.13, .034, .03), (-.10, .046, .11)], .012),
+            ([(-.02, .026, -.07), (-.02, .038, .04), (.02, .052, .13)], .011),
+            ([(.08, .030, -.04), (.08, .044, .07), (.12, .058, .15)], .010),
+            ([(.15, .034, .01), (.22, .048, .03), (.27, .056, .08)], .009),
+            ([(.18, .038, .06), (.16, .052, .15)], .008),
+        ):
+            for k in range(len(pts) - 1):
+                pole(part, pts[k], pts[k + 1], r * (.68 ** k), shade(tint, 1.04 + .06 * k), 2.5 + k,
+                     kind=kind, ends=shade(tint, 1.14), tip=.62 if k == 0 else .26, bow=.02)
     else:
         for i in range(3):
             block(part, (.01*i, .012 + .020*i, -.012*i), (.30 - .02*i, .017, .38 - .03*i), .12*i,
@@ -893,6 +914,47 @@ def slate_ledge():
     return fit_unit_box(part)
 
 
+def antler_shed(bare=False):
+    """A full branching royal stag antler resting firmly on a mossy fallen-root stag rub (or bare rub).
+    Seated solidly with zero air gap: the antler beam lies directly on the mossy earth and rub root."""
+    part, rng = new_part(), Random("antler rub v2" if bare else "antler shed v2")
+    coarse = sphere(2)
+    # Low uneven mossy-earth floor with dark scraped soil and a weathered debarked rubbing root/branch.
+    worn_fragment(part, coarse, rng, (0., .00, 0.), (.96, .14, .80), .22, ASH, shade(TURF, .78), soot=0., power=2.6)
+    worn_fragment(part, coarse, rng, (.08, .01, -.06), (.66, .12, .52), -.45, ASH, shade(OLD_TIMBER, .65), soot=0., power=2.8)
+    # Scuffed pale wood rubbing branch/root across the earth bed (gives the bare rub clear shape!).
+    pole(part, (-.30, .095, -.14), (.26, .105, .12), .038, shade(OLD_TIMBER, .92), 1.2,
+         kind=CHAR, ends=PALE_TIMBER, tip=.70, bow=.04)
+    pole(part, (-.06, .10, -.02), (.16, .098, -.20), .024, shade(PALE_TIMBER, .85), 2.4,
+         kind=WOOD, ends=PALE_TIMBER, tip=.55, bow=.03)
+    if bare:
+        return fit_unit_box(part)
+    # Gnarled burr/coronet resting directly ON the mossy earth bed (y=0.115 overlaps mound top y=0.125 -> zero gap!).
+    worn_fragment(part, coarse, rng, (-.34, .115, -.08), (.095, .085, .095), .4, ASH, shade(ANTLER, .72), soot=0., power=2.5)
+    # Heavy sweeping ivory-bone main beam resting along the earth/root and curving gracefully up to the royal crown.
+    beam = [
+        (-.33, .125, -.08), (-.16, .135, .01), (.02, .170, .05),
+        (.19, .235, .01), (.32, .320, -.08), (.41, .410, -.18),
+    ]
+    rads = [.038, .033, .029, .024, .018, .009]
+    for i in range(len(beam) - 1):
+        pole(part, beam[i], beam[i + 1], rads[i], shade(ANTLER, .85 + .05 * i), 1. + i,
+             kind=ASH, ends=shade(ANTLER, .92), tip=rads[i + 1] / rads[i], bow=.025)
+    # Curved multi-segment stag tines (brow, bez, trez, royal crown fork) sweeping upward.
+    tine_curves = [
+        ([(-.26, .130, -.04), (-.21, .185, .14), (-.14, .285, .24)], .026),
+        ([(-.08, .150, .03), (-.02, .245, .18), (.05, .365, .24)], .024),
+        ([(.10, .195, .03), (.17, .315, .16), (.23, .445, .20)], .022),
+        ([(.25, .270, -.03), (.34, .405, .08), (.40, .520, .10)], .019),
+        ([(.32, .320, -.08), (.43, .455, -.07), (.49, .545, -.08)], .016),
+    ]
+    for idx, (pts, r) in enumerate(tine_curves):
+        for k in range(len(pts) - 1):
+            pole(part, pts[k], pts[k + 1], r * (.66 ** k), shade(ANTLER, .94 + .06 * k), 3. + idx + k,
+                 kind=ASH, ends=shade(ANTLER, 1.14), tip=.62 if k == 0 else .26, bow=.02)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
@@ -903,6 +965,8 @@ def grounds():
             "clay.dug": clay_bank(True),
             "stone.limestone": limestone_outcrop(),
             "stone.slate": slate_ledge(),
+            "antler.shed": antler_shed(False),
+            "antler.rub": antler_shed(True),
         }
         | mines
     )

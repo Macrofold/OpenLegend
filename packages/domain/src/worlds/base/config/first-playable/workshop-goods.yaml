@@ -143,6 +143,16 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: great_antler
+    revision: 1
+    version: 1
+    name: Great antler
+    gatherLabel: Gather great antler
+    description: A heavy branching crown antler shed by an old stag in the outer woods, prized for strong bows, carved handles and hall trophies.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
   # Worked materials
   - id: charcoal
     revision: 1

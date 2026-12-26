@@ -463,6 +463,7 @@ const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
 export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
 export const SLATE_ROCK = { height: 0.85, width: 1.45 };
+export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
 export const MINE_MOUTH_APPEARANCE = 'mine.rubble';
@@ -701,6 +702,60 @@ const clayKinds = (): [string, SceneryKind][] => [
   ],
 ];
 
+const SHED_ANTLER = 'shed-great-antler';
+const ANTLER_RUB = 'antler-rub';
+/** Shed great antlers in outer stag woods return on a 7–10 game-day growth clock,
+ * using the same undisturbed growth rules as trees and clay banks.
+ * docs/worlds/base/resources-and-crafting.md#building-stone-and-other-resources */
+const antlerKinds = (): [string, SceneryKind][] => [
+  [
+    SHED_ANTLER,
+    {
+      name: 'shed great antler',
+      // Needed so a returned antler renders cleanly after growing back from antler-rub.
+      look: { appearance: 'antler.shed', ...SHED_ANTLER_SIZE },
+      work: {
+        label: 'Pick up antler',
+        title: 'Pick up a shed great antler',
+        description:
+          'Gives 1 great antler. Old stags shed here again in seven to ten days if left undisturbed.',
+        starts: 'started picking up a shed great antler.',
+        done: 'picked up a shed great antler.',
+        finished: 'That antler is already gone.',
+        seconds: 30,
+        tools: {},
+        bareHands: 1,
+        needs: '',
+        radius: SHED_ANTLER_SIZE.width / 2,
+        height: 0.25,
+        products: [
+          {
+            item: 'great_antler',
+            name: 'Great antler',
+            nameForm: 'count',
+            appearance: 'shed-antler',
+            quantity: 1,
+            workSeconds: 12,
+            keepSeconds: null,
+          },
+        ],
+        becomes: ANTLER_RUB,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    ANTLER_RUB,
+    {
+      name: 'stag rub, bare for now',
+      look: { appearance: 'antler.rub', height: 0.14, width: SHED_ANTLER_SIZE.width },
+      work: null,
+      grows: { into: SHED_ANTLER, seconds: 7 * DAY, spreadSeconds: 3 * DAY },
+    },
+  ],
+];
+
 const MINE_RUBBLE = 'mine-rubble';
 const MINE_TIMBER = 'mine-timber';
 const EREBITE_SEAM = 'erebite-seam';
@@ -905,6 +960,7 @@ export const BASE_NATURAL_RESOURCES = {
     ],
     ...Object.fromEntries(ORES.map((rock) => [rock.appearance, [{ below: 1000, kind: rock.id }]])),
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
+    'antler.shed': [{ below: 1000, kind: SHED_ANTLER }],
     [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
   } as Record<string, { below: number; kind: string | null }[]>,
   kinds: Object.fromEntries([
@@ -912,6 +968,7 @@ export const BASE_NATURAL_RESOURCES = {
     ...rockKinds(),
     ...oreKinds(),
     ...clayKinds(),
+    ...antlerKinds(),
     ...mineKinds(),
   ]) as Record<string, SceneryKind>,
   /** A picked supply of one of these gains one piece after each period, up to the
