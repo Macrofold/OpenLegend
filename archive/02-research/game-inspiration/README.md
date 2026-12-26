@@ -4,6 +4,8 @@
 
 ## Start here
 
+- **[Open Legend-adjacent 30-game expansion — G159–G162, G194–G219 (December 25, 2026)](#full-dossiers--open-legend-adjacent-expansion-g159g162-g194g219):** thirty full R01–R15 dossiers spanning medieval survival/settlement builders, persistent MMORPGs, social/life simulators, and open-world systemic RPGs (existing G145 *Enshrouded* was verified rather than duplicated). Start with the [30-game comparative synthesis](essays/openlegend-adjacent-genres-synthesis-2026-12-25.md) and the [live AI NPCs vs. simulated societies companion](essays/live-ai-npcs-and-simulated-societies-2026-12-25.md); the [December 25 scoped ledger](research-progress-openlegend-adjacent-2026-12-25.md) owns completion, audits, and limits.
+
 - **[Slotbound — G193](dossiers/slotbound.md):** army building, player agency, AI-assisted production, demo discovery and launch evidence; [scoped research and limits](research-progress-slotbound-2026-12-02.md).
 
 - **[Pax Dei — G192](dossiers/pax-dei.md):** persistent construction and social purpose, player praise and criticism, shard/zone/overflow technology, commercial evidence, marketing and [Open Legend applications](dossiers/pax-dei/05-openlegend-lessons.md); [scoped evidence and coverage](research-progress-pax-dei-2026-11-14.md).
@@ -30,7 +32,7 @@
 - **[Sea of Stars — G178](dossiers/sea-of-stars.md):** full-game research, timed combat, lore, production, reception and community. The [illustrated art study](../../../art-direction/research/sea-of-stars/README.md) translates its expressive environmental pixel art into the grounded Open Legend brief; the [scoped ledger](research-progress-sea-of-stars-2026-10-18.md) records completion and evidence limits.
 - **[Why Umamusume made billions — and what Open Legend can take forward](essays/mobile-success-failure-and-umamusume.md):** positive experience routes through all ten games, concrete Open Legend possibilities, commercial interpretation and dated financial evidence. The [Open Legend section](essays/mobile-success-failure-and-umamusume.md#open-legends-particular-opportunity) connects adventure, invention, independent people, expressive creation and lasting consequences to current project goals.
 - **[Ten mobile successes and unsuccessful services — G168–G177](research-progress-mobile-2026-10-17.md):** full mechanics, reception and commercial studies of the ten October 17 additions, beginning with Umamusume. The scoped ledger owns actual completion and links each dossier.
-- **[Full 193-subject research roster](research-roster.md):** canonical title/edition list. The seventeen G150–G166 additions are **roster only; research has not started and must wait for Mike's authorization**.
+- **[Full 219-subject research roster](research-roster.md):** canonical title/edition list. G159–G162 completed in the December 25, 2026 expansion; the remaining thirteen G150–G158 and G163–G166 additions remain **roster only; research has not started and must wait for Mike's authorization**.
 - **[Research requirements](research-requirements.md):** R01–R14 completion standard, including five written reviews per game and Steam review sampling where applicable. The [October 13 amendment](research-economics-engagement-and-creation.md) explicitly covers revenue estimates and economic outcomes, why play is enjoyable or frustrating, replay/abandonment, fictional economies, deep lore and creator tooling.
 - **[October 13 expansion and amendment coverage](research-progress-expansion-2026-10-13.md):** current scope, new roster-only subjects, targeted additions and verification on `research/game-library-expansion`.
 - **[Earlier research progress](research-progress.md):** G01–G149 completion provenance and the separate whole-library gates; its dated branch instructions and counts do not override the current expansion boundary.
@@ -181,6 +183,45 @@ These eight September 27 survival passes are independent full R01–R14 studies 
 The useful comparison is how growth changes responsibilities without discarding the original place, and when interdependent systems become meaningful choices rather than maintenance. The [completion record](research-progress.md#songs-of-syx-g149) owns review and verification; this addition does not close the separate whole-library gates or authorize Open Legend gameplay changes.
 
 The later [economy and lore supplement](dossiers/songs-of-syx-economy-and-lore.md) adds a source-qualified account of the divine wars, peoples, religious relationships and historical mysteries, connecting them to economic and social choices. It preserves the difference between lore, belief, old promotional material and verified mechanics.
+
+<a id="full-dossiers--open-legend-adjacent-expansion-g159g162-g194g219"></a>
+
+## Full dossiers — Open Legend-adjacent expansion (G159–G162, G194–G219)
+
+These thirty full R01–R15 passes (plus the October 13 economics, enjoyment, lore and creation amendment) were completed on December 25, 2026 across four previously unresearched/stub roster entries (`G159–G162`, upgrading *Shadows of Doubt*'s October 14 stub while preserving all `[SD1]` material) and twenty-six newly added Open Legend-adjacent worlds (`G194–G219`). Existing **G145 *Enshrouded*** already held a 1.0 dossier plus five companion chapters and was verified rather than duplicated. The [December 25 scoped ledger](research-progress-openlegend-adjacent-2026-12-25.md) owns completion, independent audit findings, and evidence limits; the [30-game synthesis](essays/openlegend-adjacent-genres-synthesis-2026-12-25.md) and [live AI NPCs vs. simulated societies companion](essays/live-ai-npcs-and-simulated-societies-2026-12-25.md) synthesize cross-game implications.
+
+| Roster ID | Dossier | Useful starting question |
+| --- | --- | --- |
+| G159 | [Shadows of Doubt](dossiers/shadows-of-doubt.md) | How do fully simulated citizens, daily commutes, physical clues and witness memory sustain procedural mysteries—and where do templates break? |
+| G160 | [Vintage Story](dossiers/vintage-story.md) | How do tactile multi-stage crafting, geology, room-insulation physics, seasons and JSON/ModDB sync make physical survival deeply rewarding? |
+| G161 | [Eco](dossiers/eco.md) | What happens when player-authored laws, currencies, contracts, specialization and ecological collapse turn a server into a living society? |
+| G162 | [Manor Lords](dossiers/manor-lords.md) | How do organic burgage plots, backyard household livelihoods, seasonal logistics and grounded visual craft create a breakout medieval hit? |
+| G194 | [Medieval Dynasty](dossiers/medieval-dynasty.md) | How do accessible first-person village building, villager labor, heirs and *Oxbow* co-op deliver a multi-million-copy feudal life sim? |
+| G195 | [Bellwright](dossiers/bellwright.md) | How do settlement supply logistics, villager production chains and squad town liberation bridge survival crafting and medieval warfare? |
+| G196 | [Soulmask](dossiers/soulmask.md) | How do recruitable tribesmen with visible traits, task schedules and direct mask-possession swapping solve solo survival grind? |
+| G197 | [ASKA](dossiers/aska.md) | How do villager housing, warmth, schedules and harsh winters create stewardship pride—and how quickly do pathfinding/warehouse bottlenecks erode trust? |
+| G198 | [Going Medieval](dossiers/going-medieval.md) | How do 3D multi-story voxel structural physics, underground thermal cellars and vertical siege lines extend colony simulation? |
+| G199 | [Norland](dossiers/norland.md) | How do indirect rule over flawed nobles, private conversations, affairs, faith, conspiracies and class politics generate emergent social drama without direct puppetry? |
+| G200 | [Hytale](dossiers/hytale.md) | How do modular blueprint stamping and server-side creator tools shape a voxel RPG—and what does a decade of hype, Riot cancellation and founder revival teach? |
+| G201 | [Albion Online](dossiers/albion-online.md) | How do classless gear builds, risk-zoned full-loot sinks and a Black Market NPC sustain a 100% player-crafted sandbox MMO economy? |
+| G202 | [Dune: Awakening](dossiers/dune-awakening.md) | How do water/sun survival and tradeable *Solido Replicator* blueprints work—and why did Deep Desert endgame friction and upkeep drive steep churn? |
+| G203 | [Guild Wars 2](dossiers/guild-wars-2.md) | How do horizontal forever-valid gear, chained dynamic events, traversal mounts and buy-to-play cadence sustain ~$60M–$75M/yr fourteen years after launch? |
+| G204 | [Black Desert Online](dossiers/black-desert-online.md) | How do physical road-walking NPC worker empires, sea bartering and deep Life Skills anchor a €2B+ IP-wide sandbox-hybrid MMO franchise? |
+| G205 | [New World: Aeternum](dossiers/new-world-aeternum.md) | How did brilliant tactile gathering feel and a 913k launch peak still end in a permanent January 31, 2027 server shutdown? |
+| G206 | [Foxhole](dossiers/foxhole.md) | Why do players haul wartime logistics voluntarily with zero paid gameplay DLC or cash shop—and what did the 2022 L.O.G.I. (logistics-player) strike teach about respecting player labor? |
+| G207 | [inZOI](dossiers/inzoi.md) | What happened when a 0.5B local small language model (SLM, *Smart Zoi*) met life simulation—and why did lobotomy loops and flavor-text wrapper critiques emerge? |
+| G208 | [Palia](dossiers/palia.md) | How do combat-free cooperative gathering and cozy housing build a 10M-player audience—and why did $49M venture-capital burn and *Premium Storage* fracture trust? |
+| G209 | [My Time at Sandrock](dossiers/my-time-at-sandrock.md) | How do visible multi-season desert greening and social-network Relationship Point (RP) ripples make an authored town feel genuinely transformed by your work? |
+| G210 | [Clanfolk](dossiers/clanfolk.md) | How does a solo developer's zero-combat, strictly historical 1300s multi-generational Highland homestead sim achieve enduring profitability? |
+| G211 | [Elin](dossiers/elin.md) | How do skill-use growth, town taxation/tourism, stat-training cuisine and uncompromising systemic weirdness create a massive solo cult hit? |
+| G212 | [Wartales](dossiers/wartales.md) | How do mercenary wages, camp-proximity bonding, deed-earned traits and lean Heaps.io tech sustain a 1M+ copy AA RPG and multi-year DLC tail? |
+| G213 | [Where Winds Meet](dossiers/where-winds-meet.md) | How do social professions (Healers, Scholars, Pardon Parades) thrive at 100M+ scale—and why did live cloud LLM NPCs collapse to prompt-injection exploits? |
+| G214 | [Gothic II](dossiers/gothic-ii.md) | Why do 2002's compact 24-hour scripted daily routines (`TA_*`), sight/hearing perception triggers (`PERC_*`), localized witnesses, zero scaling and *Archolos* 2.0 modding still outshine giant modern worlds? |
+| G215 | [Wurm Online](dossiers/wurm-online.md) | How do vertex terraforming, mine support beams, Priest taboos and settlement Archaeology sustain a profitable 20-year MMO on ~400 average concurrent players? |
+| G216 | [Nightingale](dossiers/nightingale.md) | Why did always-online cloud operating costs, aimless procedural Realm Cards and home-wrecking AI followers trigger ~50% layoffs despite ~$11.8M est. Steam gross? |
+| G217 | [Tainted Grail: The Fall of Avalon](dossiers/tainted-grail-the-fall-of-avalon.md) | How did ~50 Polish devs ship a 1M+ copy dark Arthurian *Scrollslike* with *Wyrdness* night tension and a mod-friendly Unity `mono` branch? |
+| G218 | [The Elder Scrolls Online](dossiers/the-elder-scrolls-online.md) | How do *One Tamriel* + *Challenge Difficulty*, Justice, decentralized Guild Traders and PC/2025 console Lua add-ons sustain a $2B+ est. MMORPG? |
+| G219 | [EVE Online](dossiers/eve-online.md) | How do 23 years of single-shard industrial logistics, sovereignty politics, PLEX (tradable game-time currency), read-only ESI API tooling and May 2026's Fenris management buyout sustain an emergent world? |
 
 ## Game studies
 

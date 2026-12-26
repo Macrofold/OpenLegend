@@ -21,6 +21,12 @@
 - [Conditional modding research requirement](../research-requirements.md#r15-modding-investigation-only-for-popular-modding-communities) — full tooling investigation only for games with an evidenced popular modding community.
 - [Scoped completion and evidence ledger](../research-progress-modding-2026-10-14.md) — this addition only; earlier research status remains with its existing owner.
 
+### December 25, 2026 Open Legend-adjacent genres & live AI NPC research
+
+- [Open Legend-adjacent genres synthesis (30 games)](openlegend-adjacent-genres-synthesis-2026-12-25.md) — comparative synthesis across `G159–G162` and `G194–G219` covering independent people, physical construction and spatial causality, non-combat economies and laws, creator/modding governance, and commercial viability vs. operating cost.
+- [Live AI NPCs vs. simulated societies](live-ai-npcs-and-simulated-societies-2026-12-25.md) — empirical comparison of 2025–2026 live commercial large and small language model (LLM/SLM) NPCs (*inZOI* 0.5B Smart Zoi, *Where Winds Meet* Jianghu chatbots) against deterministic simulated societies (*Gothic II*, *Shadows of Doubt*, *Norland*, *Soulmask*, *ASKA*, *My Time at Sandrock*, *Clanfolk*, *Wartales*) and companion boundaries (*Nightingale*, *The Elder Scrolls Online*).
+- [December 25 scoped ledger](../research-progress-openlegend-adjacent-2026-12-25.md) — owns completion status, audit log, and evidence limits for the 30-game pass (and documents the post-October Patch #2 check on existing G145 *Enshrouded*).
+
 ---
 
 ## Cross-game topic guides and incorporation tracking
