@@ -59,9 +59,9 @@ pub(crate) fn sight_to_site(
 
 /// Fund nearby physical occupants for the site and for the places to stand.
 /// Someone who chooses a place keeps clear of finished pieces, such as the kiln
-/// beside the furnace they are about to build. Pieces don't stop anyone from
-/// walking, so once the builder is there only a person or animal can be in the way.
-/// Who might be there by then is left to the movement owner.
+/// beside the furnace they are about to build. Nobody can take the place of a builder
+/// who already stands in it. A hare that grazes beside them must not undo the work, so
+/// then only the site is checked for bodies.
 pub(crate) fn placement_geometry(
     core: &mut CoreMutation<'_>,
     actor_id: &str,
@@ -128,12 +128,11 @@ pub(crate) fn placement_geometry(
                 && bounds.max.z >= point.z - radius
                 && bounds.min.z <= point.z + radius
         };
-        let takes_the_place = if exact.is_some() {
-            entity.actor.is_some() && entity.id != actor_id
-        } else {
-            entity.hearth.is_some() && entity.kind != super::WALL
-        };
-        if takes_the_place && overlaps(stance_reach) {
+        if exact.is_none()
+            && entity.hearth.is_some()
+            && entity.kind != super::WALL
+            && overlaps(stance_reach)
+        {
             stance_bodies.push(bounds.clone());
         }
         if (exact.is_some() || entity.id != actor_id)

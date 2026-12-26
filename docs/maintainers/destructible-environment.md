@@ -1,6 +1,6 @@
 # Trees, rocks and a changeable world — NRD
 
-**Status: the behavior and the technical design are written, December 25, 2026. Delivery is under way.** NRD stands for natural resources and destruction. The [feature specification](../features/destructible-environment/README.md) owns behavior, and the [technical design](../projects/destructible-environment-tech-design.md) owns how it is built and what to do next. The [bundled world profile](../worlds/base/natural-resources.md) owns kinds, tools, times and amounts. [Limits](../limits/destructible-environment.md) records bounds. [DG38](needs-design.md#dg38--trees-rocks-and-a-changeable-world) places this among other design work.
+**Status: trees, loose rock, regrowth and low stone walls are built, December 25, 2026. What still has to be built or checked is open below.** NRD stands for natural resources and destruction. The [feature specification](../features/destructible-environment/README.md) owns behavior, and the [technical design](../projects/destructible-environment-tech-design.md) owns how it is built and what to do next. The [bundled world profile](../worlds/base/natural-resources.md) owns kinds, tools, times and amounts. [Limits](../limits/destructible-environment.md) records bounds. [DG38](needs-design.md#dg38--trees-rocks-and-a-changeable-world) places this among other design work.
 
 Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS](changing-supplies.md), fire with [HM](heat-and-materials.md), larger buildings with [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes), map size with [SW](spatial-world.md) and tree artwork with [AD](art-direction.md).
 
@@ -82,7 +82,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [x] Field stones, heavy stones and boulders can be broken into loose stones, and stay gone.
 - [x] The maul can be made.
-- [ ] [Low stone walls](../features/destructible-environment/low-stone-walls.md) for players: marking a line, laying it section by section, slow crossing for people and animals, taking apart, and trunks that break them.
+- [x] [Low stone walls](../features/destructible-environment/low-stone-walls.md) for players: marking a line, laying it section by section, slow crossing for people and animals, taking apart, and trunks that break them.
 - [ ] Their stones, and the rise of whoever crosses them.
 - [ ] NPCs who build walls and take them apart for their own reasons.
 - [ ] Sounds of laying and crossing, and a climbing movement for people and for each kind of animal that walks.

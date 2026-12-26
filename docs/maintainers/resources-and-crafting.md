@@ -1,6 +1,6 @@
 # Resources, metals and making things — RCR
 
-**Status: the behavior and the technical design are written, December 25, 2026. Delivery is under way.** The [feature specification](../features/resources-and-crafting/README.md) owns behavior, and the [technical design](../projects/resources-and-crafting-tech-design.md) owns how it is built. The [bundled world profile](../worlds/base/resources-and-crafting.md) owns materials, amounts and values. [Limits](../limits/resources-and-crafting.md) records bounds. [DG39](needs-design.md#dg39--resources-metals-and-crafting) records the design decision.
+**Status: stages 1 and 2 of the specification are built, December 25, 2026. What still has to be built or checked is open below.** The [feature specification](../features/resources-and-crafting/README.md) owns behavior, and the [technical design](../projects/resources-and-crafting-tech-design.md) owns how it is built. The [bundled world profile](../worlds/base/resources-and-crafting.md) owns materials, amounts and values. [Limits](../limits/resources-and-crafting.md) records bounds. [DG39](needs-design.md#dg39--resources-metals-and-crafting) records the design decision.
 
 Trees, loose rock and digging stay with [NRD](destructible-environment.md), animals and food with [CS](changing-supplies.md), fire with [HM](heat-and-materials.md), and houses with [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes).
 
@@ -17,49 +17,51 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 ## RCR01 — Ore, clay and hide in the world
 
-- [ ] Ore rocks of eight kinds that give their ore and need the right tool.
-- [ ] Clay banks that fill again. Looking at an empty one should say that the river will bring more. It only shows its name.
-- [ ] Hide from wolves, deer and bears.
-- [ ] Both maps have their own ore and clay, placed by hand, and each can be reached on foot.
+- [x] Ore rocks of eight kinds that give their ore and need the right tool.
+- [x] Clay banks that fill again.
+- [ ] Looking at an empty clay bank says that the river will bring more. It only shows its name.
+- [x] Hide from wolves, deer and bears.
+- [x] Both maps have their own ore and clay, placed by hand.
+- [ ] Walk to every kind of deposit on South Ridge. On Main, copper, iron and clay were reached and worked.
 
 **Exit:** with the right tools, one person can gather every material on each map.
 
 ## RCR02 — Workshop pieces people can place
 
-- [ ] Five pieces can be placed, built and taken down. Each faces its builder.
-- [ ] They refuse a blocked or uneven place with the reason, and leave a side to work from.
+- [x] Five pieces can be placed, built and taken down. Each faces its builder.
+- [x] They refuse a blocked or uneven place with the reason, and leave a side to work from.
 - [ ] They block walking, if [RCR-X2](../projects/resources-and-crafting-tech-design.md#experiments) holds up.
-- [ ] They are saved, loaded and sent to everyone who can see them.
+- [x] They are saved, loaded and sent to everyone who can see them.
 
 **Exit:** a player builds a furnace, walks around it, leaves, returns, and takes it down again with nothing lost.
 
 ## RCR03 — Methods that need a workshop
 
-- [ ] A method can name the kind of piece it needs. It is refused with the reason when none is in reach, and stops if the person leaves.
-- [ ] Nothing being worn or held is used as material. Materials are spent when the work ends, so stopping loses nothing.
-- [ ] A long list of methods doesn't slow the game or its messages down ([RCR-X1](../projects/resources-and-crafting-tech-design.md#experiments)).
+- [x] A method can name the kind of piece it needs. It is refused with the reason when none is in reach, and stops if the person leaves.
+- [x] Nothing being worn or held is used as material. Materials are spent when the work ends, so stopping loses nothing.
+- [x] A long list of methods doesn't slow the game or its messages down ([RCR-X1](../projects/resources-and-crafting-tech-design.md#experiments)).
 
 **Exit:** a sword can be forged beside an anvil and nowhere else.
 
 ## RCR04 — Materials, metals and everything made from them
 
-- [ ] Materials, bars, tools, weapons, armor, shields, arrows, storage and jewelry, with the values in the profile.
-- [ ] Metal picks and axes work faster on rock and trees.
-- [ ] Melting gives back half.
+- [x] Materials, bars, tools, weapons, armor, shields, arrows, storage and jewelry, with the values in the profile.
+- [x] Metal picks and axes work faster on rock and trees.
+- [x] Melting gives back half.
 
 **Exit:** one person goes from bare hands to skysteel and orichalcum in one world.
 
 ## RCR05 — Armor
 
-- [ ] Worn pieces take their amount off blows and arrows that land where they cover, by [the armor rules](../features/resources-and-crafting/armor.md).
+- [x] Worn pieces take their amount off blows and arrows that land where they cover, by [the armor rules](../features/resources-and-crafting/armor.md).
 - [ ] Shields of each metal guard by their own values.
 
 **Exit:** the same blow on a covered and an uncovered part gives the two results in [the situations](../features/resources-and-crafting/situations.md#wearing-and-fighting).
 
 ## RCR06 — Making and building in the interface
 
-- [ ] The list opens on what can be made here, joins the metals of one shape, and names what is missing.
-- [ ] The build menu has the workshop pieces, with an outline that says why a place doesn't fit.
+- [x] The list opens on what can be made here, joins the metals of one shape, and names what is missing.
+- [x] The build menu has the workshop pieces, with an outline that says why a place doesn't fit.
 - [ ] Someone who isn't at the piece is told where to go. The panel offers to walk to a piece that is in sight. It can't yet offer one that the character only remembers.
 
 **Exit:** a new player finds and makes a wanted thing without help, in two separate tries.
