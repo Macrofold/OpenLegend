@@ -996,7 +996,7 @@ export function populateOuterWilderness(world: WorldState): void {
         {
           berries: 'study:berry-bush-fruit-groups',
           wood: 'study:fallen-wood-loose-branches',
-          stone: 'study:river-stones-loose-stones',
+          stone: 'loose-stones',
           raw_fiber:
             name === 'River reeds' ? 'study:reeds-river-fan' : 'study:dry-fiber-standing-stems',
         } as Record<string, string>

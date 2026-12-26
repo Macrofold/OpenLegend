@@ -65,7 +65,7 @@ The far view may take a moment to match. It must never show a cut tree to a pers
 
 ## What a player is told
 
-Each of these appears on screen, not only in the journal. That includes work that stops by itself long after the player asked for it.
+Each of these appears on screen, not only in the journal. When work stops by itself long after the player asked for it, the screen shows the journal's own line, such as “I stopped: Someone is where it will land.” It never replaces the instructions shown while a player marks a wall or chooses a building site.
 
 | Moment                                      | Message                                                          |
 | ------------------------------------------- | ---------------------------------------------------------------- |

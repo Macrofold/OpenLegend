@@ -336,7 +336,7 @@
         "hammer": "break",
         "": "sort"
       },
-      "study:river-stones-loose-stones": "sort",
+      "loose-stones": "sort",
       "clay.*": "dig",
       "workshop.anvil": "hammer",
       "workshop.furnace": "fire",

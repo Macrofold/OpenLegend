@@ -742,7 +742,7 @@ function buildBaseWorld(
       spatial: baseSpatial('object'),
       id: 'stones',
       name: 'River stones',
-      appearance: 'study:river-stones-loose-stones',
+      appearance: 'loose-stones',
       nameForm: 'plural',
       kind: 'resource',
       placement: worldPlacement({ y: 0, x: 5, z: 15 }, 'terrain'),

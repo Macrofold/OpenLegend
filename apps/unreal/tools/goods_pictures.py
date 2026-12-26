@@ -17,8 +17,6 @@ from hearth import STONE, mottling, unit
 from made_goods import MADE, made
 from workshop import METAL, PILES, pile
 
-# Found lying in other scenery, so it has a picture here but no pile of its own.
-LOOSE = {"knappable_flint": ("lumps", (.040, .042, .048), STONE)}
 SIZE, SAMPLES = 128, 2
 EXPOSURE = 2.6
 # Each view turns a model about its height, tips it toward the viewer, then leans the picture.
@@ -114,7 +112,7 @@ def picture(part, angles=PILE):
 
 def pictures():
     """Every picture, by the look that the client asks for."""
-    parts = {name: (pile(name, look), PILE) for name, look in (PILES | LOOSE).items()}
+    parts = {name: (pile(name), PILE) for name in PILES}
     for name in MADE:
         part, long = made(name)
         parts[name] = part, LONG if long else UPRIGHT

@@ -39,8 +39,10 @@ ORES = {
     "ore.star": ((.030, .034, .050), (.17, .20, .29), METAL),
     "ore.mountain-copper": ((.400, .115, .055), (.88, .34, .13), METAL),
 }
-# What lies on the ground after breaking, burning, smelting or dropping: shape, tint, surface.
+# What lies on the ground, found there or after breaking, burning, smelting or dropping: shape, tint, surface.
 PILES = {
+    "stone": ("rubble", (.175, .167, .153), STONE), "knappable_flint": ("lumps", (.040, .042, .048), STONE),
+    "bone": ("bones", (.56, .49, .37), ASH),
     "copper_ore": ("lumps", (.12, .20, .13), STONE), "tin_ore": ("lumps", (.085, .076, .070), METAL),
     "iron_ore": ("lumps", (.20, .072, .038), STONE), "silver_ore": ("lumps", (.40, .40, .40), METAL),
     "gold_ore": ("lumps", (.62, .39, .11), METAL), "star_iron": ("lumps", (.12, .14, .20), METAL),
@@ -465,21 +467,29 @@ def clay_bank(dug):
     return fit_unit_box(part)
 
 
-def pile(name, look=None):
-    shape, tint, kind = look or PILES[name]
+def pile(name):
+    shape, tint, kind = PILES[name]
     part, rng = new_part(), Random("pile " + name)
-    if shape == "lumps":
+    if shape in ("lumps", "rubble"):
         spots = [(0., 0., .02), *((.105*cos(a), 0., .105*sin(a)) for a in (.3, 1.5, 2.8, 4., 5.2)), (.02, .07, -.01)]
         for x, y, z in spots:
             w = rng.uniform(.085, .135)
             worn_fragment(part, sphere(2), rng, (x, y, z), (w, w*rng.uniform(.62, .85), w*rng.uniform(.75, 1.)),
-                          rng.uniform(0., tau), kind, shade(tint, rng.uniform(.7, 1.25)), soot=0.)
+                          rng.uniform(0., tau), kind, shade(tint, rng.uniform(.7, 1.25)), soot=0.,
+                          power=6. if shape == "rubble" else 2.3)
     elif shape == "shards":
         worn_fragment(part, sphere(2), rng, (0., 0., 0.), (.20, .07, .17), .4, STONE, FIELDSTONE, soot=0.)
         for i in range(9):
             a = tau*i/9
             shard(part, (.045*cos(a), .035, .045*sin(a)), unit((.6*cos(a), 1., .6*sin(a))), rng.uniform(.10, .19),
                   rng.uniform(.014, .024), shade(tint, rng.uniform(.8, 1.2)))
+    elif shape == "bones":
+        for i, (yaw, y, reach) in enumerate(((.3, .018, .15), (1.45, .022, .11), (2.5, .046, .13))):
+            x, z = reach*cos(yaw), reach*sin(yaw)
+            pole(part, (-x, y, -z), (x, y, z), .013, tint, i, kind=kind, ends=tint, tip=1., sides=8, bow=.04)
+            for end in (-1, 1):
+                worn_fragment(part, sphere(2), rng, (end*x, y - .006, end*z), (.050, .040, .058), -yaw, kind,
+                              shade(tint, rng.uniform(.85, 1.1)), soot=0., power=2.3)
     elif shape == "bars":
         for x, y, z, yaw in ((-.055, .026, 0., .04), (.055, .026, .012, -.06), (.004, .078, .003, .55)):
             block(part, (x, y, z), (.075, .050, .20), yaw, shade(tint, rng.uniform(.85, 1.12)), kind, bevel=.007,

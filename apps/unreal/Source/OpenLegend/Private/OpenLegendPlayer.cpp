@@ -707,7 +707,6 @@ void AOpenLegendPlayer::ApplyView()
     }
     UpdateStorage(View);
     UpdatePieceWalk(View);
-    // A row of wall has its own words for this.
     TellWhyWorkStopped(View);
     UpdateWallWork(View);
     const FString Timeline = String(View, TEXT("saveTimeline"));
@@ -881,7 +880,8 @@ void AOpenLegendPlayer::TellWhyWorkStopped(const FObject& View)
     auto Stop = FOwnWork::LatestStop(View);
     // Whatever stopped before this character came into view is old news.
     const bool bNew = LastStop && Stop.IsAfter(*LastStop);
-    if (bNew) ShowOutcome(Stop.Text);
+    // A row of wall has its own words, and someone marking a place still needs to read where to click.
+    if (bNew && !WallWork && !bPickingBuildSite) ShowOutcome(Stop.Text);
     if (bNew || !LastStop) LastStop = MoveTemp(Stop);
 }
 

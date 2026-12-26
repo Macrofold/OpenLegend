@@ -212,7 +212,8 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
     if (Workable.bTree)
     {
         FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
-        double Trunk = 2. * Workable.Trunk;
+        // A sapling comes without a size.
+        double Trunk = FMath::Max(.05, 2. * Workable.Trunk);
         // Measure the drawn trunk, because trunks lean and are rarely round. A wide sweep finds a
         // thin one that stands beside its foot. Lines from both sides, one way and then the other,
         // give its middle and width. A tree without collision keeps the guess.

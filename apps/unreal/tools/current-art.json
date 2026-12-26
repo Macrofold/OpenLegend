@@ -54,7 +54,7 @@
   "staticAliases": {
     "crate-mesh": "study:chest-plank-cache",
     "resource:berries": "study:berry-bush-fruit-groups",
-    "resource:stone": "study:river-stones-loose-stones",
+    "resource:raw_fiber": "study:dry-fiber-standing-stems",
     "resource:straight_pole": "study:fallen-wood-loose-branches",
     "resource:wood": "study:fallen-wood-loose-branches"
   },
