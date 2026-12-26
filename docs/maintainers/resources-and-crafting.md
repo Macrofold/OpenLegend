@@ -22,7 +22,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 **Who continues what.** On December 26, 2026 Mike limited this project to [natural resources and how people collect them](../features/resources-and-crafting/README.md#who-works-on-what). These stay here: RCR01, the rocks and piles in RCR07, the playthrough in RCR08, and RCR09 to RCR13. The open boxes in RCR02, RCR03, RCR05 and RCR06, worn gear in RCR07 and NPC metalwork in RCR08 go to the project that owns crafting.
 
-**Next, in this order:** RCR09, RCR12, RCR11, then RCR10 as an experiment. (RCR13 is done.)
+**Next, in this order:** RCR11 (shrink South Ridge view first, then new resources one at a time), balance playthroughs (RCR08), then RCR10 as an experiment. (RCR13, RCR09 and RCR12 are done.)
 
 ## RCR01 — Ore, clay and hide in the world
 
@@ -132,11 +132,11 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 
 ## RCR12 — NPCs who dig and mine
 
-- [ ] An NPC who lacks something and sees a rock, clay bank or ore they have the tool for can choose to work it, as they can a tree.
-- [ ] They stop when they have enough, and remember and share where they saw it.
-- [ ] The list of choices stays short. Measure what the offer adds to a decision, as [NRD-X2](../projects/destructible-environment-tech-design.md#experiments) did for trees.
+- [x] An NPC who lacks something and sees a rock, clay bank or ore they have the tool for can choose to work it, as they can a tree (`native/simulation/src/capture/npc_candidates/felling.rs` widened under `RCR-D13`, gated on a known method input, active personal goal, or recent non-revoked heard speech; active direct `work-scenery`/`gather`/`harvest` actions also excluded alongside planned tasks).
+- [x] They stop when they have enough, and remember and share where they saw it (loose ground piles are offered first so `lacks` suppresses a second rock/bank while fresh stock lies at hand and once carried; `agency.rs`, `commands/run/scenery.rs`, and `movement/advance/scenery.rs` record non-falling deposit stances in `actor.agency.places` deduplicated by label so existing `RememberedPlaces` walk-back and spoken directions work without crowding).
+- [x] The list of choices stays short. Measured before and after across eight saved main-map situations ([RCR-X3](../verification/embodied-survival.md#rock-clay-and-ore-offered-rcr-x3)): idle NPCs gain +0 offers / +0 bytes, each valid reason adds +1 offer (+199 to +217 bytes) at 5.5–7.4 ms preparation time, and weak tools or already-carried stock add +0 offers.
 
-**Exit:** an NPC who was asked for clay or copper brings a real, limited amount of it, and carries on with their own life.
+**Exit:** met on December 26, 2026 — verified by RCR-X3 before/after candidate comparison across all eight saved situations and live-server E2E (`rcr12_e2e`, `23 passed, 0 failed`) at $0 AI cost. Real-model selection behavior remains unmeasured.
 
 ## Later stages
 

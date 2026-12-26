@@ -54,9 +54,9 @@
 
 ## RCR-L09 — NPCs aren't offered metalwork yet
 
-**Current · Restrictiveness: Very safe.** NPCs can use, wear, trade and be given what players make. They aren't offered the new methods, the workshop pieces or low walls when they decide what to do.
+**Current · Restrictiveness: Very safe.** NPCs can use, wear, trade and be given what players make, and can break rock, dig clay and work ore when they have a reason ([RCR12](../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine)). They aren't offered the metalwork methods, the workshop pieces or low walls when they decide what to do.
 
-**Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. The same holds for breaking rock, digging clay and working ore, which [RCR12](../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine) is to add. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.
+**Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.
 
 ## RCR-L10 — Erebite comes only from the lost mines
 

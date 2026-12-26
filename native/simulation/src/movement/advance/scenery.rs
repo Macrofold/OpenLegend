@@ -144,15 +144,28 @@ impl MoveAdvanceCursor {
         if action.stage == "approaching" {
             return self.start_contact_work(core);
         }
-        let work = rules.kind(&binding.kind).and_then(|(_, kind)| kind.work.as_ref())
+        let (_, kind) = rules
+            .kind(&binding.kind)
             .ok_or(ExecutionError::Invariant)?;
-        let from = action.destination.as_ref().ok_or(ExecutionError::Invariant)?.point();
+        let work = kind.work.as_ref().ok_or(ExecutionError::Invariant)?;
+        let destination = action
+            .destination
+            .as_ref()
+            .ok_or(ExecutionError::Invariant)?
+            .physical()
+            .clone();
+        let from = destination.point();
         let (event_type, text) = match &work.falls {
             Some(falls) => (&rules.events.cracked, format!(" {} {}", work.done, falls.cracks)),
             None => (&rules.events.worked, format!(" {}", work.done)),
         };
+        let label: crate::text::JsText = kind.name.as_str().into();
+        let label = label.slice(0..label.units_len().min(120));
         let _temporary = self.budget.reserve(
             2 * (binding.target.len() + event_type.len() + id.len() + self.actor_id.len() + text.len())
+                + destination.surface_id.len()
+                + label.storage_bytes()
+                + 120 * 16
                 + 512,
         )?;
         let (target, id) = (binding.target.clone(), id.to_owned());
@@ -160,6 +173,15 @@ impl MoveAdvanceCursor {
         if work.falls.is_some() {
             core.start_scenery_fall(&target, &self.actor_id, from)?;
         } else {
+            if !work.products.is_empty() {
+                core.physical().remember_scenery_sighting(
+                    &self.actor_id,
+                    &target,
+                    destination,
+                    label,
+                    installed.agency_limits.places,
+                )?;
+            }
             core.settle_scenery(&target)?;
         }
         let event = core.stage_event(EventEmissionIntent {

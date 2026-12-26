@@ -319,6 +319,34 @@ impl PhysicalMutation<'_> {
         episode: Option<String>,
         limit: u64,
     ) -> Result<(), ExecutionError> {
+        self.remember_place(actor_id, subject, point, label, episode, limit, false)
+    }
+
+    /// Remember a worked natural deposit site, deduplicating by label as well
+    /// as subject ID so repeated rock or clay work keeps at most one slot per
+    /// deposit kind and never evicts people or camps from `agency.places`.
+    /// Contract: docs/projects/resources-and-crafting-tech-design.md#npcs-who-dig
+    pub(crate) fn remember_scenery_sighting(
+        &mut self,
+        actor_id: &str,
+        subject: &str,
+        point: crate::state::SurfacePoint,
+        label: crate::text::JsText,
+        limit: u64,
+    ) -> Result<(), ExecutionError> {
+        self.remember_place(actor_id, subject, point, label, None, limit, true)
+    }
+
+    fn remember_place(
+        &mut self,
+        actor_id: &str,
+        subject: &str,
+        point: crate::state::SurfacePoint,
+        label: crate::text::JsText,
+        episode: Option<String>,
+        limit: u64,
+        dedupe_by_label: bool,
+    ) -> Result<(), ExecutionError> {
         let handle = self
             .state
             .entities
@@ -384,9 +412,10 @@ impl PhysicalMutation<'_> {
             last.label = label;
             return Ok(());
         }
-        if let Some(index) = places.iter().position(|place| place.subject_id == subject) {
-            places.remove(index);
-        }
+        places.retain(|place| {
+            place.subject_id != subject
+                && !(dedupe_by_label && place.episode.is_none() && place.label == label)
+        });
         places.push(crate::state::RememberedPlace {
             subject_id: subject.into(),
             label,
@@ -394,7 +423,7 @@ impl PhysicalMutation<'_> {
             point,
             at: self.state.header.sim_time,
         });
-        if places.len() as u64 > limit {
+        while places.len() as u64 > limit {
             places.remove(0);
         }
         Ok(())

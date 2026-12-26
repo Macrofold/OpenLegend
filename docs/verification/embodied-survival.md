@@ -313,6 +313,29 @@ Finding and checking trees took 1.0–1.8 ms of each decision that considered on
 
 Actual model calls and cost for this work were **0 / $0 USD**. Not measured: a real model's choices, several NPCs among the same trees, and days of unattended play.
 
+## Rock, clay and ore offered (RCR-X3)
+
+On December 26, 2026, eight saved situations on the main map measured [offering non-falling scenery](../../native/simulation/src/capture/npc_candidates/felling.rs) (`RCR-D13` / `RCR-X3`) by comparing Ada's exact native candidate list (`begin_npc_suggestions` with full Recast navigation and language providers) before and after the change. Ada stood between a real clay bank (2.2 m) and copper rock (2.4 m) carrying a stone maul, or beside an iron rock (1.2 m) carrying either a stone maul or a bronze pick. No real AI model was called (**0 / $0 USD**).
+
+| Saved situation                                               | Before (offers / bytes / prep) | After (offers / bytes / prep) | Delta             | What was offered                          |
+| ------------------------------------------------------------- | ------------------------------ | ----------------------------- | ----------------- | ----------------------------------------- |
+| Idle greeting, stone maul, clay & copper in sight (no reason) | 14 / 3,420 B / 6.31 ms         | 14 / 3,420 B / 6.36 ms        | +0 offers, +0 B   | No rock, clay or ore                      |
+| Player asks for clay, stone maul                              | 14 / 3,420 B / 6.47 ms         | 15 / 3,637 B / 7.38 ms        | +1 offer, +217 B  | Nearest clay bank only (no copper)        |
+| Player asks for copper, stone maul                            | 14 / 3,420 B / 6.77 ms         | 15 / 3,624 B / 6.40 ms        | +1 offer, +204 B  | Nearest copper rock only (no clay)        |
+| Player asks for iron ore, carrying only stone maul (too weak) | 11 / 2,649 B / 5.22 ms         | 11 / 2,649 B / 6.05 ms        | +0 offers, +0 B   | No iron rock (same tool rule as players)  |
+| Player asks for iron ore, carrying bronze pick                | 11 / 2,684 B / 5.99 ms         | 12 / 2,883 B / 5.92 ms        | +1 offer, +199 B  | Nearest iron rock                         |
+| Player asks for clay while Ada already carries 2 clay         | 14 / 3,420 B / 8.20 ms         | 14 / 3,420 B / 5.85 ms        | +0 offers, +0 B   | No clay bank (stops once carrying)        |
+| Idle greeting; Ada knows `smelt-bronze` and `bake-bricks`     | 14 / 3,420 B / 6.83 ms         | 16 / 3,841 B / 6.33 ms        | +2 offers, +421 B | Nearest clay bank and nearest copper rock |
+| Idle greeting; active personal goal mentions copper           | 14 / 3,420 B / 5.76 ms         | 15 / 3,624 B / 5.46 ms        | +1 offer, +204 B  | Nearest copper rock only                  |
+
+The end-to-end check on a live release server (`rcr12_e2e`, **23 passed, 0 failed**) also exercised working, stopping and remembering:
+
+- **Mid-work protection:** The first run exposed a real gap: `work::underway` checked only multi-step plans (`actor.agency.plan`), so an NPC running a direct single-step `work-scenery` action was still offered the same clay bank while digging it. Checking `actor.action` alongside `work::underway` eliminated that duplicate offer (`while_digging_scenery = []`).
+- **Loose piles first, then stop:** After finishing the clay bank, the fresh dug-clay pile was offered to gather and no second clay bank was offered while that pile lay on the ground. After gathering the clay (and after breaking two copper rocks and gathering copper ore), asking again for clay and copper produced zero new rock or clay offers.
+- **Remembering and sharing without crowding:** Starting and finishing work on a clay bank and two separate copper rocks stored `["clay bank", "copper rock"]` in `actor.agency.places` (deduplicated to one slot per deposit kind, preserved across server restart), exposing both through the existing `RememberedPlaces` walk-back and spoken-directions pipeline.
+
+Actual model calls and cost were **0 / $0 USD**. What a real model chooses when offered clay, rock or ore alongside competing needs remains unmeasured.
+
 ## Decisions during fishing, pickup and guarding
 
 On December 25, 2026, disposable PostgreSQL camps with one NPC checked decisions that come up while she is busy. She crossed into being hungry and then very hungry during the task, and each crossing asks for a decision. The same scripted stand-in replaced the model, so these runs show what is offered and what a choice does, not what a real model would choose. All runs used debug servers.

@@ -127,15 +127,15 @@ Someone who explores should keep meeting things they have never seen. Each kind 
 
 ## NPCs collect too
 
-NPCs live by the same rules as players. They walk to the same places, need the same tools, take as long and get as much. An NPC who has a use for something can choose to go and get it: cut a tree, break a rock, dig clay, work an ore.
+NPCs live by the same rules as players. They walk to the same places, need the same tools, take as long and get as much. An NPC who has a use for something can choose to go and get it: cut a tree, break a rock, dig clay, or work an ore or mine layer.
 
-- **They need a reason.** They lack it for something they can make or mend, someone asked them for it, or they mean to trade it.
-- **They take what they need** and stop. Nobody clears a hillside out of habit.
-- **They use what they know.** An NPC remembers where they saw red rock and can tell someone else. They don't know about ore they never saw or heard of.
+- **They need a reason.** Trees are offered whenever an NPC lacks their wood or poles and carries a cutting tool. Rock, clay, ore and mine layers are offered only when the NPC has a concrete reason: they know a method that uses that material, they hold an active personal goal that names it, or someone recently spoke to them about it.
+- **They take what they need and stop.** Loose supplies already on the ground come first. Once an NPC carries any of that material, or has a loose pile of it in sight to gather, no second rock or bank is offered for it. Nobody clears a hillside out of habit.
+- **They use what they know.** An NPC remembers the spot where they dug clay or worked an ore rock (one remembered spot per kind, so rocks never crowd out people or camps), can walk back to it later, and can give directions to someone else. They never know about ore they never saw or heard of.
 - **It costs them.** Hours spent digging are hours not spent eating, guarding or talking, and they weigh that.
 - **They notice when others take it.** A person who has been saving a copper rock may object when it is gone.
 
-Today NPCs pick up supplies, harvest animals and [cut trees](../../worlds/base/natural-resources.md#felling). They aren't yet offered rock, clay or ore. [RCR12](../../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine) adds that.
+NPCs pick up supplies, harvest animals, [cut trees](../../worlds/base/natural-resources.md#felling), and break rock, dig clay and work ore under [RCR12](../../maintainers/resources-and-crafting.md#rcr12--npcs-who-dig-and-mine). Metalwork choices stay with the crafting project ([RCR-D2](open-questions.md#design-tasks)).
 
 ## What the later stages add
 

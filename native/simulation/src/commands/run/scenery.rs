@@ -240,7 +240,42 @@ impl CommandCursor {
         let installed = core.state.installed.clone();
         let (object, _) = self.scenery_target(core, &installed)?
             .map_err(|_| ExecutionError::Invariant)?;
-        let starts = &object.kind.work.as_ref().ok_or(ExecutionError::Invariant)?.starts;
-        self.work_started(core, actor, "work-scenery", starts.as_str().into())
+        let work = object.kind.work.as_ref().ok_or(ExecutionError::Invariant)?;
+        let starts: crate::text::JsText = work.starts.as_str().into();
+        // Record non-falling supply sites (rock, clay, ore, mine layers) so the
+        // worker can walk back or share directions later via RememberedPlaces.
+        if work.falls.is_none() && !work.products.is_empty() {
+            let point = core
+                .state
+                .physical
+                .entities
+                .get(actor)
+                .and_then(|entity| entity.actor.as_ref())
+                .and_then(|state| state.action.as_ref())
+                .and_then(|action| action.destination.as_ref().map(|d| d.physical().clone()))
+                .or_else(|| object.foot(&installed));
+            if let Some(point) = point {
+                let target = object.original.id.clone();
+                let label: crate::text::JsText = object.kind.name.as_str().into();
+                let label = label.slice(0..label.units_len().min(120));
+                let _custody = self.budget.reserve(
+                    crate::host::retained_size::heap_sum([
+                        target.len(),
+                        point.surface_id.len(),
+                        label.storage_bytes(),
+                        120 * 16,
+                    ])
+                    .ok_or(ExecutionError::Capacity)?,
+                )?;
+                core.physical().remember_scenery_sighting(
+                    actor,
+                    &target,
+                    point,
+                    label,
+                    installed.agency_limits.places,
+                )?;
+            }
+        }
+        self.work_started(core, actor, "work-scenery", starts)
     }
 }
