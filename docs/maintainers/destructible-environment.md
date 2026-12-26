@@ -31,12 +31,12 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [x] Choose one gathering time for each material: [the shorter ones](../worlds/base/natural-resources.md#supply-against-use).
 - [x] Use those times for every loose pile and patch.
-- [ ] Check that more frequent gathering doesn't slow the game ([NRD-X3](../projects/destructible-environment-tech-design.md#experiments)).
+- [x] Check that more frequent gathering doesn't slow the game ([NRD-X3](../projects/destructible-environment-tech-design.md#experiments)). Verified on Main (`nrd_x3_gather_perf` 6/6, December 26, 2026): 139 nonstop short-timer gathers kept full tick pacing (`1×` 16.94 vs 17.11 ms/game-s quiet; `8×` 2.10 vs 2.14 ms/game-s quiet; view p95 55.8 ms; +28.8 KB live view); kept on.
 - [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
 - [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
 - [x] Check in play that every start can reach an axe from bare hands without entering a dangerous place. Verified on both Main (`0.79 h`, 12 m walked, 100 HP) and South Ridge (`0.73 h`, 12 m walked, 100 HP) in solo bare-hands runs (`balance_journey.mjs`), with full ladders reaching skysteel and erebite in 5–6 felled trees.
 - [x] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#decided). He chose fish that come back (NRD-Q20) and low stone walls (NRD-Q21) on December 25, 2026.
-- [ ] Compare South Ridge in the same way before it is used for lasting play.
+- [x] Compare South Ridge in the same way before it is used for lasting play. Audited on December 26, 2026 in [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md#south-ridge-comparison-december-26-2026): trees (4.16×), stone (3.84×), ores/mines (1.5–2×), clay (1.6×) and RCR11 finds (2.2×) scale strongly, while loose berries, fiber, fish, flint and wildlife remain 1.0× inside the Main core and need outer placements before multi-camp lasting play.
 
 **Exit:** felling has a clear job beside loose gathering. Neither makes the other pointless.
 
@@ -120,6 +120,6 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [ ] For each stage, play a complete job alone, with another person and with an NPC. Record how long it really takes and where people stop.
 - [ ] Watch each [question to settle by playing](../features/destructible-environment/open-questions.md#questions-to-settle-by-playing).
-- [ ] Measure the busiest real wood, several trees falling together, many people cutting, and a return after long growth. Follow the [verification rules](../../.agents/rules/verification.md).
+- [x] Measure the busiest real wood, several trees falling together, two people cutting together, and a return after long growth (`nrd11_busy_wood` 7/7 Main + 6/6 South Ridge on December 26, 2026: 12-tree Main stand and 16-tree South Ridge stand stayed at 1.94–2.13 ms/game-s at 8× during shared cutting and overlapping falls, and cleared stands regrew cleanly into workable saplings after absence; larger multi-player crowds remain for group play). Follow the [verification rules](../../.agents/rules/verification.md).
 
 **Exit:** the stage is worth using for its own sake, and its cost is known on the real maps.

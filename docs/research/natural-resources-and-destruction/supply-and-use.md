@@ -64,10 +64,35 @@ Slower berries would push people towards hunting and fishing, and then starve th
 
 **Gathering time isn't what limits people.** A day's food takes under three real seconds to pick at the shorter speed. Walking, danger and what has grown back matter far more.
 
+## South Ridge comparison (December 26, 2026)
+
+South Ridge (`224 × 192`, `3.0×` the area of the `128 × 112` main map) contains the entire main map in its northwest corner and adds southern and eastern valleys, ridges and old-growth woods. Auditing the freshly built databases (`ol_forge_base` and `ol_forge_bare_ridge`) and `view.json` scenery counts directly shows a sharp split between **map scenery/deposits** (which scale strongly) and **loose gathering patches and wildlife** (which currently remain concentrated inside the main-map core):
+
+| Supply                                 | Main (`128 × 112`)                                              | South Ridge (`224 × 192`, 3.0× area)                                 | Ratio      |
+| -------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
+| Reachable trees                        | 230 (1 sapling, 114 young, 115 grown, 0 old)                    | 957 (62 sapling, 294 young, 412 grown, **189 old**)                  | **4.16×**  |
+| Standing straight poles / branch wood  | 1,300 poles / 689 wood (3,289 if poles split)                   | 8,644 poles / 3,810 wood (21,098 if poles split)                     | **6.65×**  |
+| Sustained wood/day from regrowth       | ~41–50 wood/day (supports ~2 nonstop fires)                     | ~182–220 wood/day (supports ~7–9 nonstop fires)                      | **4.4×**   |
+| Breakable loose rocks                  | 2,654 stone (106 field, 148 heavy, 25 boulders)                 | 10,186 stone (244 field, 327 heavy, **198 boulders**)                | **3.84×**  |
+| Metal ore rocks (8 surface kinds)      | 55 rocks (96 iron bars, 64 bronze, 8 skysteel, 8 orichalcum)    | 84 rocks (144 iron bars, 96 bronze, 16 skysteel, 16 orichalcum)      | **1.5–2×** |
+| Lost mine mouths (erebite)             | 3 mouths / 1 mine (14 erebite bars)                             | 6 mouths / 2 mines (28 erebite bars)                                 | **2.0×**   |
+| Clay banks (refill every 5 days)       | 5 banks (60 clay / 5 days)                                      | 8 banks (96 clay / 5 days, incl. 3 along the southern river)         | **1.6×**   |
+| Further country finds (RCR11, 7 kinds) | 26 spots (6 lime, 5 slate, 3 each antler/glass/oak/amber/pearl) | 57 spots (12 lime, 11 slate, 7 each antler/glass/oak/amber, 6 pearl) | **2.2×**   |
+| **Loose berry patches**                | **8 patches (332 berries, +32/day)**                            | **8 patches (332 berries, +32/day — all in Main core)**              | **1.0×**   |
+| **Loose raw fiber / reeds**            | **7 patches (408 fiber, +28/day)**                              | **7 patches (408 fiber, +28/day — all in Main core)**                | **1.0×**   |
+| **Fishing spots**                      | **2 spots (10 fish, +8/day)**                                   | **2 spots (10 fish, +8/day — all in Main core)**                     | **1.0×**   |
+| **Loose flint / stone / wood / poles** | **48 flint, 218 stone, 262 wood, 96 poles**                     | **48 flint, 218 stone, 262 wood, 96 poles — all in Main core**       | **1.0×**   |
+| **Wildlife (meat and hides)**          | **19 animals (6 deer, 1 stag, 3 wolves, 2 bears, 7 hares)**     | **19 animals (15 hides, ~66 meat — all in Main core)**               | **1.0×**   |
+
+**What this means before South Ridge is used for lasting multi-camp play:**
+
+1. **Timber, stone, clay, ore and exploration finds already support 2–4× as many people.** Standing timber alone holds enough poles for 288 eight-section camps (vs 43 on Main), breakable stone supports ~1,700 m of low stone walls, and ore plus lost mines equip 5–6 full iron/steel sets and two full rare-metal expeditions.
+2. **Food, fiber, flint and hides are the immediate bottlenecks.** Because all 41 loose gathering patches and all 19 starting animals still live inside the `128 × 112` northwest core, South Ridge's renewable food ceiling stays stuck at **~8 people** (`32` berries/day + `8` fish/day), its fiber renewal stays stuck at **1 camp every 80 real minutes** (`28/day`), and any settler camping along the southern river or eastern ridge faces a 100–180 m hike back north for berries, fish, fiber, flint or hide.
+3. **Action needed before lasting South Ridge play:** author outer loose gathering patches and wildlife across South Ridge's southern river valley and eastern ridge—roughly +6–8 berry bushes, +5–6 reed/fiber patches, +2 southern fishing spots, +2–3 loose flint seams/patches and a second outer wildlife population—raising renewable food to ~16–20 people and allowing independent camps outside the northwest corner.
+
 ## Limits of this check
 
-- It covers the main map only. South Ridge has not been compared.
 - Growth figures are the most possible. They assume that no patch is ever full.
 - Animals also eat each other, so people would get less than all the meat.
-- Walking, distance and competition were not measured.
-- Real use per person each day is still unknown. [NRD-Q13](../../features/destructible-environment/open-questions.md#questions-to-settle-by-playing) asks for it.
+- Walking, distance and competition were not measured (except in solo bare-hands playthroughs recorded in the [resources profile](../../worlds/base/resources-and-crafting.md#measured-bare-hands-playthroughs-december-26-2026)).
+- Real multi-player use per person each day is still unknown. [NRD-Q13](../../features/destructible-environment/open-questions.md#questions-to-settle-by-playing) asks for it.

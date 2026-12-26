@@ -270,6 +270,23 @@ A finished section causes no pause at any size. The pace falls because each sect
 
 NRD-X2 is built and switched on. With a [scripted stand-in for the model](../verification/embodied-survival.md#tree-cutting-offered), the offer adds one line to an otherwise identical list and about 3% to the request. An NPC cut one tree, gathered from it and started no second. What a real model chooses still has to be measured. To drop it, remove the `Fell` step from the [list of choices](../../native/simulation/src/capture/npc_candidates/enumerate.rs).
 
+**NRD-X3 result (December 26, 2026).** Measured on Main (`bare`, 6 residents and 19 animals active, `nrd_x3_gather_perf`: 6/6) comparing a quiet baseline against continuous nonstop gathering across short-timer supplies (stone 24 s, berries 30 s, raw fiber 36 s, wood 42 s; 139 continuous gathers in 27 real seconds):
+
+| Condition                                      | Speed | Game s / real s | Wall ms / game s | `GET /api/view` p50 / p95 | Committed events / game day (per table) |
+| ---------------------------------------------- | ----- | --------------: | ---------------: | ------------------------: | --------------------------------------: |
+| Quiet baseline                                 | 1×    |            58.4 |           17.112 |             8.9 / 30.5 ms |                                    ~516 |
+| Continuous rapid gathering (105.4 / game hour) | 1×    |            59.0 |           16.941 |             8.6 / 22.0 ms |                                  ~3,256 |
+| Quiet baseline                                 | 8×    |           466.4 |            2.144 |             8.9 / 62.7 ms |                                    ~516 |
+| Continuous rapid gathering (59.2 / game hour)  | 8×    |           476.5 |            2.099 |            33.3 / 55.8 ms |                                  ~3,256 |
+
+Tick pacing showed zero regression at either 1× or 8×, and the live player view grew by only +28.8 KB across 139 uninterrupted gathers. Each gather adds ~2.0 committed events (~12–30 events/day per player under ordinary play of 6–15 gathers/day, negligible against ~516 quiet wildlife/resident events/day). **Kept on.**
+
+**NRD11 busiest-wood, overlapping-falls and long-regrowth measurements (December 26, 2026).** Measured on Main (`full`, 2 live players, 12 trees within 10 m at `(53.0, 104.9)`, `nrd11_busy_wood_full`: 7/7) and South Ridge (`ridge`, 16 trees within 10 m at `(150.6, 1.5)`, `nrd11_busy_wood_ridge`: 6/6) at 8× speed:
+
+- **Two-person shared felling (Main):** two cutters standing on the same side felled one 6.7 m grown broadleaf in 874.4 game s (including approach, crack and 120 s fall), leaving a single `Felled broadleaf tree` (8 poles), a single `Broadleaf tree branches` (4 wood) and the exact same `stump-broadleaf` in both views.
+- **Simultaneous overlapping falls (Main):** two players felled adjacent 5.1 m birch and 6.5 m broadleaf trees concurrently (`sawFalling: true`) in 1,889 ms wall over 887.6 game s (**2.128 ms/game-s** at 8×, max `GET /api/view` 37.6 ms); clearing 3 trees in South Ridge's 16-tree stand ran at **1.944 ms/game-s** (3,344 ms over 1,720.2 game s).
+- **Return after long regrowth (Main & South Ridge):** every felled stump persisted its 7-day regrowth row in `sim_scenery_changes`; advancing `nextAt` past due across the entire cleared stand regrew all 3 stumps on Main and all 3 on South Ridge cleanly into 2 m workable saplings on boot, with zero server errors. Larger crowds (>2 simultaneous cutters) remain untested.
+
 ## Order of work
 
 Each step leaves a game that runs.
