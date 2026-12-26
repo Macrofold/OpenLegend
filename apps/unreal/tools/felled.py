@@ -9,6 +9,7 @@ in a stump, a trunk and a chip.
   ends with how much wood must be left for that size to show, so a trunk shortens as it is used.
 - Bits are about one metre across and the client scales each one. Keep them under 40 triangles:
   a landing tree throws a hundred.
+- A half-cut trunk wears a band of cut marks (see `cut_mark`).
 - Tools stand on +Y with the grip at zero and the working edge toward +X.
 - A cut end needs its bark rim modelled. Without the dark line around it, pale wood reads as sand.
 """
@@ -257,6 +258,36 @@ def bit(kind):
     return part
 
 
+def cut_mark():
+    """One bite out of a trunk that still stands. The client lays several side by side on the bark.
+
+    Nothing can be cut out of the trunk's own model, so this is a thin patch that bulges a little
+    and is shaded as if it went in: its upper half faces down and its lower half faces up. It is
+    one metre wide and high, with +Z away from the trunk, and bends as a trunk of that girth does.
+    """
+    part, rng = new_part(), Random("cut")
+    columns, rows = 14, 10
+    ragged = [rng.uniform(.80, 1.) for _ in range(columns + 1)]
+    strokes = [rng.uniform(.80, 1.16) for _ in range(12)]
+    points, colors, normals = [], [], []
+    for row in range(rows + 1):
+        v = 2*row/rows - 1
+        for column in range(columns + 1):
+            x = column/columns - .5
+            tall = .5*ragged[column]*max(.05, 1 - abs(2*x)**3.2)**.5
+            points.append((x, v*tall, .055*(1 - v*v)**.5 - .47*x*x - .012))
+            into = exp(-(v/.34)**2)
+            stroke = strokes[int((x + .5)*4.99 + (6 if v > 0 else 0) + .3*v)]
+            colors.append(shade(mix(SAPWOOD, HEARTWOOD, .75*into), 1.25*stroke*(1 - .62*exp(-(v/.13)**2))))
+            normals.append(unit((.94*x, -.60*max(-1., min(1., 5*v)), 1.)))
+    across = columns + 1
+    faces = [face for row in range(rows) for column in range(columns) for at in (row*across + column,)
+             for face in ((at, at + 1, at + across + 1), (at, at + across + 1, at + across))]
+    mesh(part, points, faces, colors, [(.2*x, .2*y) for x, y, _ in points], CHAR)
+    part["normals"] = [a for n in normals for a in n]
+    return part
+
+
 def tool(kind):
     part = new_part()
     haft = lambda length, thick: pole(part, (0., -.10, 0.), (0., length, 0.), thick, (.205, .125, .068), 1., bow=.006,
@@ -307,5 +338,5 @@ def stumps():
 
 def work_parts():
     """Bits and tools, which only the client's own work effects use."""
-    return ({"bit." + kind: bit(kind) for kind in ("wood", "stone", "clay", "leaf", "spark")}
+    return ({"bit." + kind: bit(kind) for kind in ("wood", "stone", "clay", "leaf", "spark")} | {"cut-mark": cut_mark()}
             | {"tool." + kind: tool(kind) for kind in ("stone-axe", "axe", "pick", "hammer", "maul", "knife")})

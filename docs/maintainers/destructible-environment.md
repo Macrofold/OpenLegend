@@ -21,7 +21,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [x] Prepare a [technical design](../projects/destructible-environment-tech-design.md) for work, falling, results and regrowth that trees and loose rock share, with a contrasting second world.
 - [x] Decide how changed trees and rocks are saved and sent, so every view agrees and a long absence costs little.
-- [ ] Make standing trunks block walking, sight and arrows. This is [an experiment](../projects/destructible-environment-tech-design.md#experiments): [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge has 963 reachable trees plus 234 rock columns. [Low stone walls](../limits/destructible-environment.md#nrd-l21--600-sections-of-low-wall-in-one-world) don't use that allowance.
+- [ ] Make standing trunks block walking, sight and arrows. This is [an experiment](../projects/destructible-environment-tech-design.md#experiments): [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge has 963 reachable trees plus 234 rock columns. [Low stone walls](../limits/destructible-environment.md#nrd-l21--200-sections-of-low-wall-in-one-world) don't use that allowance.
 
 **Exit:** the design is reviewed, and the solid-trunk measurement accepts or rejects its approach.
 

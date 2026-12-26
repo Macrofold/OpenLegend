@@ -118,9 +118,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
                 if (!Object(Choice, TEXT("definition"))) continue;
                 const auto Name = String(Choice, TEXT("name"));
                 const auto Kind = String(Choice, TEXT("kind"));
-                // The offer carries the picture of its action, which is a fire for all of these.
-                const auto Glyph = Kind == TEXT("workshop") || Kind == TEXT("wall") ? FString(TEXT("ui-build"))
-                    : String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+                const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
                 const bool bAllowed = bAssembly ? Bool(Choice, TEXT("authorized")) : bAuthorized;
                 if (!bAssembly && !SameWireText(Kind, Group))
                 {

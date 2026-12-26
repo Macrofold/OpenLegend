@@ -204,7 +204,7 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 Each is tested alone, on correctness and on cost, and is easy to switch back.
 
-**RCR-X1 result.** One whole view on the main map is 1.27 MB: 1.03 MB of map, 188 KB for all 151 methods, 39 KB for people and things, and 9 KB for the player. The method rows stay the same when items change, so only the short count list is sent again. The counts matched the bag at the start and after 20 mixed orders. Only the drops and equips among those orders changed anything, so counts after a craft were checked separately, in the [crafting playthrough](../maintainers/resources-and-crafting.md#checks).
+**RCR-X1 result.** One whole view on the main map is 1.27 MB: 1.03 MB of map, 188 KB for all 151 methods, 39 KB for people and things, and 9 KB for the player. The method rows stay the same when items change, so only the short count list is sent again. The counts matched the bag at the start and after 20 mixed orders. Only the drops and equips among those orders changed anything, so counts after a craft were checked separately, by crafting with a server and comparing the bag.
 
 ## Steps
 

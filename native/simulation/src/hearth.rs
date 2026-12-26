@@ -132,6 +132,7 @@ pub(crate) struct Definition {
     pub activity_text: JsText,
     pub completed_text: JsText,
     pub help: JsText,
+    pub icon: String,
     pub radius_metres: f64,
     pub height_metres: f64,
     pub clearance_height_metres: f64,
@@ -232,6 +233,7 @@ impl Definition {
         };
         if pin.id != id
             || !pin.is_valid()
+            || !is_safe_record_id(&self.icon)
             || !self.valid_use(maximum_extent)
             || ![
                 &self.name,
@@ -350,6 +352,7 @@ heap_record!(Definition {
     activity_text,
     completed_text,
     help,
+    icon,
     inputs,
     station,
     appearance,

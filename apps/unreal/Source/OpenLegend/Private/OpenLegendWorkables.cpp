@@ -195,7 +195,7 @@ UStaticMeshComponent* AOpenLegendScene::PlainPart(const FVector& Foot, double Wi
     return Part;
 }
 
-// Started work shows from every side: a widening pale cut around a trunk, or more pieces
+// Started work shows from every side: a widening band of axe cuts around a trunk, or more pieces
 // lying around a rock or a stump.
 void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement& Placement, int32 Quarters)
 {
@@ -205,12 +205,12 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
         double Trunk = .05 * Placement.Height;
         // Where its mesh has collision, measure the drawn trunk from opposite sides. It
         // leans and is rarely round, so one side alone gives a loose hoop.
-        const auto Side = [&](const FVector& From) -> TOptional<FVector>
+        const auto Side = [&](const FVector& From) -> TOptional<FHitResult>
         {
             FHitResult Hit;
             if (!GetWorld()->LineTraceSingleByChannel(Hit, ToScene(Centre + From), ToScene(Centre - From), ECC_Camera,
                 FCollisionQueryParams(NAME_None, true)) || SceneryOf(Hit) != Placement.Id) return {};
-            return ToWorld(Hit.ImpactPoint);
+            return Hit;
         };
         const double Reach = FMath::Max(1., .25 * Placement.Height);
         FVector Middle = Centre;
@@ -220,8 +220,9 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
         {
             const auto Near = Side(From), Far = Side(-From);
             if (!Near || !Far) continue;
-            Middle += .5 * (*Near + *Far) - Centre;
-            Across += FVector::Dist(*Near, *Far);
+            const FVector A = ToWorld(Near->ImpactPoint), B = ToWorld(Far->ImpactPoint);
+            Middle += .5 * (A + B) - Centre;
+            Across += FVector::Dist(A, B);
             ++Measured;
         }
         if (Measured > 0)
@@ -229,7 +230,30 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
             Centre = Middle;
             Trunk = Across / Measured;
         }
-        Workable.Parts.Add(PlainPart(Centre, 1.16 * Trunk, .09 * (1 + Quarters), CutWood));
+        const FString Key(TEXT("cut-mark"));
+        auto* Model = WorkModel(Key);
+        if (!Model)
+        {
+            Workable.Parts.Add(PlainPart(Centre, 1.16 * Trunk, .09 * (1 + Quarters), CutWood));
+            return;
+        }
+        constexpr int32 Marks = 9;
+        // Each overlaps the next one a little.
+        const double Wide = 1.35 * UE_PI * Trunk / Marks;
+        TArray<FTransform> Band;
+        for (int32 I = 0; I < Marks; ++I)
+        {
+            const double Angle = Placement.Seed + UE_TWO_PI * I / Marks, Tall = (.05 + .035 * Quarters) * (1. + .15 * FMath::Sin(2.4 * I));
+            const FVector From(FMath::Cos(Angle), 0., FMath::Sin(Angle)), Out = ToScene(From).GetSafeNormal();
+            const auto Bark = Side(Reach * From);
+            // Bark is rough, so its own slope counts only in part.
+            const FVector Away = Bark ? (Out + Bark->ImpactNormal).GetSafeNormal() : Out;
+            Band.Emplace(FRotationMatrix::MakeFromYZ(Away, FVector::UpVector).ToQuat(),
+                Bark ? Bark->ImpactPoint : ToScene(Centre + .5 * Trunk * From), FVector(Wide, Wide, Tall));
+        }
+        auto* Part = PlantBatch(Key, *Model, Band, false, false);
+        Scenery.Add(Part);
+        Workable.Parts.Add(Part);
         return;
     }
     const FColor Color = EmbeddedKeys.Contains(Placement.Key) ? RockDust : OldWood;

@@ -93,6 +93,7 @@ export interface HearthShapeDefinition {
   activityText: string;
   completedText: string;
   help: string;
+  icon: string;
   radiusMetres: number;
   heightMetres: number;
   clearanceHeightMetres: number;
@@ -206,6 +207,7 @@ export function validateHearthShape(
       'activityText',
       'completedText',
       'help',
+      'icon',
       'radiusMetres',
       'heightMetres',
       'clearanceHeightMetres',
@@ -219,6 +221,7 @@ export function validateHearthShape(
       'wall',
     ]) ||
     !isSafeRecordId(value.id) ||
+    !isSafeRecordId(value.icon) ||
     !Number.isSafeInteger(value.version) ||
     Number(value.version) < 1 ||
     !validPlacedUse(value) ||

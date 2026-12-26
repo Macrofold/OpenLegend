@@ -4385,11 +4385,22 @@ private:
         if (!Owner.IsEmpty()) Details->AddSlot().AutoHeight()[SText(TEXT("Owner: ") + Owner)];
         const FString Condition = String(Object(Item, TEXT("materialCondition")), TEXT("label"));
         if (!Condition.IsEmpty()) Details->AddSlot().AutoHeight()[SText(Condition)];
-        for (const auto& Value : Array(Item, TEXT("characteristics")))
+        const auto AddFacts = [&Details](const TArray<TSharedPtr<FJsonValue>>& Facts)
         {
-            const auto Fact = Record(Value);
-            if (Fact) Details->AddSlot().AutoHeight()[SText(String(Fact, TEXT("label")) + TEXT(": ")
-                + DisplayValue(Fact) + TEXT(" ") + String(Fact, TEXT("unit")))];
+            for (const auto& Value : Facts)
+                if (const auto Fact = Record(Value)) Details->AddSlot().AutoHeight()[SText(String(Fact, TEXT("label")) + TEXT(": ")
+                    + DisplayValue(Fact) + TEXT(" ") + String(Fact, TEXT("unit")))];
+        };
+        AddFacts(Array(Item, TEXT("characteristics")));
+        // The numbers of a thing people can make, such as what a helm stops, come with its method.
+        for (const auto& Value : Array(Session->GetView(), TEXT("recipes")))
+        {
+            const auto Recipe = Record(Value);
+            const auto& Outputs = Array(Recipe, TEXT("outputs"));
+            if (Outputs.IsEmpty() || Array(Recipe, TEXT("facts")).IsEmpty()
+                || !SameWireText(String(Record(Outputs[0]), TEXT("definitionId")), String(Item, TEXT("definitionId")))) continue;
+            AddFacts(Array(Recipe, TEXT("facts")));
+            break;
         }
         const FString Method = String(Object(Item, TEXT("recipeRecord")), TEXT("message"));
         if (!Method.IsEmpty()) Details->AddSlot().AutoHeight()[SText(Method)];

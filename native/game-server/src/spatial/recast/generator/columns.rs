@@ -28,7 +28,9 @@ impl Products {
     /// Take the one cold builder. Background work leaves at once when it is
     /// taken. A player's order waits its turn: every build or removal starts a
     /// warmup, and refusing the next order for that would end their row of work.
-    /// Holders between columns see the wait and give the builder back.
+    /// Background holders see the wait between columns and give the builder back.
+    /// Another player's search keeps it until that search ends or runs out of
+    /// time, so two such searches can hold both compute workers for that long.
     fn builder(
         &self,
         build: NavigationBuild<'_>,

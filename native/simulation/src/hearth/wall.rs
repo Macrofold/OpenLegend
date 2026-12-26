@@ -18,9 +18,9 @@ use crate::state::{Bounds, EntityStore, Point, SurfacePoint};
 use serde::Deserialize;
 use std::{collections::HashMap, mem::size_of, sync::Arc};
 
-/// Each section is a little more for sight, shots and saving to go through, and laying
+/// Everyone nearby keeps noticing each section, like any other thing in view, and laying
 /// one rebuilds the shapes of them all (NRD-L21).
-const MOST_SECTIONS: usize = 600;
+const MOST_SECTIONS: usize = 200;
 /// Sections this far above or below each other don't join up.
 const JOIN_METRES: f64 = 0.6;
 /// The shape reaches into the ground, because the ground may slope under it.

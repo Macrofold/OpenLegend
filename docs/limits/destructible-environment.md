@@ -120,15 +120,15 @@
 
 ## NRD-L20 — Stone walls are low and can be climbed
 
-**Use selected by Mike, details proposed · Restrictiveness: Medium.** A stone wall that people stack by hand is [0.75 m high](../worlds/base/natural-resources.md#low-stone-walls). It has one layer, and nothing can rest on it. People and animals can climb over it anywhere. How much wall people can build depends on their stone, the ground and [NRD-L21](#nrd-l21--600-sections-of-low-wall-in-one-world).
+**Use selected by Mike, details proposed · Restrictiveness: Medium.** A stone wall that people stack by hand is [0.75 m high](../worlds/base/natural-resources.md#low-stone-walls). It has one layer, and nothing can rest on it. People and animals can climb over it anywhere. How much wall people can build depends on their stone, the ground and [NRD-L21](#nrd-l21--200-sections-of-low-wall-in-one-world).
 
 **Reason / tradeoff:** Stone gets a use without replacing fences or needing the building kit. A wall gives a delay and not safety. [Try it](../features/destructible-environment/open-questions.md#questions-to-settle-by-playing).
 
-## NRD-L21 — 600 sections of low wall in one world
+## NRD-L21 — 200 sections of low wall in one world
 
-**Provisional · Restrictiveness: Safe.** A world holds at most 600 sections, or 600 m of wall. The next one is refused with the reason. Sections don't count towards the 400 solid pieces of [LA138](spatial.md#la138), because nobody is stopped by them.
+**Provisional · Restrictiveness: Medium.** A world holds at most 200 sections, or 200 m of wall. That is a wall round two camps of 25 by 25 m. The next one is refused with the reason. Sections don't count towards the 400 solid pieces of [LA138](spatial.md#la138), because nobody is stopped by them.
 
-**Reason / tradeoff:** Laying or losing a section prepares the shapes of every wall and building again, and each person's routes are planned with all of them. The number protects that work. It wasn't measured: it is a little more than all the stone on the main map could build. [NRD-X4](../projects/destructible-environment-tech-design.md#experiments) measures it. Prepare only the changed part before raising it.
+**Reason / tradeoff:** Everyone nearby keeps noticing each standing section, which costs the server more than walking or sight do. With all 200 in one camp, play at normal speed keeps its pace and fast-forward drops from 8 times to about 5. The [measurements](../projects/destructible-environment-tech-design.md#experiments) are in NRD-X4. A group that wants to wall in more has to take an old wall down. Make standing walls cheaper to notice before raising the number.
 
 ## NRD-L22 — How much work one player sees and hears at once
 

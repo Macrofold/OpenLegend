@@ -123,10 +123,13 @@ struct FSupplies
     TArray<FString> Stations;
 };
 
-// A kept tool's row only names it. Its picture comes from a method that makes or uses it.
+// A kept tool's row only names it. Its picture comes from the player's bag, or from a method
+// that makes or uses it.
 FObject Pictured(const FObject& View, const FObject& Tool)
 {
     const FString Id = String(Tool, TEXT("definitionId"));
+    for (const auto& Entry : Array(Object(View, TEXT("player")), TEXT("inventory")))
+        if (const auto Item = Record(Entry); SameWireText(String(Item, TEXT("definitionId")), Id)) return Item;
     for (const auto& Recipe : Array(View, TEXT("recipes")))
         for (const TCHAR* Part : {TEXT("outputs"), TEXT("ingredients")})
             for (const auto& Entry : Array(Record(Recipe), Part))
@@ -606,7 +609,7 @@ private:
             FString Role = String(Tool, TEXT("role"));
             if (Role.IsEmpty()) Role = TEXT("tool");
             Details->AddSlot().AutoHeight().Padding(0, 6, 0, 6)[SNew(STextBlock).Font(Style.Eyebrow(9.75f)).ColorAndOpacity(Style.Gold)
-                .AutoWrapText(true).Text_Lambda([Role = Role.ToUpper(), HasOne, bChoice = Choices.Num() > 1]
+                .AutoWrapText(true).Text_Lambda([Role = Role.Replace(TEXT("-"), TEXT(" ")).ToUpper(), HasOne, bChoice = Choices.Num() > 1]
                     { return FText::FromString(Role + (bChoice && !HasOne() ? TEXT(", ANY ONE OF THESE") : TEXT(", NOT USED UP"))); })];
             for (const auto& Item : Choices)
                 AddStock(Record(Item), Need, true, TAttribute<EVisibility>::CreateLambda([this, Row = Record(Item), Need, HasOne]
@@ -834,10 +837,12 @@ private:
         FString Name;
     };
 
-    // The second click of a double click would start again with a quantity of one.
+    // The second click of a double click would start again with a quantity of one. The game may
+    // answer the first click before it.
     bool CanStartBatch() const
     {
-        return Offer && Bool(Offer, TEXT("enabled")) && bControl && CanSubmit() && !(Batch && Batch->Asked);
+        return Offer && Bool(Offer, TEXT("enabled")) && bControl && CanSubmit() && !(Batch && Batch->Asked)
+            && FPlatformTime::Seconds() - BatchStarted > .5;
     }
 
     void StartBatch(const FObject& Command)
@@ -847,6 +852,7 @@ private:
         Batch.Emplace(FBatch{MakeShared<FJsonObject>(*Command), {}, FOwnWork(Session->GetView(), CraftedEvent), Count, Count,
             String(Outputs.IsEmpty() ? ShownMethod : Record(Outputs[0]), TEXT("name"))});
         AskForNext();
+        BatchStarted = FPlatformTime::Seconds();
         Quantity = 1;
         UpdateDuration();
     }
@@ -985,6 +991,7 @@ private:
     TWeakPtr<FJsonValue> Rows, StationsRead;
     FSupplies Supplies;
     TOptional<FBatch> Batch;
+    double BatchStarted = 0.;
     int32 Quantity = 1;
     TWeakPtr<const FJsonObject> CraftingConfig, ArtRelease;
     FString CurrentScope, CurrentTimeline, CurrentEpoch, ChosenRecipe, Query, Category, Source, ActiveRecipe, OfferMessage;

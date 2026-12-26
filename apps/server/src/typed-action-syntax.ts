@@ -169,8 +169,7 @@ export function freeTypedActionDescription(
 ): string {
   const at = (point: SurfacePoint) =>
     `x=${Number(point.x.toFixed(1))}, z=${Number(point.z.toFixed(1))}`;
-  if (value.kind === 'stop')
-    return 'Stop current work. Materials are only used when work is finished.';
+  if (value.kind === 'stop') return 'Stop current work; materials already used stay spent.';
   if (value.kind === 'point')
     return `Walk to ${at(value.destination)} on ${value.destination.surfaceId}.`;
   const format = relativeFormat;

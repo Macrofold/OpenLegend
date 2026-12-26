@@ -89,7 +89,7 @@ impl NativeWorldSession {
                 + definitions.values().map(|row| row.definition.inputs.len()).sum::<usize>()
                     * size_of::<HearthInput<'_>>())?;
         let mut choices = Vec::new();
-        if let Some(host) = host {
+        if host.is_some() {
             choices
                 .try_reserve_exact(definitions.len())
                 .map_err(|_| CapacityError)?;
@@ -114,7 +114,7 @@ impl NativeWorldSession {
                     action_label: &body.action_label,
                     description: &body.description,
                     help: &body.help,
-                    icon: &host.icon,
+                    icon: &body.icon,
                     kind: if body.holds_fire() { "hearth" } else { body.entity_kind() },
                     appearance: body.appearance.as_deref(),
                     inputs,

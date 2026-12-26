@@ -38,7 +38,7 @@ current gathering times for ordinary/custom openings, spawned patches and outer
 wilderness. The [authored recipes](../../../packages/domain/src/worlds/base/config/first-playable/recipes.yaml)
 supply fiber cleaning and the shared ordinary/invented cordage arithmetic. Menus,
 known methods and execution consume those sources. Material manufacture spends
-inputs when work starts and keeps that cost when interrupted.
+inputs when the work is finished, so an interrupted craft costs only the time.
 
 These are the [times of the named places](natural-resources.md#supply-against-use),
 so one material takes one time everywhere. The shorter times are
