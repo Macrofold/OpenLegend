@@ -6,6 +6,10 @@
 
 Each dossier owns its mechanics, worked interactions, source annotations, edition boundaries, review disagreements and access limitations. Read those qualifications before extracting a pattern.
 
+## Open Legend-adjacent 30-game expansion — December 2026 research
+
+[Thirty full R01–R15 dossiers (G159–G162, G196–G221)](../README.md#full-dossiers--open-legend-adjacent-expansion-g159g162-g196g221) cover medieval survival and settlement builders, persistent MMORPGs, social/life simulators, and open-world systemic RPGs (existing G145 *Enshrouded* was verified rather than duplicated). Start with the [30-game comparative synthesis](../essays/openlegend-adjacent-genres-synthesis-2026-12-25.md) and the [live AI NPCs vs. simulated societies companion](../essays/live-ai-npcs-and-simulated-societies-2026-12-25.md); the [December 25 scoped ledger](../research-progress-openlegend-adjacent-2026-12-25.md) owns completion, audits, and limits.
+
 ## Rogue Trader and Fields of Mistria — December 2026 additions
 
 [Warhammer 40,000: Rogue Trader — G194](warhammer-40000-rogue-trader.md) studies command, tactical combat, ship and estate play, convictions, companions and the decline of its expansions. [Fields of Mistria — G195](fields-of-mistria.md) studies daily work, reactive residents, resistance to automation and the replacement of a game engine shortly before release. Each audits the Steam Revenue Calculator's figures and offers its own range. The [scoped record](../research-progress-rogue-trader-fields-of-mistria-2026-12-25.md) owns completion and access limits.
