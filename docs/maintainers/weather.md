@@ -147,7 +147,7 @@ Developer played the final build on December 26, 2026. Rain and snow look great 
 | WX27 | Snow on sides, edges and at the foot of things                | On the ramp, a boulder, the wall and a trunk no side is perfectly clean and no snow ends in a ruler-straight line. No snow under a roof      | Done (Win64; Mac unchecked) |
 | WX28 | Wet ground, bark and stone that do not look like plastic      | A wet path shows grit, matt and shining parts together at noon and under cloud. Bark is dark and rough with thin glints                      | Done (Win64; Mac unchecked) |
 | WX29 | Ground with relief, pebbles, litter and grass, also when dry  | Beyond the tall grass the ground is not a flat green or brown sheet from the usual or the low camera. Feet stay on the ground                | Done (Win64; Mac unchecked) |
-| WX30 | A whole-picture comparison with games known for their weather | For each [compared condition](../research/weather/reference-pictures.md), the largest remaining differences are fixed or listed with reasons | In progress (WX30a–b done; WX30c–d next) |
+| WX30 | A whole-picture comparison with games known for their weather | For each [compared condition](../research/weather/reference-pictures.md), the largest remaining differences are fixed or listed with reasons | In progress (WX30a–c done; WX30d snow polish next) |
 
 ### WX27 — Snow on sides, edges and at the foot of things
 
