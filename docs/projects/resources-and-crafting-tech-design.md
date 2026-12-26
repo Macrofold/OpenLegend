@@ -186,9 +186,9 @@ Each ore, bank, piece and new item needs something recognizable to draw. The [as
 
 ### Layers from the parts that exist
 
-A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `adamant-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
+A finished job already names what the object `becomes`, and that kind may have its own look and its own work. A felled tree leaves a stump this way, and a clay bank a dug-out bank. Four kinds in a row, `mine-rubble`, `mine-timber`, `wolfram-seam` and `mine-deep-face`, therefore need rows in [`natural-resources.ts`](../../packages/domain/src/worlds/base/natural-resources.ts) and nothing new in the engine. The last one becomes `mine-worked-out`, which has a look and no work. Check that progress starts at zero on each layer and that a restart keeps the layer.
 
-- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Adamant is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
+- **`picksFrom`** makes the tool list for a layer. It keeps every pick that is at least as fast as the one named. Wolfram is as fast as steel and harder, so the deep face needs a hardness of its own. Name its tools directly, and don't raise the pick's speed to make the sorting work.
 - **Places** go into `deposits.ts`, which refuses slopes, water, paths and people's things. A mouth looks as if it stands in a bank, so its model brings its own mound. Walls beside it can use the solid shapes that [`watchpost.ts`](../../packages/domain/src/worlds/base/watchpost.ts) uses for a ruin.
 - **Spoil heaps and hollows** are kinds with a name and a look. Whether they can also be dug is a choice.
 - **What NPCs have heard** is an ordinary memory or belief in the world's opening data. It must stay out of the shared rules and out of everyone else's view.
@@ -256,14 +256,14 @@ Work in this order. Each step builds and leaves the game playable.
 
 ## Work in other branches
 
-These designs outside `main` touch the same ground. None is merged here. Branch names are as of December 26, 2026.
+These designs outside `main` touch the same ground. None is merged here. On December 26, 2026 only the construction branch was up to date on `origin`. The weapons branch there was older, and the weather and skills branches weren't there. What they need from this project is in [how the design changes with other projects](../features/resources-and-crafting/open-questions.md#how-the-design-changes-with-other-projects).
 
-| Work                                                                     | What it shares                                                                | How this design fits                                                                                     |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Frontier weapons (`WPN01`–`WPN08`), `claude/musing-murdock-a89e0d`       | Iron weapons from salvage, `authored-player` learning, item `characteristics` | Separate files and ids. Its iron sword and axe should become two rows of the metal table when they meet. |
-| Construction, `claude/modest-raman-3e3135`                               | Planks, bricks and iron fittings. Stations are “placed as themselves”.        | Those materials are made here, and pieces are placed whole.                                              |
-| Skills and item quality, `claude/distracted-elbakyan-85f2aa`, local only | Every method belongs to one skill                                             | `group` and `station` give each method one kind of work.                                                 |
-| Weather, `claude/kind-darwin-06c6c8`                                     | Nothing yet                                                                   | Separate.                                                                                                |
+| Work                                                               | What it shares                                                                | How this design fits                                                                                     |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Frontier weapons (`WPN01`–`WPN08`), `claude/musing-murdock-a89e0d` | Iron weapons from salvage, `authored-player` learning, item `characteristics` | Separate files and ids. Its iron sword and axe should become two rows of the metal table when they meet. |
+| Construction, `claude/modest-raman-3e3135`                         | Planks, bricks and iron fittings. Stations are “placed as themselves”.        | Those materials are made here, and pieces are placed whole.                                              |
+| Skills and item quality, `claude/distracted-elbakyan-85f2aa`       | Every method belongs to one skill                                             | `group` and `station` give each method one kind of work.                                                 |
+| Weather, `claude/kind-darwin-06c6c8`                               | Nothing yet                                                                   | Separate.                                                                                                |
 
 ## Maintained records
 
@@ -275,23 +275,22 @@ These designs outside `main` touch the same ground. None is merged here. Branch 
 
 ### Current state and next action
 
-- **Branch:** `claude/sleepy-haslett-e4988e`, on `origin`. Continue on it.
-- **Local `main` holds the same work** up to `440612a12`, squashed into `30d9eacbc`, which hasn't been pushed. That commit is merged into the branch, so later merges compare against it. Landing on `main` or pushing it needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
+- **Branch:** `claude/sleepy-haslett-e4988e` on `origin` holds everything. Continue on it.
+- **`main`:** the same work also exists as one squashed commit, `30d9eacbc`. It is part of this branch's history, so a later merge compares against it. `main` on `origin` doesn't have the work yet. Landing there needs Mike's word. Follow [Rebase](../../.agents/skills/openlegend-rebase/SKILL.md).
 - **Built:** every reachable tree and rock can be worked, trees grow back, eight ores, clay, hide, five workshops, five metals for gear, armor, storage, jewelry and low stone walls. The two trackers say what was played.
-- **Asked for on December 26:** [adamant and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
+- **Asked for on December 26:** [wolfram and the lost mines](../features/resources-and-crafting/lost-mines.md), more variety farther out, and a [boundary](../features/resources-and-crafting/README.md#who-works-on-what) that leaves crafting, weapons, construction, skills and quality to other branches.
 - **Next:** the [tracker](../maintainers/resources-and-crafting.md) gives the order. RCR13 comes first, because a server that stops spoils every long check.
-- **Money:** Mike raised the limit for this line of work to $50. About $14 is spent, plus two short cloud runs that weren't looked up. No real AI model has been called.
+- **Money:** Mike set a budget of $50 for the work that starts from this handoff. No real AI model has been called so far.
 
-### Kept files
+### What you need
 
-| What                                               | Where                                                                                                                                                                                                                                                      |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pictures, models, tools, check scripts and results | Private S3 archive with an exact file list: [study record](../../art-direction/studies/2026-12-25-natural-resources/README.md)                                                                                                                             |
-| Newest packaged Mac client, from `268c5219c`       | `/Volumes/OLResources/pkg14/package/Mac/OpenLegend.app`, on a disk image, `ol-client.sparseimage`, on the external drive. Mount it if the path is missing. `pkg1` to `pkg13` beside it are older builds of the same client. Ask Mike before deleting them. |
-| Rust build folder, 20 GB                           | `/Volumes/Extreme SSD 1/openlegend-natural-resources/target`. Pass it as `CARGO_TARGET_DIR`. Its binaries are older than the branch, so build again.                                                                                                       |
-| Language files that the server needs               | `/Volumes/Extreme SSD 1/ol-main-refresh.ISuOmc/release/language`, or run `scripts/rust-game-server-language.sh`                                                                                                                                            |
+Nothing here depends on the computer where this was built.
 
-Free space on December 26: 13 GB on the internal drive, 27 GB on the external one.
+| What                                               | Where to get it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pictures, models, tools, check scripts and results | Private S3 archive with an exact file list: [study record](../../art-direction/studies/2026-12-25-natural-resources/README.md). It needs the [Open Legend AWS sign-in](../../.agents/rules/aws.md).                                                                                                                                                                                                                                                                                                                                           |
+| Game server, database and language files           | Build them by [Run locally](../../README.md#run-locally). The checks need a release build of the server and the language folder that [`rust-game-server-language.sh`](../../scripts/rust-game-server-language.sh) makes. On a new computer run `cargo fetch --locked` in `native/` once first. The language script wants two source archives and checks them: [Node 22.23.2](https://nodejs.org/dist/v22.23.2/node-v22.23.2.tar.xz) and [ICU 78.2](https://github.com/unicode-org/icu/releases/download/release-78.2/icu4c-78.2-sources.tgz). |
+| Unreal client                                      | [Build and play](../production-workflows/unreal/build-and-play.md). It needs Unreal Engine 5.9 and the art release.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ### Learnings so far
 

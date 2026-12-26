@@ -15,7 +15,7 @@ This chapter says which resources there are, where people find them and what the
 | **Somewhere to keep it all**            | A chest that is theirs, a pack that holds a day's digging          | Planks, leather, iron, clay             | 1     |
 | **Something beautiful to wear or give** | A crown. A pendant for a friend. A reason to go back for gold.     | Silver, gold, crystal                   | 2     |
 | **A legend**                            | Metal from a fallen star, and the story of where it was found      | Star iron, mountain copper              | 2     |
-| **A secret of the past**                | A buried doorway that nobody has opened in a thousand years        | [Adamant](lost-mines.md)                | Next  |
+| **A secret of the past**                | A buried doorway that nobody has opened in a thousand years        | [Wolfram](lost-mines.md)                | Next  |
 | **A hall that glows at night**          | Lanterns, candles, colored windows                                 | Glass, beeswax, resin, iron             | 3     |
 | **Colors that say whose camp this is**  | A banner on the gate, a red cloak, a rug by the fire               | Wool, flax, dyes                        | 4     |
 | **A table people come back to**         | Bread, honey, a stew in a real pot, meat that lasts the winter     | Grain, honey, salt, clay, iron          | 5     |
@@ -56,7 +56,7 @@ An ore rock is a loose rock of about knee to waist height that holds something b
 | **Fallen star**     | Black and pitted, half sunk in scorched ground | Star iron           | Steel pick              |
 | **Mountain copper** | Dark rock with veins like banked embers        | Mountain copper ore | Steel pick              |
 
-**Adamant ore** doesn't stand in the open. It lies in [the lost mines](lost-mines.md), behind what fell in.
+**Wolfram ore** doesn't stand in the open. It lies in [the lost mines](lost-mines.md), behind what fell in.
 
 ### Where ore lies
 
@@ -117,7 +117,7 @@ Someone who explores should keep meeting things they have never seen. Each kind 
 | **A morning's walk**  | Bronze, then iron                 | Tin, iron, hide                  | Limestone, slate, salt, resin and amber             |
 | **The outer country** | Iron, then steel                  | Silver, gold, crystal            | Marble, great antler, black oak, river pearls       |
 | **The far edges**     | Steel or better                   | Fallen stars, mountain copper    | Night glass                                         |
-| **Under the earth**   | Steel, then adamant               | Nothing yet                      | [Adamant](lost-mines.md), and rich gold and crystal |
+| **Under the earth**   | Steel, then wolfram               | Nothing yet                      | [Wolfram](lost-mines.md), and rich gold and crystal |
 
 **A new resource has to earn its place.** It leads to at least two things worth having, it does something the others can't, and it looks like nothing else on the map. One that only adds a name stays out.
 

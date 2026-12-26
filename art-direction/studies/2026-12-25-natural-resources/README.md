@@ -40,5 +40,5 @@ cp -R NEW_FOLDER/play-checks MY_CHECKS && chmod -R u+w MY_CHECKS && chmod +x MY_
 ## What the pictures show about the looks
 
 - Ore colors can be told apart up close. Nobody has tried it from across a camp ([RCR07](../../../docs/maintainers/resources-and-crafting.md#rcr07--how-it-looks-and-sounds)).
-- Iron and steel, and copper-colored orichalcum and bronze, are close in the menu pictures. Adamant should be clearly darker than iron.
+- Iron and steel, and copper-colored orichalcum and bronze, are close in the menu pictures. Wolfram should be clearly darker than iron.
 - Every metal of one shape is one model in another color.
