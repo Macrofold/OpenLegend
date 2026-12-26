@@ -347,11 +347,12 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 
 ### How to change and check the look
 
-Use the [look kit](../../apps/unreal/tools/look/README.md). It sets up an Apple silicon Mac from this branch, rebuilds only what an edit changed, takes the same 24 pictures of every build in the background, and measures graphics cost. Its guide has the commands.
+Use the [look kit](../../apps/unreal/tools/look/README.md). It supports both Apple silicon Macs (Metal) and Windows x64 computers (Direct3D 12 SM5, with the Rust game server and PostgreSQL in Ubuntu under WSL2), rebuilds only what an edit changed, takes the same 24 pictures of every build in the background, and measures graphics cost. Its guide has the commands.
 
 - Its first build, from the commit you start on, is **Before**. The `defects` and `bark` pictures of [December 26](../../art-direction/studies/2026-12-26-weather/README.md#views-to-repeat) came from the same client code and the same view files, so the two sets should match apart from moving water, plants and flakes. If they do not, find out why first.
-- A take needs about three minutes and an edited ground shader about as long, on a Mac without other heavy work.
-- To judge cost, time the first build and the new build one after the other in the same world. Numbers from another computer do not compare, so measure **Before** again rather than using the tracker's.
+- All view files and `win_timing.py` pin every weather field and noon explicitly after `ol.Weather off`, because an older disposable world's simulated clock eventually drifts into evening rain and would otherwise bleed into `dry`, `wet_sun`, `snow` and `clear` readings.
+- On Windows, `win_build.py art terrain` rebuilds an edited ground shader in ~1 minute and `win_build.py cpp` rebuilds C++ in ~5–30 seconds; capturing all 24 views takes ~4.8 minutes.
+- To judge cost, time the first build and the new build one after the other in the same session (`win_timing.py NAME BEFORE --after AFTER`, which resets the disposable world between builds so both start at identical Day 1 Hour 8 state). Numbers from another computer do not compare, so measure **Before** again rather than using the tracker's.
 - [`ol.Weather`](#displayed-weather) sets any weather, `ol.timeofday HOUR` the light, and `ol.camera YAW PITCH DISTANCE HEIGHT FOV` a low view of the player.
 
 ### References in use

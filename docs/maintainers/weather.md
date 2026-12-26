@@ -94,6 +94,16 @@ Thunder, rain and wind were not heard in the running game, because a client in t
 | Cloud shadows         | 24.1 to 24.8 ms        | 0.9 ms      |
 | Whole frame           | 99 to 101 ms           | 70 to 78 ms |
 
+**Windows baseline (RTX 5080, D3D12 SM5, 1920 × 1080 High, noon, December 26, 2026).** Measured on the unchanged `first` build to set scaled RTX 5080 limits beside the Mac M1 Pro S3 baseline (`gpu-4`: clear 69.63–71.42 ms, midpoint 70.5 ms; downpour −1.96 ms; limits +2.0 ms weather / +2.0 ms clear):
+
+| Condition  | RTX 5080 first build (3 rounds) | Scaled limit (weather ratio 0.245) | Scaled limit (clear ratio 0.076) |
+| ---------- | ------------------------------- | ---------------------------------- | -------------------------------- |
+| Clear noon | 5.32 to 5.62 ms (mid ~5.39 ms)  | +0.49 ms max clear growth          | +0.15 ms target                  |
+| Downpour   | −0.48 ms (−0.46, −0.48, −0.48)  | +0.49 ms max weather extra         | +0.15 ms target                  |
+| Blizzard   | −0.31 ms (−0.44, −0.29, −0.31)  | +0.49 ms max weather extra         | +0.15 ms target                  |
+| Lying snow | −0.46 ms (−0.46, −0.50, −0.35)  | +0.49 ms max weather extra         | +0.15 ms target                  |
+| Wet sun    | −0.59 ms (−0.59, −0.58, −0.67)  | +0.49 ms max weather extra         | +0.15 ms target                  |
+
 In heavy rain the drops add 1.5 ms, wet surfaces 1.6 ms and the mist 0.4 ms. Not searching the picture for reflections on wet ground saves 5.3 ms, which pays for them. One rainy spell of nine ran three times slower than the rest and is left out. The cause was not found, but other programs were using the computer at the time. The first build's clear sky still paid for large cloud shadows that the snowy sky did without, which is why snow looked so much cheaper then. The game itself runs at 10 to 14 frames a second on this Mac, far from its [target](../performance.md), and weather is not the reason. Smoothing alone takes 28 ms.
 
 **WE3 passed: rain is drawn after the picture is smoothed.** At High the engine blends each frame with earlier ones, and its setting for small moving particles had no effect. Running rain was faint and each streak had two ghosts. The same second and view of the day 3 storm were filmed both ways.
