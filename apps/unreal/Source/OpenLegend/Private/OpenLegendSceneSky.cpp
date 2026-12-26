@@ -50,7 +50,7 @@ namespace
     {
         FLinearColor Murk = FMath::Lerp(FLinearColor(.42f, .46f, .50f), FLinearColor(.36f, .41f, .46f), Air.Rain);
         Murk = FMath::Lerp(Murk, FLinearColor(.43f, .48f, .55f), Air.Snow);
-        Murk = FMath::Lerp(Murk, FLinearColor(.50f, .54f, .57f), Air.Fog * (1.f - FMath::Max(Air.Rain, Air.Snow)));
+        Murk = FMath::Lerp(Murk, FLinearColor(.46f, .51f, .56f), Air.Fog * (1.f - FMath::Max(Air.Rain, Air.Snow)));
         // Heavy greenish grey, the colour that says a storm is close.
         return FMath::Lerp(Murk, FLinearColor(.20f, .245f, .25f), .85f * Air.Storm);
     }
@@ -232,6 +232,12 @@ void AOpenLegendScene::ShowMist(float Glow)
     const FVector2D Drift = Frame.bCalm ? FVector2D::ZeroVector : Weather->GustTravel();
     MistPaint->SetVectorParameterValue(TEXT("MistDrift"),
         FLinearColor(float(Drift.X), float(Drift.Y), Low, float(OwnSceneLocation.Z)));
+    // Warm sunlit in-scattering direction & strength (strongest in morning/afternoon valley mist).
+    const FVector TowardSun = Sun ? -Sun->GetForwardVector() : FVector(0., 0., 1.);
+    const float SunGlow = FMath::Min(1.f, (HourSky.Day + .45f * HourSky.Afterglow) * (1.f - .65f * Overcast(Air))
+        * FMath::Max(Air.Fog, .25f * FMath::Max(Air.Rain, Air.Snow)));
+    MistPaint->SetVectorParameterValue(TEXT("MistSun"),
+        FLinearColor(float(TowardSun.X), float(TowardSun.Y), float(TowardSun.Z), SunGlow));
 }
 
 void AOpenLegendScene::BlendWeather(bool bForce)
@@ -246,9 +252,11 @@ void AOpenLegendScene::BlendWeather(bool bForce)
     // Both setters return at once when nothing changed. Half-metre steps keep a walk uphill
     // from rebuilding the fog on every frame.
     if (Air.Fog > 0.f) Horizon->SetSecondFogHeightOffset(float(FMath::GridSnap(OwnSceneLocation.Z, 50.)));
-    // Only a broken import lacks the mist pass. Height fog then has to hide the distance alone.
+    // Keep camera-distance height fog behind the player when weather fog is active so it does not
+    // wash out the foreground on top of OLMist; on clear days keep the approved 1100 cm start.
     const bool bFogHides = !MistPaint && Air.Sight < 1.f;
-    Horizon->SetStartDistance(bFogHides
+    const bool bPushHorizon = bFogHides || Air.Fog > .12f;
+    Horizon->SetStartDistance(bPushHorizon
         ? float(FMath::GridSnap(FVector::Dist(Frame.Eye, OwnSceneLocation), 100.)) : 1100.f);
 
     if (!bForce && Glow == BlendedGlow && FOpenLegendAir::Difference(Air, BlendedAir) < LeastSeenChange) return;
@@ -260,17 +268,21 @@ void AOpenLegendScene::BlendWeather(bool bForce)
     const float Day = Hour.Day, Dark = 1.f - Day;
     const float Grey = Overcast(Air), Gaps = Broken(Air), White = LyingSnow(Air);
     const float Falling = FMath::Max(Air.Rain, Air.Snow);
+    const float FogSoft = FMath::SmoothStep(.15f, .85f, Air.Fog);
+    // Thick fog scatters direct sunlight like overcast cloud, softening harsh shadows (zero on clear days).
+    const float Haze = FMath::Max(Grey, .88f * FogSoft);
     const float Thick = FMath::Max3(Grey, Falling, Air.Fog);
 
     // Sun and moon. Bright snow would burn out under the full clear sun.
-    const float SunShare = FMath::Lerp(1.f, .20f, Grey) * (1.f - .55f * Air.Storm) * (1.f - .22f * White * Day);
+    const float SunShare = FMath::Lerp(1.f, .20f, Grey) * (1.f - .44f * FogSoft * (1.f - .5f * Grey))
+        * (1.f - .55f * Air.Storm) * (1.f - .22f * White * Day);
     Sun->SetIntensity(Hour.Sun * SunShare);
     Sun->SetLightColor(FMath::Lerp(Hour.SunColor, FLinearColor(.93f, .96f, 1.f), .8f * Grey));
     Sun->SetVolumetricScatteringIntensity(Hour.SunScattering * (1.f - .7f * Grey));
-    Sun->SetLightSourceAngle(FMath::Lerp(.54f, 6.f, Grey));
-    Moon->SetIntensity(Hour.Moon * (1.f - .8f * Grey) * (1.f + .5f * White * (1.f - Grey)));
+    Sun->SetLightSourceAngle(FMath::Lerp(.54f, 8.5f, Haze));
+    Moon->SetIntensity(Hour.Moon * (1.f - .8f * Haze) * (1.f + .5f * White * (1.f - Haze)));
     // These rebuild the light, so they move in small steps.
-    Sun->SetShadowAmount(FMath::GridSnap(FMath::Lerp(FMath::Lerp(1.f, .35f, Grey), .20f, Air.Storm * Grey), 1.f / 64.f));
+    Sun->SetShadowAmount(FMath::GridSnap(FMath::Lerp(FMath::Lerp(1.f, .24f, Haze), .16f, Air.Storm * Grey), 1.f / 64.f));
     bool bRebuild = false;
     const auto Hold = [&bRebuild](auto& Held, const auto& Next)
     {
@@ -278,7 +290,7 @@ void AOpenLegendScene::BlendWeather(bool bForce)
         Held = Next;
         bRebuild = true;
     };
-    Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.46f * Grey, .02f));
+    Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.52f * Haze, .02f));
     // With physical water specular (0.255) and height-varying roughness, keep most of the sun's
     // sparkle on wet puddles, grit and bark while gently capping broad ortho-camera noon glare.
     Hold(Sun->SpecularScale, 1.f - FMath::GridSnap(.28f * Air.GroundWet, .02f));
@@ -306,7 +318,7 @@ void AOpenLegendScene::BlendWeather(bool bForce)
     // Light from the whole sky. It fills the shadows that the sun no longer casts.
     FLinearColor Fill = FMath::Lerp(Hour.AmbientColor, FLinearColor(.74f, .83f, .94f), .75f * Grey * Day);
     Fill = FMath::Lerp(Fill, FLinearColor(.60f, .74f, .72f), .6f * Air.Storm * Day);
-    float Strength = Hour.Ambient * (1.f + .06f * Grey)
+    float Strength = Hour.Ambient * (1.f + .06f * Grey + .08f * FogSoft * (1.f - Grey))
         * (1.f - (.28f * Air.Storm + .10f * Air.Rain + .15f * White) * Day);
     Strength += Dark * (.10f * Grey + .07f * Falling);
     // Lying snow throws night light back up, which is why a snowy night is easy to see in.
@@ -319,11 +331,13 @@ void AOpenLegendScene::BlendWeather(bool bForce)
         + FLinearColor(.16f, .072f, .035f) * (Hour.Afterglow * (1.f - .7f * Grey));
     Horizon->SetFogInscatteringColor(FMath::Lerp(Hour.FogColor, Murk, Thick) + FLinearColor(.26f, .30f, .36f) * Glow);
     Horizon->SetDirectionalInscatteringColor(Hour.FogGlow * (1.f - Grey));
-    float Density = Hour.FogDensity + .07f * Air.Rain + .09f * Air.Snow + .10f * Air.Fog;
+    // When OLMist handles player-centered sight fog, keep Horizon's density moderate so it adds
+    // soft volumetric aerial perspective to distant hills/trees without double-whitening the foreground.
+    float Density = Hour.FogDensity + .045f * Air.Rain + .055f * Air.Snow + .032f * Air.Fog;
     // Unreal's fog lets a twentieth of the light through after 62.35 / density metres.
     if (bFogHides) Density = FMath::Max(Density, 62.35f / float(ClearSightMetres * FMath::Max(Air.Sight, .02f)));
     Horizon->SetFogDensity(Density);
-    Horizon->SetSecondFogDensity(.35f * Air.Fog * (1.f - .5f * FMath::SmoothStep(.45f, .90f, Air.Fog)));
+    Horizon->SetSecondFogDensity(.11f * Air.Fog * (1.f - .5f * FMath::SmoothStep(.45f, .90f, Air.Fog)));
     // Sun glints on water need a sun.
     UpdateWaterDaylight(Day * (1.f - .6f * Grey));
 

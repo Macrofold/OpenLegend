@@ -658,10 +658,15 @@ float OLMistNoise(float2 At, float Period)
 // perspective, so ordinary fog would grey the whole frame evenly and hide nothing.
 // Viewer: the player's eye, and the distance at which 95 percent is lost. Mist: brightness of the
 // lit mist, and the most it may cover. Drift: wind travel, share of low-lying mist, ground height.
+// Sun: direction toward the sun (xyz) and sunlit cream in-scattering strength (w).
 // The noise repeats every 40,960 cm like the wind: 40 cells of 1,024 cm and 128 cells of 320 cm.
-float3 OLMist(float3 Seen, float Depth, float3 P, float3 Eye, float4 Viewer, float4 Mist, float4 Drift)
+float3 OLMist(float3 Seen, float Depth, float3 P, float3 Eye, float4 Viewer, float4 Mist, float4 Drift, float4 Sun)
 {
-    float3 Lit = Mist.rgb * View.PreExposure;
+    float3 ViewDir = normalize(IsOrthoProjection() ? View.ViewForward : P - Eye);
+    float SunDot = saturate(dot(ViewDir, Sun.xyz));
+    // Warm cream glow looking toward the sun (RDR2 F1) against cooler misty blue-slate in shadow/hollows.
+    float3 SunScatter = lerp(float3(.88, .94, 1.04), float3(1.32, 1.16, .90), pow(SunDot, 1.8) * Sun.w);
+    float3 Lit = Mist.rgb * SunScatter * View.PreExposure;
     if (Depth > 1000000) return lerp(Seen, Lit, Mist.a);
     // A treetop between the camera and the player is far from the player, yet it stands in front of the mist.
     // It gets the mist of the ground seen around it. Otherwise it would be a white cutout.
@@ -672,11 +677,25 @@ float3 OLMist(float3 Seen, float Depth, float3 P, float3 Eye, float4 Viewer, flo
     float2 At = P.xy - Drift.xy;
     float Broad = OLMistNoise(At / 1024, 40);
     float Fine = OLMistNoise(At / 320 + Broad, 128);
-    float Reach = length(To) / max(Viewer.a * (.80 + .40 * lerp(Broad, Fine, .35)), 1);
-    float Lost = 1 - exp(-3 * pow(Reach, 2.2));
-    float Low = exp(-max(0, P.z - Drift.a + 40) / 110)
-        * smoothstep(.15, .55, length(To.xy) / max(Viewer.a, 1)) * smoothstep(.30, .75, Fine);
-    return lerp(Seen, Lit, saturate(max(Lost, .65 * Drift.b * Low)) * Mist.a);
+    // In perspective low views, keep foreground between camera and player crisp & dark (F5) while
+    // everything beside and beyond the player still fades at the server's exact sight distance.
+    float3 CamFwd = normalize(Viewer.xyz - Eye);
+    float Ahead = dot(To, CamFwd);
+    float3 EffectiveTo = IsOrthoProjection() ? To : (To - CamFwd * min(0.0, Ahead) * .78);
+    float SightDist = length(EffectiveTo);
+    float Reach = SightDist / max(Viewer.a * (.76 + .48 * lerp(Broad, Fine, .35)), 1);
+    // Layered progressive extinction (exp(-2.75 * Reach^1.85)) keeps the foreground rich, pales each
+    // successive row of trees smoothly (F2), and still reaches ~94% at the server sight limit (Reach = 1).
+    float HeightAbove = max(0, P.z - Drift.a);
+    float HeightThin = lerp(1.0, lerp(.50, 1.0, exp(-HeightAbove / 360.0)), .72 * Drift.b);
+    float Lost = (1 - exp(-2.75 * pow(Reach, 1.85))) * HeightThin;
+    // Torn valley/river mist pools in low hollows and drifts over the stream under clearer upper air (F3, F5).
+    float Low = exp(-max(0, P.z - Drift.a + 30) / 120)
+        * smoothstep(.18, .60, SightDist / max(Viewer.a, 1)) * smoothstep(.26, .78, .55 * Fine + .45 * Broad);
+    // Cool slate-blue mist in shaded low hollows, gently warmer sunlit mist higher up.
+    float3 LayerLit = Lit * lerp(float3(.88, .94, 1.05), float3(1.06, 1.03, .96), saturate(HeightAbove / 450.0));
+    float Veil = saturate(max(Lost, .68 * Drift.b * Low)) * Mist.a;
+    return lerp(Seen, LayerLit, Veil);
 }
 
 #endif
