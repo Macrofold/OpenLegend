@@ -47,7 +47,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [x] The trunk, branches and stump can be used, and what is left rots.
 - [x] A player can swing the axe at a tree with the attack control.
 - [x] The flint axe and the stone axe can be made.
-- [ ] Settle their numbers as weapons and against camp barriers (NRD-D4).
+- [x] Settle their numbers as weapons and against camp barriers (NRD-D4). `flint_axe` (6 edge, 0.70, 12/28 s; barrier 4 / 150 s), `stone_axe` (5 edge, 0.70, 14/30 s; barrier 3 / 165 s) and `stone_maul` (7 blunt, 0.65, 18/36 s; barrier 6 / 180 s) settled in `resources.yaml`, `construction.yaml` and the bundled world profile, verified live on a real server.
 - [x] Building through a standing trunk is refused.
 
 **Exit:** one person with no tools can make an axe, fell a chosen tree with one click without hitting the hut beside it, carry the poles home and build with them. Leaving, restarting and returning keeps every step.

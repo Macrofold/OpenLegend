@@ -211,7 +211,7 @@ NPCs are offered steady work only, because it stops for buildings and people. A 
 
 ## Tools and supplies in the world files
 
-- New items and recipes are data: `flint_axe`, `stone_axe`, `stone_maul` and the pole-splitting recipe, in `packages/domain/src/worlds/base/config/first-playable/`. Axes join the list of cutting tools. Barrier damage gains their rows at the stone tool's values.
+- New items and recipes are data: `flint_axe`, `stone_axe`, `stone_maul` and the pole-splitting recipe, in `packages/domain/src/worlds/base/config/first-playable/`. Axes join the list of cutting tools. Weapon and camp-barrier damage rows use the settled `NRD-D4` numbers in `resources.yaml` and `construction.yaml`.
 - One gathering time for each material, in `packages/domain/src/worlds/base/resources.ts`.
 
 ## Low stone walls

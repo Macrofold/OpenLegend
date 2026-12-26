@@ -28,7 +28,15 @@ After gathering, that is about eight real seconds of work, plus the walking. The
 
 People who know the elementary recipes at the start also know these. Tools don't wear out. An axe also does any job that asks for a [cutting tool](first-playable-survival.md).
 
-As weapons and against [camp barriers](editable-shelters.md#damage-repair-and-material-recovery), the axes and the maul need [their own numbers](../../features/destructible-environment/open-questions.md#design-tasks). Until then they do what a stone tool does: three damage for each valid blow.
+As weapons and against [camp barriers](editable-shelters.md#damage-repair-and-material-recovery), the natural-resource tools sit cleanly below [metal tools](resources-and-crafting.md#weapons) and dedicated early weapons (`NRD-D4`):
+
+| Tool       | Melee damage | Chance | Reach | Prepare / recover | Blow  | Camp-barrier impact |
+| ---------- | -----------: | -----: | ----: | ----------------- | ----- | ------------------- |
+| Flint axe  |            6 |   0.70 |   1.4 | 12 / 28 s         | Edge  | 4 in 150 game s     |
+| Stone axe  |            5 |   0.70 |   1.4 | 14 / 30 s         | Edge  | 3 in 165 game s     |
+| Stone maul |            7 |   0.65 |   1.4 | 18 / 36 s         | Blunt | 6 in 180 game s     |
+
+A flint axe matches a wooden club's raw blow at a slower axe cadence (below a bronze axe's 8) and chops a 12-integrity wattle wall in three strokes. A stone axe is heavier and duller than flint. A stone maul hits hardest per slow blunt blow (below a bronze hammer's 8) and breaks a wattle panel in two heavy strikes while staying too slow and clumsy to replace a club or spear in a fight.
 
 **Splitting a pole** by hand gives 2 wood for 1 straight pole, in 60 game seconds. This is how a tree trunk becomes firewood.
 

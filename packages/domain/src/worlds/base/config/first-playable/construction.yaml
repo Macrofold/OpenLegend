@@ -453,17 +453,17 @@ boundary:
           reach: 1.5
           recoverySeconds: 0
         - definition: flint_axe
-          impact: 3
-          seconds: 180
+          impact: 4
+          seconds: 150
           reach: 1.5
           recoverySeconds: 0
         - definition: stone_axe
           impact: 3
-          seconds: 180
+          seconds: 165
           reach: 1.5
           recoverySeconds: 0
         - definition: stone_maul
-          impact: 3
+          impact: 6
           seconds: 180
           reach: 1.5
           recoverySeconds: 0
