@@ -323,34 +323,58 @@ void OLHearthWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     S.Normal = normalize(lerp(S.Normal, Flat, .8 * Snow));
 }
 
-// Trunks and branches. Water runs down the bark, darkest in its furrows and on the windward
-// side. Snow stays on branches that lie flat and on bark facing a snowy gale.
-void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 Flat)
+// Trunks and branches. Water runs down the bark in narrow broken vertical streaks, darkest in its
+// furrows and on the windward side. Snow stays on branches that lie flat and on bark facing a snowy gale.
+void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat)
 {
     if (OLDry(Air)) return;
-    float Furrow = 1 - saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 5);
+    float Luma = dot(S.Color, float3(.2126,.7152,.0722));
+    float Furrow = 1 - saturate(Luma * 5.2);
+    float Ridge = 1 - Furrow;
     float Driven = saturate(-dot(Flat.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
     float Wet = Air.Ground.r * smoothstep(-.85, -.2, Flat.z);
-    Wet = saturate(Wet * (.62 + .25 * Furrow + .38 * max(Driven, saturate(Flat.z))));
-    OLWet(S, Wet, .38, .60, .42);
+    Wet = saturate(Wet * (.68 + .22 * Furrow + .32 * max(Driven, saturate(Flat.z))));
+    // Narrow broken vertical rivulets down exposed ridges; most of wet bark stays dark and rough (~0.80).
+    float3 p = P * .01;
+    float Around = dot(p.xy, float2(13.7, -17.3));
+    float Vertical = p.z * .85;
+    float Rivulet = .5 + .30 * sin(Around + 1.4 * sin(Vertical * 1.7 + Around * .23))
+        + .20 * sin(Around * 2.31 - Vertical * 2.9 + 1.9);
+    float Streak = smoothstep(.64, .92, Rivulet) * smoothstep(.20, .65, Ridge) * (1 - .45 * smoothstep(.55, .90, Flat.z));
+    // Porosity 0.62 darkens wet bark richly; specular stays at physical water (<=0.25, lower in furrows).
+    float BarkFilm = lerp(.80, .45, Streak);
+    float BarkSpec = lerp(.14, .25, Ridge * (.55 + .45 * Streak));
+    OLWet(S, Wet, .62, BarkFilm, BarkSpec);
+    // Deepen furrow ambient occlusion (~0.5 in crevices) so wet bark keeps grooved depth without sheen.
+    S.Shade = lerp(S.Shade, lerp(.48, .96, Ridge), Wet);
+    S.Rough = max(.30, lerp(S.Rough, OLSpecAA(S.Normal, S.Rough), Wet));
+
     float Up = max(smoothstep(.30, .72, Flat.z), .62 * Driven * saturate(Air.Sky.g * 1.5));
     float Snow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
     S.Color = lerp(S.Color, OLSnowColor * .95, Snow);
     S.Rough = lerp(S.Rough, .74, Snow);
     S.Spec = lerp(S.Spec, .22, Snow);
+    S.Shade = lerp(S.Shade, 1, Snow * .65);
     S.Normal = normalize(lerp(S.Normal, Flat, .7 * Snow));
 }
 
-// Leaves and grass. They never drink water: they gain a sheen and hang a little darker. Stand
-// is x centimetres above the root, y 1 for low plants and 0 for trees, z how far wind lays the
-// blade over. Returns how much light still passes through the leaf.
+// Leaves and grass. Rain darkens the foliage into deeper damp greens with a subtle broken film on
+// upward-facing surfaces so wet grass coheres beside dark wet earth. Stand is x cm above root,
+// y 1 for low plants and 0 for trees, z wind lean. Returns how much light still passes through.
 float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
 {
     // Bent grass shows its paler side, so a gust crosses a field as a moving band of light.
     S.Color *= 1 + .42 * Stand.y * Stand.z;
     if (OLDry(Air)) return 1;
+    float Vein = saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 3.2);
+    float FaceUp = smoothstep(-.15, .75, S.Normal.z);
     float Wet = Air.Ground.r;
-    OLWet(S, Wet, .15, .60, .42);
+    // Darker, richer wet foliage (porosity ~0.30) with varied roughness (0.50 upward sheen, 0.78 shaded)
+    // and physical water/cuticle specular (0.22 max, never 0.42 plastic).
+    float LeafFilm = lerp(.78, .50, FaceUp * (.45 + .55 * Vein));
+    float LeafSpec = lerp(.14, .22, FaceUp);
+    OLWet(S, Wet, lerp(.34, .28, Stand.y), LeafFilm, LeafSpec);
+    S.Rough = max(.30, lerp(S.Rough, OLSpecAA(S.Normal, S.Rough), Wet));
     // On a tree only leaves that face the sky hold snow. The green between them keeps the crown
     // from vanishing against white ground.
     float Up = lerp(lerp(.06, .38, Stand.y), 1, smoothstep(lerp(.2, -.25, Stand.y), lerp(.9, .5, Stand.y), S.Normal.z));
@@ -358,12 +382,11 @@ float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
     float Reach = lerp(lerp(.45, 1, smoothstep(.25, .85, Growth)), 1, Stand.y);
     float Buried = Stand.y * (1 - smoothstep(.55, 1.15, Stand.x / max(Air.Ground.b, .01)))
         * saturate(Air.Ground.b);
-    float Vein = saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 3);
     float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * .90, Buried);
     S.Color = lerp(S.Color, OLSnowColor, Snow);
     S.Rough = lerp(S.Rough, .72, Snow);
     S.Spec = lerp(S.Spec, .2, Snow);
-    return 1 - .62 * Snow;
+    return (1 - .28 * Wet * (1 - Snow)) * (1 - .62 * Snow);
 }
 
 // Moves one leaf, twig or blade. Weight runs from 0 at the root to 1 at the tip, Height is the

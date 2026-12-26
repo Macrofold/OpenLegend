@@ -1314,16 +1314,20 @@ def bark_material(scans):
     matte.set_editor_property("parameter_name", "WoodRoughness")
     matte.set_editor_property("default_value", .89)
     weather = shader_node(material, AIR + """
-        FOLSurface S = { paint, relief, rough, .5, 1 };
-        OLBarkWeather(S, Air, normalize(Parameters.TangentToWorld[2]));
+        // Subtle furrow occlusion on dry bark; OLBarkWeather deepens crevices and adds vertical wet streaks.
+        float dryShade = lerp(.78, 1., saturate(dot(paint, float3(.2126,.7152,.0722)) * 5.));
+        FOLSurface S = { paint, relief, rough, .20, dryShade };
+        OLBarkWeather(S, Air, pos, normalize(Parameters.TangentToWorld[2]));
         FinalNormal = S.Normal;
         FinalRough = S.Rough;
         FinalSpec = S.Spec;
+        FinalShade = S.Shade;
         return S.Color;
-    """, {"paint": wood, "relief": (wood, "Relief"), "rough": matte, **weather_inputs(material)},
-        outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1})
+    """, {"paint": wood, "relief": (wood, "Relief"), "rough": matte,
+          "pos": node(unreal.MaterialExpressionWorldPosition), **weather_inputs(material)},
+        outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1, "FinalShade": 1})
     for output, prop in (("", "BASE_COLOR"), ("FinalNormal", "NORMAL"), ("FinalRough", "ROUGHNESS"),
-                         ("FinalSpec", "SPECULAR")):
+                         ("FinalSpec", "SPECULAR"), ("FinalShade", "AMBIENT_OCCLUSION")):
         attach(weather, output, prop)
     save_compiled_material(material)
     return material
