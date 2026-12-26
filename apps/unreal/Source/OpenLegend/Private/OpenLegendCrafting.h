@@ -14,7 +14,7 @@ class UOpenLegendSession;
 TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
     TFunction<bool(TSharedPtr<FJsonObject>)> Submit, TFunction<void(const FString&, const OpenLegend::FObject&)> WalkToPiece,
     FSimpleDelegate Close);
-// The player gave an order that starts or stops work, from any screen.
+// The player gave an order that starts or stops work, from any screen. A walk has no command.
 void ReportOpenLegendCraftingOrder(SWidget& Widget, const OpenLegend::FObject& Command);
 void ReportOpenLegendCraftingAnswer(SWidget& Widget, const OpenLegend::FObject& Command, bool bAccepted);
 void SetOpenLegendCraftingOpen(SWidget& Widget, bool bOpen);

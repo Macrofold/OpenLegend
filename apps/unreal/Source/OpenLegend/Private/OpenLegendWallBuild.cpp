@@ -255,7 +255,7 @@ void AOpenLegendPlayer::UpdateWallWork(const FObject& View)
     case FOwnWork::EState::Finished:
         if (!CanSubmitCommand()) return;
         ++WallWork->Done;
-        if (!FOwnWork::IsFree(View) || Steering.HasLocalMovementInput()) return EndWallWork(TEXT("You stopped."));
+        if (!FOwnWork::IsFree(View)) return EndWallWork(TEXT("You stopped."));
         return AskForWallSection();
     // Someone or something got in the way after the character set off. If it was anything
     // else, the server refuses the next section too and says why.

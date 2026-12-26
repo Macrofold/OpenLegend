@@ -594,6 +594,7 @@ boundary:
       properties:
         - rigid
         - shaft
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: post
@@ -608,6 +609,7 @@ boundary:
       properties:
         - rigid
         - shaft
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: post
@@ -624,6 +626,7 @@ boundary:
       properties:
         - rigid
         - fiber
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: panel
@@ -639,6 +642,7 @@ boundary:
       properties:
         - rigid
         - fiber
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: panel
@@ -654,6 +658,7 @@ boundary:
       properties:
         - rigid
         - fiber
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: gate
@@ -667,6 +672,7 @@ boundary:
       properties:
         - rigid
         - shaft
+      icon: ui.build
       assemblyMaterial:
         familyId: base:light-camp-boundary
         role: rail

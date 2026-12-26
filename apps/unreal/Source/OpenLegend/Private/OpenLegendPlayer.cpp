@@ -485,6 +485,7 @@ bool AOpenLegendPlayer::WalkKeyChanged(int32 Axis, bool bDown, uint64 EventTimes
     {
         EndStorage({}, false);
         ClearWalkMarker();
+        EndRowOfWork({});
     }
     bKeys[Axis] = bDown;
     RefreshDirection();
@@ -1822,6 +1823,7 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
             else Self->ShowOutcome(Reason.IsEmpty() ? TEXT("Could not walk there.") : Reason, Order);
         })) return false;
     if (!bOpening) EndStorage({}, false);
+    EndRowOfWork({});
     // The new intent fences older steering. A physical key-up must not send
     // a cancellation after the click or start a new gesture.
     ClearHeldKeys();
@@ -1830,6 +1832,13 @@ bool AOpenLegendPlayer::WalkTo(const FObject& Destination, bool bOpening)
     if (PointerCheck) ++PointerCheck->Commands;
 #endif
     return true;
+}
+
+void AOpenLegendPlayer::EndRowOfWork(const FObject& Order)
+{
+    if (WallWork && (!Order || WallWork->Asked != Order)) EndWallWork(TEXT("You stopped."));
+    if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
+        ReportOpenLegendCraftingOrder(*CraftingPanel, Order);
 }
 
 void AOpenLegendPlayer::WalkToPiece(const FString& Kind, const FObject& Destination)
@@ -1987,10 +1996,7 @@ bool AOpenLegendPlayer::SendCommandReceipt(TSharedPtr<FJsonObject> Command, cons
     if (!bInventory && Kind != TEXT("goal") && Kind != TEXT("journal") && Kind != TEXT("handover")
         && Kind != TEXT("inspect-inventory"))
     {
-        const auto Sent = Object(Pending->Body, TEXT("command"));
-        if (WallWork && WallWork->Asked != Sent) EndWallWork(TEXT("You stopped."));
-        if (CraftingPanel && CraftingPanel.Get() != &SNullWidget::NullWidget.Get())
-            ReportOpenLegendCraftingOrder(*CraftingPanel, Sent);
+        EndRowOfWork(Object(Pending->Body, TEXT("command")));
     }
     Pending->OutcomeOrder = ++NextOutcomeOrder;
     if (bInventory) InventoryWrite = Pending;

@@ -12,6 +12,7 @@ import zlib
 from crown import branch_texture, fir_sprays, woodland_crown
 from felled import cut_wood, stumps, work_parts
 from field_grass import meadow_blades, sward
+from goods_pictures import pictures
 from hearth import hearth
 from work_sounds import work_sounds
 from workshop import grounds, pieces
@@ -389,7 +390,11 @@ def prepare(source, target, sources):
         x, y = i % 256, i // 256
         pixels.extend((value, field[((y + 17) % 256) * 256 + (x + 37) % 256], 0, 255))
     write_texture(noise, {"width": 256, "height": 256, "rgba": pixels})
-    return {"scenery": files, "modeled": modeled, "grounds": list(ground), "draft": str(noise),
+    goods = {}
+    for key, pixels in pictures().items():
+        goods[key] = str(target / f"{key.removeprefix('item:')}.png")
+        write_texture(Path(goods[key]), pixels)
+    return {"scenery": files, "modeled": modeled, "grounds": list(ground), "draft": str(noise), "goods": goods,
             "sounds": {name: list(map(str, takes)) for name, takes in work_sounds(target).items()}}
 
 

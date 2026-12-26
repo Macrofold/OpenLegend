@@ -117,9 +117,12 @@ void AOpenLegendPlayer::ReadBuildChoices()
                 const auto Choice = Record(Entry);
                 if (!Object(Choice, TEXT("definition"))) continue;
                 const auto Name = String(Choice, TEXT("name"));
-                const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+                const auto Kind = String(Choice, TEXT("kind"));
+                // The offer carries the picture of its action, which is a fire for all of these.
+                const auto Glyph = Kind == TEXT("workshop") || Kind == TEXT("wall") ? FString(TEXT("ui-build"))
+                    : String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
                 const bool bAllowed = bAssembly ? Bool(Choice, TEXT("authorized")) : bAuthorized;
-                if (const auto Kind = String(Choice, TEXT("kind")); !bAssembly && !SameWireText(Kind, Group))
+                if (!bAssembly && !SameWireText(Kind, Group))
                 {
                     Group = Kind;
                     Panel->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[SNew(STextBlock).Font(Style.Title(15)).ColorAndOpacity(Style.Gold)
@@ -153,7 +156,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
                     if (bAuthorized && !bAllowed) BuildLabel(*Panel, String(Choice, TEXT("reason")));
                 }
                 const double Work = NumberOr(Choice, TEXT("workSeconds"), 0);
-                const bool bWall = String(Choice, TEXT("kind")) == TEXT("wall");
+                const bool bWall = Kind == TEXT("wall");
                 if (Work > 0) BuildLabel(*Panel, FText::AsNumber(Work).ToString()
                     + (bWall ? TEXT(" game seconds of work for each section, plus walking.") : TEXT(" game seconds of work, plus walking.")));
                 BuildLabel(*Panel, String(Choice, TEXT("help")));

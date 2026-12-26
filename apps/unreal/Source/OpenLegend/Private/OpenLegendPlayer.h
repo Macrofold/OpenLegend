@@ -167,6 +167,9 @@ private:
     void AnswerWallSection(const OpenLegend::FObject& Command, TOptional<bool> Accepted, const FString& Code, const FString& Message);
     void UpdateWallWork(const OpenLegend::FObject& View);
     void EndWallWork(const FString& Why);
+    // The player gave an order: a command, or a walk without one. A wall or a batch of crafts
+    // that didn't send it ends here.
+    void EndRowOfWork(const OpenLegend::FObject& Order);
     void SayOfWall(const FString& Text);
     FString BuildScope, BuildTimeline;
     uint64 BuildRequest = 0;

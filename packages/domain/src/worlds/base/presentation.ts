@@ -193,6 +193,7 @@ export const BASE_WORLD_PRESENTATION: NonNullable<WorldState['presentation']> = 
     raw_river_fish: itemArt('raw-river-fish'),
     raw_fiber: itemArt('reed-fibers'),
     stone: itemArt('small-stone'),
+    straight_pole: itemArt('light-canopy-post'),
     weather_cloth: itemArt('spare-weather-cloth'),
     wood: itemArt('supple-branch'),
     canopy_tall_post: itemArt('tall-canopy-post'),

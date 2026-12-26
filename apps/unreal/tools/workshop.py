@@ -465,8 +465,8 @@ def clay_bank(dug):
     return fit_unit_box(part)
 
 
-def pile(name):
-    shape, tint, kind = PILES[name]
+def pile(name, look=None):
+    shape, tint, kind = look or PILES[name]
     part, rng = new_part(), Random("pile " + name)
     if shape == "lumps":
         spots = [(0., 0., .02), *((.105*cos(a), 0., .105*sin(a)) for a in (.3, 1.5, 2.8, 4., 5.2)), (.02, .07, -.01)]

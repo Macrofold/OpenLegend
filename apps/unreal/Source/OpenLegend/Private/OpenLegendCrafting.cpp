@@ -268,7 +268,7 @@ public:
 
     void Ordered(const FObject& Command)
     {
-        if (Batch && Batch->Asked != Command) Batch.Reset();
+        if (Batch && (!Command || Batch->Asked != Command)) Batch.Reset();
     }
 
     void Answered(const FObject& Command, bool bAccepted)
@@ -558,11 +558,11 @@ private:
         Details->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 16, 0, 10)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(FMargin(8, 4))[Duration.ToSharedRef()]];
         UpdateDuration();
-        const auto AddStock = [&](const FObject& Row, double Need, bool bTool)
+        const auto AddStock = [&](const FObject& Row, double Need, bool bTool, TAttribute<EVisibility> Shown = EVisibility::Visible)
         {
             const auto Have = [this, Row, bTool] { return bTool ? Supplies.Tool(Row) : Supplies.Material(Row); };
             Details->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
-                SNew(SBox).MinDesiredHeight(44)[SNew(SBorder).BorderImage(&Style.Hud).Padding(4)[
+                SNew(SBox).MinDesiredHeight(44).Visibility(Shown)[SNew(SBorder).BorderImage(&Style.Hud).Padding(4)[
                     SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[MakeItemArt(Row, bArt, 34)]
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(String(Row, TEXT("name")))]
@@ -581,25 +581,36 @@ private:
             const auto Item = Record(Entry);
             AddStock(Item, NumberOr(Item,TEXT("quantity"),0), false);
         }
-        if (!Array(Method,TEXT("retainedTools")).IsEmpty()) Details->AddSlot().AutoHeight()[Line(TEXT("Kept tools"),true)];
         for (const auto& Entry : Array(Method,TEXT("retainedTools")))
         {
             const auto Tool = Record(Entry);
-            const FString Role = String(Tool,TEXT("role"));
-            if (!Role.IsEmpty()) Details->AddSlot().AutoHeight()[Line(Role)];
-            for (const auto& Item : Array(Tool,TEXT("choices"))) AddStock(Record(Item),NumberOr(Tool,TEXT("quantity"),1),true);
+            const auto Choices = Array(Tool, TEXT("choices"));
+            const double Need = NumberOr(Tool, TEXT("quantity"), 1);
+            // One of these is enough, so a player who has one sees only what they have.
+            const auto HasOne = [this, Choices, Need]
+            {
+                return Choices.ContainsByPredicate([&](const auto& Item) { return Supplies.Tool(Record(Item)) >= Need; });
+            };
+            FString Role = String(Tool, TEXT("role"));
+            if (Role.IsEmpty()) Role = TEXT("tool");
+            Details->AddSlot().AutoHeight().Padding(0, 6, 0, 6)[SNew(STextBlock).Font(Style.Eyebrow(9.75f)).ColorAndOpacity(Style.Gold)
+                .AutoWrapText(true).Text_Lambda([Role = Role.ToUpper(), HasOne, bChoice = Choices.Num() > 1]
+                    { return FText::FromString(Role + (bChoice && !HasOne() ? TEXT(", ANY ONE OF THESE") : TEXT(", NOT USED UP"))); })];
+            for (const auto& Item : Choices)
+                AddStock(Record(Item), Need, true, TAttribute<EVisibility>::CreateLambda([this, Row = Record(Item), Need, HasOne]
+                    { return Supplies.Tool(Row) >= Need || !HasOne() ? EVisibility::Visible : EVisibility::Collapsed; }));
         }
         AddQuantity();
         Details->AddSlot().AutoHeight().Padding(0, 8, 0, 8)[
             SNew(SBox).MinDesiredHeight(40)[SNew(SMenuToggleButton).ButtonStyle(&Style.Primary)
                 .ContentPadding(FMargin(12, 4)).HAlign(HAlign_Center).VAlign(VAlign_Center)
                 .AccessibleText(FText::FromString(TEXT("Craft")))
-                .IsEnabled_Lambda([this] { return Offer && Bool(Offer, TEXT("enabled")) && bControl && CanSubmit(); })
+                .IsEnabled_Lambda([this] { return CanStartBatch(); })
                 .OnClicked_Lambda([this]
                 {
                     const auto Command = Object(Object(Offer, TEXT("intent")), TEXT("command"));
-                    if (Command && Bool(Offer, TEXT("enabled")) && SameWireText(String(Command, TEXT("recipeId")), ActiveRecipe)
-                        && bControl && CanSubmit()) StartBatch(Command);
+                    if (Command && CanStartBatch() && SameWireText(String(Command, TEXT("recipeId")), ActiveRecipe))
+                        StartBatch(Command);
                     return FReply::Handled();
                 })[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[
@@ -810,6 +821,12 @@ private:
         int32 Left = 1, Total = 1;
         FString Name;
     };
+
+    // The second click of a double click would start again with a quantity of one.
+    bool CanStartBatch() const
+    {
+        return Offer && Bool(Offer, TEXT("enabled")) && bControl && CanSubmit() && !(Batch && Batch->Asked);
+    }
 
     void StartBatch(const FObject& Command)
     {

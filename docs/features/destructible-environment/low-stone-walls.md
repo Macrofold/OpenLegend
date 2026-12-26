@@ -46,7 +46,7 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 
 **If the stone runs out**, the character stops and says how much is missing. Finished sections stay. A line may be started with too little stone.
 
-**Any other work ends the line.** The character finishes no more sections after the player sends them to do something else. The rest of the line isn't kept.
+**Any other work ends the line.** The character finishes no more sections after the player sends them to do something else, such as walking away. A lost connection ends it too. The rest of the line isn't kept.
 
 **If the work stops partway through a section**, that section isn't built and its stones aren't used. Marking the line again leaves out what already stands, so the work goes on from there.
 

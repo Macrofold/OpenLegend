@@ -95,7 +95,7 @@ This changes every craft, not only metal. It is the rule in [making things](../f
 
 ### Making several
 
-The crafting screen sends one craft at a time. It asks for the next when that craft's own `crafted` event arrives, so stopping, walking off, running out and any other order end the row and keep what is finished. [`OpenLegendOwnWork.h`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendOwnWork.h) follows each one, for walls too. Nothing new is needed on the server.
+The crafting screen sends one craft at a time. It asks for the next when that craft's own `crafted` event arrives, so stopping, walking off, running out, any other order and a lost connection end the row and keep what is finished. [`OpenLegendOwnWork.h`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendOwnWork.h) follows each one, for walls too. Nothing new is needed on the server.
 
 ### Who knows them
 
@@ -178,7 +178,7 @@ The build panel already lists hearth choices. It shows several materials, and it
 
 ## 6. Looks
 
-Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. Items show an icon by group and metal color. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
+Each ore, bank, piece and new item needs something recognizable to draw. The [asset workflow](../asset-workflow.md) and [art direction](../../art-direction/decisions.md#current-direction-at-a-glance) decide sources. Until a piece of art is approved, [`workshop.py`](../../apps/unreal/tools/workshop.py) models the pieces, ore rocks, clay banks, walls and small piles while the client is packaged, with the campfire's worn stone and split wood. [`goods_pictures.py`](../../apps/unreal/tools/goods_pictures.py) draws each material's menu picture from the model of its pile. Other items without approved art show the icon of their group. Worn metal shows on a person only when a fitted garment exists. The [tracker](../maintainers/resources-and-crafting.md) lists what is still a stand-in.
 
 ## Checks on cost
 

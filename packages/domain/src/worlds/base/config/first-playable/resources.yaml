@@ -26,7 +26,7 @@ items:
     version: 1
     name: Wooden club
     description: A trimmed wooden club held in one hand for close contact.
-    icon: resource.branch
+    icon: category.melee-weapons
     portable: true
     packingLoad: 2
     properties: [rigid, shaft]
@@ -43,7 +43,7 @@ items:
     version: 1
     name: Flint axe
     description: A flint head bound to a wooden handle. It fells trees and cuts like a knife.
-    icon: resource.flint
+    icon: category.tools
     portable: true
     packingLoad: 2
     properties: [rigid, point]
@@ -60,7 +60,7 @@ items:
     version: 1
     name: Stone axe
     description: A ground stone head bound to a wooden handle. It fells trees at half the speed of a flint axe.
-    icon: resource.pebble
+    icon: category.tools
     portable: true
     packingLoad: 2
     properties: [rigid, point]
@@ -77,7 +77,7 @@ items:
     version: 1
     name: Stone maul
     description: A heavy stone head on a long handle, for breaking up large rocks.
-    icon: resource.pebble
+    icon: category.tools
     portable: true
     packingLoad: 4
     properties: [rigid]
@@ -97,6 +97,7 @@ items:
     portable: true
     packingLoad: 2
     properties: [fiber, flexible]
+    icon: ui.build
     assemblyMaterial:
       familyId: base:light-canopy
       role: cover

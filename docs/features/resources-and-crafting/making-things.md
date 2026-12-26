@@ -37,7 +37,7 @@ With several metals and a dozen shapes there is a lot to make. The list has to s
 
 ## Making several
 
-A person can ask for more than one. The game shows how many the materials allow. Each is finished in turn, so stopping halfway keeps what is already done.
+A person can ask for more than one. The game shows how many the materials allow. Each is finished in turn, so stopping halfway keeps what is already done. Any other order, a walk or a lost connection ends the row.
 
 ## What others see
 

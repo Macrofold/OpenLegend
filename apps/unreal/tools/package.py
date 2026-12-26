@@ -74,7 +74,7 @@ COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment
 SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
                 "tools/prepare_relief.py",
                 "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/workshop.py", "tools/grizzly.py",
-                "tools/felled.py", "tools/work_sounds.py", *WORLD_SHADERS,
+                "tools/felled.py", "tools/goods_pictures.py", "tools/work_sounds.py", *WORLD_SHADERS,
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART, STAGE_RUNTIME_CHARACTERS)
 
 
@@ -617,7 +617,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "models": models,
         "extraClips": extras,
         "combatFits": combat_fits,
-        "readerArt": {source: str(workspace / source) for source in reader_art},
+        "readerArt": {source: str(workspace / source) for source in reader_art} | prepared["goods"],
         "illustrations": illustrations,
         "map": str(workspace / map_source),
         "menuSeal": str(workspace / menu_seal),
@@ -776,7 +776,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
     reader_textures = imported["readerArt"]
-    if reader_textures.keys() != set(reader_art) or not all(
+    if reader_textures.keys() != set(reader_art) | prepared["goods"].keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/ReaderArt/[\w.-]+", path) for path in reader_textures.values()
     ):
         raise ValueError("Missing cooked reader artwork from the selected public release.")

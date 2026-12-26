@@ -20,8 +20,9 @@ mod approach;
 mod collision;
 mod installed;
 pub use installed::InstalledSpatial;
-/// A cached read cannot open the cold builder. A background search can
-/// give it back between columns when a shared clock wait needs a route.
+/// A cached read cannot open the cold builder. An on-demand search waits for
+/// it. A background search leaves when it is taken and can give it back between
+/// columns when a shared clock wait or a player's order needs a route.
 #[derive(Clone, Copy)]
 pub(crate) enum NavigationBuild<'a> {
     Cached,

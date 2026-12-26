@@ -388,13 +388,15 @@ impl GeometryReceptionCursor {
                 })
             }
         });
-        let unknown = partial
-            || self.previous.as_ref().is_some_and(|p| {
-                p.basis == input.basis
-                    && p.query_key == query_key
-                    && p.feature_cursor.is_some()
-                    && p.unknown
-            });
+        let geometry_revision = core.state.geometry_revision();
+        // A cursor holds paths into the feature index of one revision. Building anything
+        // rebuilds that index, so an unfinished scan starts over.
+        let unfinished = self
+            .previous
+            .as_ref()
+            .filter(|p| p.query_key == query_key && p.geometry_revision == geometry_revision)
+            .filter(|p| p.feature_cursor.is_some());
+        let unknown = partial || unfinished.is_some_and(|p| p.unknown);
         let generation = self.previous.as_ref().map_or(Ok(0), |p| {
             p.generation
                 .checked_add(1)
@@ -416,7 +418,7 @@ impl GeometryReceptionCursor {
             prior_frame,
             eye: input.eye,
             radius: input.radius,
-            geometry_revision: core.state.geometry_revision(),
+            geometry_revision,
             supported_through: now,
             generation,
             next_at: now + self.policy.interval_seconds,
@@ -436,11 +438,7 @@ impl GeometryReceptionCursor {
         request.features.push(PhysicalFeatureQuery {
             bounds: query_bounds,
             allowance: (self.policy.visits.saturating_sub(visited) / 3).max(1),
-            cursor: self
-                .previous
-                .as_ref()
-                .filter(|p| p.query_key == query_key)
-                .and_then(|p| p.feature_cursor.clone()),
+            cursor: unfinished.and_then(|p| p.feature_cursor.clone()),
             radial_origin: input.eye,
             radial_radius: input.radius,
             priority_anchors: self.anchors.clone(),

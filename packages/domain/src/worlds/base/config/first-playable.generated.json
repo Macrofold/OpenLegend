@@ -4302,7 +4302,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "shaft"],
-        "icon": "resource.branch",
+        "icon": "category.melee-weapons",
         "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
         "melee": {
           "damage": 6,
@@ -4324,7 +4324,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "point"],
-        "icon": "resource.flint",
+        "icon": "category.tools",
         "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
         "melee": {
           "damage": 3,
@@ -4346,7 +4346,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "point"],
-        "icon": "resource.pebble",
+        "icon": "category.tools",
         "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
         "melee": {
           "damage": 3,
@@ -4368,7 +4368,7 @@
         "portable": true,
         "packingLoad": 4,
         "properties": ["rigid"],
-        "icon": "resource.pebble",
+        "icon": "category.tools",
         "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
         "melee": {
           "damage": 3,
@@ -4390,6 +4390,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["fiber", "flexible"],
+        "icon": "ui.build",
         "assemblyMaterial": {
           "familyId": "base:light-canopy",
           "role": "cover",
@@ -6038,6 +6039,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "shaft"],
+        "icon": "ui.build",
         "assemblyMaterial": {
           "familyId": "base:light-camp-boundary",
           "role": "post",
@@ -6055,6 +6057,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "shaft"],
+        "icon": "ui.build",
         "assemblyMaterial": {
           "familyId": "base:light-camp-boundary",
           "role": "post",
@@ -6072,6 +6075,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "fiber"],
+        "icon": "ui.build",
         "assemblyMaterial": { "familyId": "base:light-camp-boundary", "role": "panel" }
       }
     },
@@ -6085,6 +6089,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "fiber"],
+        "icon": "ui.build",
         "assemblyMaterial": { "familyId": "base:light-camp-boundary", "role": "panel" }
       }
     },
@@ -6098,6 +6103,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "fiber"],
+        "icon": "ui.build",
         "assemblyMaterial": { "familyId": "base:light-camp-boundary", "role": "gate" }
       }
     },
@@ -6111,6 +6117,7 @@
         "portable": true,
         "packingLoad": 2,
         "properties": ["rigid", "shaft"],
+        "icon": "ui.build",
         "assemblyMaterial": { "familyId": "base:light-camp-boundary", "role": "rail" }
       }
     }

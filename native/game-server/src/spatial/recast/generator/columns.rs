@@ -9,13 +9,58 @@ use crate::spatial::{
 };
 use std::{
     collections::BTreeMap,
-    sync::{Mutex, MutexGuard, TryLockError},
+    sync::{
+        Mutex, MutexGuard, TryLockError,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
 };
 
 #[derive(Default)]
 pub(super) struct Products {
     cache: Mutex<Cache>,
     cold: Mutex<()>,
+    /// Searches someone is waiting on that need the cold builder now.
+    waiting: AtomicUsize,
+}
+
+impl Products {
+    /// Take the one cold builder. Background work leaves at once when it is
+    /// taken. A player's order waits its turn: every build or removal starts a
+    /// warmup, and refusing the next order for that would end their row of work.
+    /// Holders between columns see the wait and give the builder back.
+    fn builder(
+        &self,
+        build: NavigationBuild<'_>,
+        cancelled: &mut impl FnMut() -> bool,
+    ) -> Result<MutexGuard<'_, ()>, SpatialError> {
+        struct Wait<'a>(&'a AtomicUsize);
+        impl Drop for Wait<'_> {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::AcqRel);
+            }
+        }
+        let mut wait = None;
+        loop {
+            match self.cold.try_lock() {
+                Ok(guard) => return Ok(guard),
+                Err(TryLockError::Poisoned(_)) => return Err(SpatialError::NavigationUnavailable),
+                Err(TryLockError::WouldBlock) => {}
+            }
+            if !matches!(build, NavigationBuild::OnDemand) || cancelled() {
+                return Err(SpatialError::NavigationBusy);
+            }
+            wait.get_or_insert_with(|| {
+                self.waiting.fetch_add(1, Ordering::AcqRel);
+                Wait(&self.waiting)
+            });
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn is_wanted(&self) -> bool {
+        self.waiting.load(Ordering::Acquire) > 0
+    }
 }
 
 pub(in crate::spatial) struct Product {
@@ -124,6 +169,8 @@ impl NavigationGenerator {
             .collect::<Vec<_>>();
         drop(cache);
         work.dedup();
+        // The caller's own signal stops the batch, so this one is never raised.
+        let interrupt = tokio_util::sync::CancellationToken::new();
         for group in work.chunk_by(|a, b| a.0 == b.0) {
             let [radius, height, max_slope] = group[0].0.map(f64::from_bits);
             let body = BodyProfile {
@@ -136,7 +183,7 @@ impl NavigationGenerator {
                 interaction_height: 0.,
             };
             let mut columns =
-                self.columns(&body, budget, budget.limit(), NavigationBuild::OnDemand)?;
+                self.columns(&body, budget, budget.limit(), NavigationBuild::Background(&interrupt))?;
             for &(_, column) in group {
                 if cancelled() {
                     return Ok(());
@@ -306,15 +353,12 @@ impl<'a> Columns<'a> {
         // Busy leaves the action pending, even with a direct path in hand.
         if self.scratch.is_some()
             && let NavigationBuild::Background(interrupt) = self.build
-            && interrupt.is_cancelled()
+            && (interrupt.is_cancelled() || products.is_wanted())
         {
             return Err(SpatialError::NavigationBusy);
         }
         if self.scratch.is_none() {
-            let guard = products.cold.try_lock().map_err(|e| match e {
-                TryLockError::WouldBlock => SpatialError::NavigationBusy,
-                TryLockError::Poisoned(_) => SpatialError::NavigationUnavailable,
-            })?;
+            let guard = products.builder(self.build, cancelled)?;
             if let Some(product) = lookup()? {
                 return Ok(product);
             }
