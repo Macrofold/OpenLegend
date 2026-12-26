@@ -109,7 +109,7 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 - [ ] Four layers in one place. Each shows the next, needs its own tool and gives its fixed amount.
 - [ ] One mine on Main and a second on South Ridge, with spoil heaps, hollows and mouths that belong together. No other rare rock is near.
 - [ ] Looking closely at a clue says what it is.
-- [ ] Erebite ore, bar and pick. The pick opens the deep face.
+- [ ] Erebite ore, bar and pick. The pick opens the deep face. The text for skysteel says that “no other metal is as hard”, which stops being true. Call it the sharpest instead.
 - [ ] A few NPCs have heard of a mine, each in their own words. None of them is told as fact.
 - [ ] The mouth, its layers, a spoil heap and a hollow can be told apart from ordinary rock at a glance.
 
