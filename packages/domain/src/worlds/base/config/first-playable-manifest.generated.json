@@ -497,6 +497,24 @@
     "installer": "ordinary-scenario",
     "position": { "x": 68, "y": 0.10000000000000007, "z": 72.5, "surfaceId": "terrain-5-5" }
   },
+  "clue-main-slate-1": {
+    "id": "clue-main-slate-1",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 17.5, "y": 0, "z": 59.5, "surfaceId": "terrain-1-5" }
+  },
+  "clue-main-slate-2": {
+    "id": "clue-main-slate-2",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 23.5, "y": 0, "z": 62.5, "surfaceId": "terrain-1-5" }
+  },
+  "clue-main-slate-3": {
+    "id": "clue-main-slate-3",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 17.5, "y": 0, "z": 65.5, "surfaceId": "terrain-1-5" }
+  },
   "camp-route-marker": {
     "id": "camp-route-marker",
     "change": "retained",
