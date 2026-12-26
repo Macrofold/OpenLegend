@@ -146,17 +146,25 @@ float3 OLRings(float2 Place, float Clock, float Rain, float PixelCm)
     return Sum * Keep;
 }
 
-// Lagarde's wet response. Porous surfaces drink water and darken. Dense ones only gain a film.
-// Film is the roughness of that film. The engine searches the screen for reflections below .6, and below
-// .3 once the ground is wet (AOpenLegendScene::ShowMist). Nothing here goes below .3, because that search
-// cost more than the rain itself and drew people as brown blocks in puddles.
-void OLWet(inout FOLSurface S, float Wet, float Porosity, float Film)
+// Tokuyoshi & Kaplanyan (JCGT 2021): turn sub-pixel normal variation into roughness so wet grit
+// does not average into a broad plastic sheen from the usual high camera. Variance 0.159, cap 0.18.
+float OLSpecAA(float3 N, float Rough)
+{
+    float3 du = ddx(N), dv = ddy(N);
+    float Var = min(.18, .159 * (dot(du, du) + dot(dv, dv)));
+    return sqrt(saturate(Rough * Rough + Var));
+}
+
+// Lagarde's wet response. Porous surfaces drink water, darken and gain chroma; dense ones gain a thin film.
+// Film is the wet roughness floor (kept >= 0.30 so SSR stays disabled on ground; see ShowMist).
+// WetSpec caps specular near physical water (0.255 = F0 0.02) or lower on porous/cavity surfaces.
+void OLWet(inout FOLSurface S, float Wet, float Porosity, float Film, float WetSpec)
 {
     float Dark = lerp(1, .2, Porosity);
     float Luma = dot(S.Color, float3(.2126,.7152,.0722));
-    S.Color = max(0, lerp(Luma.xxx, S.Color, 1 + .3 * Porosity * Wet)) * lerp(1, Dark, Wet);
-    S.Rough = lerp(S.Rough, min(S.Rough, Film), Wet * Wet);
-    S.Spec = lerp(S.Spec, max(S.Spec, .42), Wet);
+    S.Color = max(0, lerp(Luma.xxx, S.Color, 1 + .35 * Porosity * Wet)) * lerp(1, Dark, Wet);
+    S.Rough = max(.30, lerp(S.Rough, min(S.Rough, Film), Wet * Wet));
+    S.Spec = lerp(S.Spec, WetSpec, Wet);
 }
 
 // Share of a surface hidden by snow. Flat places fill first and Grain breaks the edge.
@@ -206,16 +214,15 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     if (Open <= .002) return;
 
     bool bBoards = Finish > 1.5, bStone = Finish > .5 && !bBoards, bGround = Finish < .5 && Painted > .5;
-    // Porosity: bare soil drinks most, boards and limestone less, grass sheds most of it.
-    float Porosity = bBoards ? .42 : bStone ? .40 : bGround ? lerp(.24, .62, Soil) : .36;
-    float Film = bBoards ? .40 : bStone ? .34 : bGround ? .62 : .60;
-
     // Three sizes of the scanned grain, from hand-sized to several metres.
     float2 m = P.xy * .01 + P.z * .0037;
     float g0 = Texture2DSample(Grain, GrainSampler, m / .83).b;
     float g1 = Texture2DSample(Grain, GrainSampler, m / 2.9 + .37).b;
     float g2 = Texture2DSample(Grain, GrainSampler, m / 11.3 + .71).b;
     float Broken = .24 * g0 + .42 * g1 + .34 * g2;
+    // Fine grain (30 cm) separates raised dry-ish crumbs from soaked micro-lows without new samplers.
+    float Fine = Texture2DSample(Grain, GrainSampler, m / .31 + .19).b;
+    float Cavity = saturate(S.Shade);
 
     // Rain reaches steep faces less than flat ones, unless wind drives it in.
     float Face = saturate(Flat.z * 1.4);
@@ -223,28 +230,57 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     float Wet = saturate(Air.Ground.r * Open * lerp(.55 + .45 * Driven, 1, Face));
     // Drying and wetting both cross the surface unevenly before it is all one or the other.
     Wet = saturate(Wet + Wet * (1 - Wet) * 2.4 * (Broken - .5));
-    OLWet(S, Wet, Porosity, Film);
 
-    // Puddles gather on level ground, first in real hollows and pressed earth. Turf hides its water.
-    float Level = smoothstep(.962, .990, Flat.z) * (bStone ? .6 : bGround ? smoothstep(.1, .9, Soil) : 0);
-    float Puddle = 0;
+    // Four ground states (dry, soaked, edge, standing) plus height-varying roughness & physical F0.
+    // MicroHigh = 1 on raised crumbs/grains (stay matt), 0 in damp hollows/pits (fill first).
+    float MicroHigh = saturate(.42 * (1 - Pits) + .33 * Fine + .25 * g0);
+    // Porosity: wet soil, limestone and timber all darken cleanly so the whole wet scene coheres.
+    float Porosity = bBoards ? .54 : bStone ? .50 : bGround ? lerp(.34, .62, Soil) : .42;
+    // Height-varying wet roughness (never below 0.30): raised crumbs ~0.80, soil ~0.68, soaked lows ~0.46;
+    // painted turf stays >= 0.80 so real 3D grass blades carry the wet sheen rather than flat ground.
+    float SoilFilm = lerp(.46, .80, smoothstep(.18, .82, MicroHigh));
+    float TurfFilm = lerp(.80, .88, MicroHigh);
+    float StoneFilm = lerp(.40, .74, smoothstep(.20, .82, .55 * g0 + .45 * Fine));
+    float BoardFilm = lerp(.44, .74, smoothstep(.18, .80, .50 * g0 + .50 * Fine));
+    float Film = bBoards ? BoardFilm : bStone ? StoneFilm : bGround ? lerp(TurfFilm, SoilFilm, Soil) : .64;
+    // Physical dielectric specular: soaked soil <= 0.20 (less in cavities), turf <= 0.16, stone/wood <= 0.23.
+    float WetSpec = bBoards ? lerp(.15, .23, Cavity)
+        : bStone ? lerp(.16, .24, Cavity)
+        : bGround ? lerp(.14, lerp(.14, .20, Cavity), Soil) : .20;
+    OLWet(S, Wet, Porosity, Film, WetSpec);
+    // Break up sub-pixel normal aliasing on wet grit, rock and boards.
+    S.Rough = max(.30, lerp(S.Rough, OLSpecAA(S.Normal, S.Rough), Wet));
+
+    // Standing water gathers only in real hollows and pressed soil pits; Shore 0.61 keeps cover natural (~4-22%).
+    float Level = smoothstep(.962, .990, Flat.z) * (bStone ? .45 : bGround ? smoothstep(.15, .90, Soil) : 0);
+    float Edge = 0, Puddle = 0, Deep = 0;
     [branch] if (Air.Ground.a * Level > .01)
     {
-        float Basin = .40 * Broken + .24 * g1 + .20 * Pits + saturate(.5 + .14 * OLHollow(Heights, Air, P)) * .42;
-        float Shore = lerp(1.0, .52, Air.Ground.a * Open);
+        float Basin = .38 * Broken + .22 * g1 + .22 * Pits + saturate(.5 + .14 * OLHollow(Heights, Air, P)) * .40;
+        float Shore = lerp(1.0, .61, Air.Ground.a * Open);
+        // State 2: damp capillary rim around water — darker & slightly smoother, keeps full soil relief & AO.
+        Edge = smoothstep(Shore - .10, Shore + .02, Basin) * Level;
+        // State 3: shallow water film -> deeper standing pool center.
         Puddle = smoothstep(Shore, Shore + .09, Basin) * Level;
+        Deep = smoothstep(Shore + .04, Shore + .17, Basin) * Level;
     }
     float Rain = Air.Sky.r * Open * Air.Gust.a;
-    float Standing = max(Puddle, .30 * Wet * Face * (bGround ? Soil : 1));
+    float Standing = max(Puddle, .22 * Edge * Face);
     float3 Rings = 0;
     [branch] if (Standing > .01) Rings = OLRings(P.xy, Air.Gust.b, Rain * Face, PixelCm) * Standing;
-    S.Color *= 1 - .46 * Puddle;
+    // Gentle darkening from damp edge into shallow water (0.12 edge, 0.20 puddle) with no hard outline.
+    S.Color *= 1 - .12 * Edge * (1 - Puddle) - .20 * Puddle;
+    // Edge drops toward ~0.46; standing water sits at 0.31 (real water spec 0.255, still >= 0.30 so no SSR).
+    S.Rough = lerp(S.Rough, min(S.Rough, lerp(.44, .54, MicroHigh)), Edge * (1 - Puddle));
     S.Rough = lerp(S.Rough, .31 + .06 * saturate(Rain * PixelCm * .5), Puddle);
-    S.Spec = lerp(S.Spec, .80, Puddle);
-    S.Shade = lerp(S.Shade, 1, Puddle * .8);
-    S.Normal = normalize(lerp(S.Normal, float3(0,0,1), Puddle * .94));
+    S.Spec = lerp(S.Spec, .22, Edge * (1 - Puddle));
+    S.Spec = lerp(S.Spec, .255, Puddle);
+    // Keep painted ambient occlusion under thin water; lift only slightly in deepest pooled centers.
+    S.Shade = lerp(S.Shade, min(1, S.Shade + .14), Deep * .35);
+    // Preserve pebbles & soil relief at puddle margins; flatten normal mostly under deepest water.
+    S.Normal = normalize(lerp(S.Normal, float3(0,0,1), .32 * Puddle + .58 * Deep));
     S.Normal = normalize(S.Normal + float3(Rings.xy * .55, 0));
-    S.Color += Rings.z * .035;
+    S.Color += Rings.z * .030;
 
     // Snow lies on what faces up. Rounded rock and boards hold it at steeper angles than turf.
     float Up = bBoards ? smoothstep(.35, .75, Flat.z) : bStone ? smoothstep(.42, .80, Flat.z)
@@ -279,7 +315,7 @@ void OLHearthWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
 {
     if (OLDry(Air)) return;
     float Open = OLOpenSky(Heights, Air, P, Flat) * (1 - saturate(Glow * 6));
-    OLWet(S, saturate(Air.Ground.r * Open * lerp(.6, 1, saturate(Flat.z))), .40, .38);
+    OLWet(S, saturate(Air.Ground.r * Open * lerp(.6, 1, saturate(Flat.z))), .48, .42, .22);
     float Snow = OLSnowShare(Air.Ground.g * Open, smoothstep(.40, .78, Flat.z), Grain);
     S.Color = lerp(S.Color, OLSnowColor, Snow);
     S.Rough = lerp(S.Rough, .74, Snow);
@@ -296,7 +332,7 @@ void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 Flat)
     float Driven = saturate(-dot(Flat.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
     float Wet = Air.Ground.r * smoothstep(-.85, -.2, Flat.z);
     Wet = saturate(Wet * (.62 + .25 * Furrow + .38 * max(Driven, saturate(Flat.z))));
-    OLWet(S, Wet, .38, .60);
+    OLWet(S, Wet, .38, .60, .42);
     float Up = max(smoothstep(.30, .72, Flat.z), .62 * Driven * saturate(Air.Sky.g * 1.5));
     float Snow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
     S.Color = lerp(S.Color, OLSnowColor * .95, Snow);
@@ -314,7 +350,7 @@ float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
     S.Color *= 1 + .42 * Stand.y * Stand.z;
     if (OLDry(Air)) return 1;
     float Wet = Air.Ground.r;
-    OLWet(S, Wet, .15, .60);
+    OLWet(S, Wet, .15, .60, .42);
     // On a tree only leaves that face the sky hold snow. The green between them keeps the crown
     // from vanishing against white ground.
     float Up = lerp(lerp(.06, .38, Stand.y), 1, smoothstep(lerp(.2, -.25, Stand.y), lerp(.9, .5, Stand.y), S.Normal.z));
