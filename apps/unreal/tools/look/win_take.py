@@ -92,6 +92,10 @@ fi
 """,
         check=False, timeout=60,
     )
+    # WSL2 localhost forwarding (wslrelay) can lag slightly behind Linux process exit.
+    deadline = time.monotonic() + 10.0
+    while port_busy(PORT) and time.monotonic() < deadline:
+        time.sleep(0.25)
 
 
 def translate_views(views_file: Path, out_dir: Path, precache: bool) -> tuple[dict, list[Path], list[tuple[str, Path]]]:

@@ -1,7 +1,8 @@
 # Last look round: rocks in snow and in the river, night flakes, a wet meadow without grass reflections, light and heavy.
 console DisableAllScreenMessages
+console ol.timeofday 12
 click 1146 145
-console ol.Weather off cloud=.5 temperature=-4 snowCentimetres=26 wind=2
+console ol.Weather off cloud=.5 rain=0 snow=0 temperature=-4 wind=2 windFrom=213 gust=0 fog=.075 storm=0 sight=.95 groundWet=0 snowCentimetres=26
 wait 34
 clean 01_snow_rocks.png
 console ol.camera 110 14 900 170 78
@@ -9,10 +10,10 @@ wait 3
 clean 02_snow_rocks_low.png
 console ol.camera reset
 wait 2
-console ol.Weather off cloud=1 rain=1 storm=1 groundWet=1 wind=9 gust=.6 sight=.85
+console ol.Weather off cloud=1 rain=1 snow=0 temperature=12 wind=9 windFrom=213 gust=.6 fog=.075 storm=1 sight=.85 groundWet=1 snowCentimetres=0
 wait 12
 clean 03_downpour.png
-console ol.Weather off cloud=.3 groundWet=1 wind=2
+console ol.Weather off cloud=.3 rain=0 snow=0 temperature=12 wind=2 windFrom=213 gust=0 fog=.075 storm=0 sight=.95 groundWet=1 snowCentimetres=0
 wait 9
 clean 04_wet_after_rain.png
 console ol.camera 110 14 900 170 78
@@ -20,13 +21,13 @@ wait 3
 clean 05_wet_after_rain_low.png
 console ol.camera reset
 console ol.timeofday 23
-console ol.Weather off cloud=.9 snow=.5 temperature=-3 snowCentimetres=3 wind=3 sight=.72
+console ol.Weather off cloud=.9 rain=0 snow=.5 temperature=-3 wind=3 windFrom=213 gust=0 fog=.075 storm=0 sight=.72 groundWet=0 snowCentimetres=3
 wait 9
 clean 06_snow_night.png
-console ol.Weather off cloud=1 snow=1 temperature=-6 snowCentimetres=12 wind=15 gust=.8 sight=.45
+console ol.Weather off cloud=1 rain=0 snow=1 temperature=-6 wind=15 windFrom=213 gust=.8 fog=.075 storm=0 sight=.45 groundWet=0 snowCentimetres=12
 wait 9
 clean 07_blizzard_night.png
-console ol.Weather off cloud=1 rain=1 storm=1 groundWet=1 wind=9 gust=.6 sight=.85
+console ol.Weather off cloud=1 rain=1 snow=0 temperature=12 wind=9 windFrom=213 gust=.6 fog=.075 storm=1 sight=.85 groundWet=1 snowCentimetres=0
 wait 9
 clean 08_downpour_night.png
 quit

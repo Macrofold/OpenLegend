@@ -2,6 +2,7 @@
 # ground like one smooth sheet. The before pictures in S3 (pictures/defects) have these names and used this file.
 console DisableAllScreenMessages
 console ol.timeofday 12
+console ol.Weather off cloud=.25 rain=0 snow=0 temperature=12 wind=1.5 windFrom=213 gust=0 fog=.075 storm=0 sight=.95 groundWet=0 snowCentimetres=0
 click 1146 145
 wait 20
 console ol.camera reset
@@ -16,7 +17,7 @@ clean 03_dry_path_close.png
 console ol.camera 300 12 700 150 55
 wait 4
 clean 04_dry_other_way.png
-console ol.Weather off cloud=.3 groundWet=1 wind=2
+console ol.Weather off cloud=.3 rain=0 snow=0 temperature=12 wind=2 windFrom=213 gust=0 fog=.075 storm=0 sight=.95 groundWet=1 snowCentimetres=0
 wait 14
 clean 14_wet_sun_other_way.png
 console ol.camera 110 20 420 60 50
@@ -28,7 +29,7 @@ clean 12_wet_sun_low.png
 console ol.camera reset
 wait 4
 clean 11_wet_sun_usual.png
-console ol.Weather off cloud=1 rain=1 storm=1 groundWet=1 wind=9 gust=.6 sight=.85
+console ol.Weather off cloud=1 rain=1 snow=0 temperature=12 wind=9 windFrom=213 gust=.6 fog=.075 storm=1 sight=.85 groundWet=1 snowCentimetres=0
 wait 30
 clean 21_downpour_usual.png
 console ol.camera 110 14 900 170 78
@@ -40,7 +41,7 @@ clean 23_downpour_path_close.png
 console ol.camera 300 12 700 150 55
 wait 4
 clean 24_downpour_other_way.png
-console ol.Weather off cloud=.5 temperature=-4 snowCentimetres=26 wind=2
+console ol.Weather off cloud=.5 rain=0 snow=0 temperature=-4 wind=2 windFrom=213 gust=0 fog=.075 storm=0 sight=.95 groundWet=0 snowCentimetres=26
 wait 30
 clean 34_snow_other_way.png
 console ol.camera 110 20 420 60 50
