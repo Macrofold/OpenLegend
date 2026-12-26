@@ -61,14 +61,25 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 
 Harvesting a wolf or a deer gives 1 hide, and a bear 3. Hares and birds give none. The main map starts with six deer, three wolves and two bears: 15 hides, which make 45 leather.
 
+## Building stone and other resources
+
+Work is in game seconds with the softest tool that bites. Faster tools divide it.
+
+| Resource  | Softest tool | Work with it | Gives                | On the main map | On South Ridge | Returns |
+| --------- | ------------ | -----------: | -------------------- | --------------: | -------------: | ------- |
+| Limestone | Stone maul   |          480 | 6 limestone, 2 stone |               6 |             12 | Never   |
+
+**Where they lie.** On the main map, six pale layered limestone outcrops sit along the dry northern rise east of the camp, within hauling distance of where people build and clear of the central iron valley. South Ridge adds six more along the high dry southeastern shoulder above the descending track.
+
 ## Materials
 
-| Material | Where        | From            | Makes      | Work, game seconds | Kept tool    |
-| -------- | ------------ | --------------- | ---------- | -----------------: | ------------ |
-| Charcoal | Kiln         | 6 wood          | 4 charcoal |                240 |              |
-| Brick    | Kiln         | 4 clay, 1 wood  | 4 bricks   |                240 |              |
-| Plank    | Workbench    | 1 straight pole | 2 planks   |                 60 | Cutting tool |
-| Leather  | Tanning rack | 1 hide, 1 wood  | 3 leather  |                240 |              |
+| Material | Where        | From                | Makes      | Work, game seconds | Kept tool    |
+| -------- | ------------ | ------------------- | ---------- | -----------------: | ------------ |
+| Charcoal | Kiln         | 6 wood              | 4 charcoal |                240 |              |
+| Brick    | Kiln         | 4 clay, 1 wood      | 4 bricks   |                240 |              |
+| Lime     | Kiln         | 4 limestone, 2 wood | 4 lime     |                240 |              |
+| Plank    | Workbench    | 1 straight pole     | 2 planks   |                 60 | Cutting tool |
+| Leather  | Tanning rack | 1 hide, 1 wood      | 3 leather  |                240 |              |
 
 ## Metals
 

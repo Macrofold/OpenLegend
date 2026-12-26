@@ -202,8 +202,19 @@ Six places, in this order. Mountain copper is a complete example to follow.
 2. `config/first-playable/workshop-goods.yaml`: the item, its gather label, and a method only if [the working rule](../features/resources-and-crafting/README.md#who-works-on-what) allows one. A new metal is a row in `metalwork.yaml`.
 3. `deposits.ts`: places on both maps.
 4. `outdoor-art.json`: the look, so that the map may send it.
-5. [`workshop.py`](../../apps/unreal/tools/workshop.py): the rock in `ORES` and the pile in `PILES`. The menu picture follows from the pile.
+5. [`workshop.py`](../../apps/unreal/tools/workshop.py): the rock in `ORES` (or custom ground model in `grounds()`) and the pile in `PILES`. The menu picture follows from the pile.
 6. `pnpm config:generate`, `pnpm config:check`, `pnpm typecheck`, a new server and a new world.
+
+### Where the new resources lie (RCR-D14)
+
+[Resources by distance](../features/resources-and-crafting/resources.md#farther-out-better-things) groups raw finds by how far people walk and what tool they carry. Every new resource in RCR11 reuses the existing scenery, deposit, clue, growth (`grows`) and workshop-method owners with zero new engine code:
+
+- **View budget first.** Before adding deposits to South Ridge, scenery coordinates and sizes are rounded to 1 mm and overlapping South Ridge `meadow-clump` patches are thinned, dropping South Ridge from 3.37 MB (`12,201 / 12,288` scenery) to 2.20 MB (`9,467 / 12,288`), leaving ~2 MB and ~2,800 scenery slots free for RCR11 and future regions.
+- **Country bands on Main and South Ridge (and larger maps to come).** Each resource occupies its own distinct terrain band rather than sharing a single mixed quarry:
+  - **Limestone (`stone.limestone`, `1.5 × 0.95 m`):** dry sunlit rises a morning's walk out—6 outcrops along Main's northern rise east of camp (`x=45..73, z=10..20`) plus 6 on South Ridge's high dry southeastern shoulder (`x=142..161, z=132..145`), worked with a stone maul or better and burned into `lime` in the kiln (`base:burn-lime`).
+  - **Slate (`stone.slate`, `1.45 × 0.85 m`, planned next):** dark laminated ledges on sloped approaches with inspectable `clue.slate-shingle` flat chips in the wash downhill, worked with a bronze pick or better and split into `slates` at the workbench.
+  - **Great antler (`antler.shed` → `antler.rub`, planned next):** shed racks in deep outer woodland where stags roam, collected by bare hands and returning on a 7–10 game-day `grows` clock (blocked near buildings and people by the existing growth rules, leaving a visible bare stag rub while empty).
+- **Scaling to larger maps.** Future larger maps reuse the same country-band rules: limestone on dry mid-distance limestone/chalk shelves near tracks, slate on sloped ridges above washes with downhill shingle clues, and shed great antlers in outer woodland glades far from settlements.
 
 ### NPCs who dig
 

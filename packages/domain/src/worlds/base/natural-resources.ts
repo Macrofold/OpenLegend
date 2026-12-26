@@ -459,8 +459,9 @@ function picksFrom(softest: string): Record<string, number> {
   );
 }
 const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
-/** How large the map draws every ore rock, clay bank and mine mouth. */
+/** How large the map draws every ore rock, limestone outcrop, clay bank and mine mouth. */
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
+export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
 export const MINE_MOUTH_APPEARANCE = 'mine.rubble';
@@ -478,6 +479,7 @@ interface Ore {
   seconds: number;
   tools: Record<string, number>;
   needs: string;
+  radius?: number;
 }
 const IRON_AND_UP = { tools: picksFrom('iron_pick'), needs: 'You need an iron pick or better.' };
 const STEEL_AND_UP = { tools: picksFrom('steel_pick'), needs: 'You need a steel pick or better.' };
@@ -581,6 +583,20 @@ const ORES: readonly Ore[] = [
     seconds: 720,
     ...STEEL_AND_UP,
   },
+  {
+    id: 'limestone-outcrop',
+    appearance: 'stone.limestone',
+    name: 'limestone outcrop',
+    item: 'limestone',
+    ore: 'limestone',
+    nameForm: 'mass',
+    quantity: 6,
+    stone: 2,
+    seconds: 480,
+    tools: BASE_ROCK_BREAKER_SPEEDS,
+    needs: NEEDS_MAUL,
+    radius: LIMESTONE_ROCK.width / 2,
+  },
 ];
 const oreKinds = (): [string, SceneryKind][] =>
   ORES.map((rock) => [
@@ -599,7 +615,7 @@ const oreKinds = (): [string, SceneryKind][] =>
         tools: rock.tools,
         bareHands: null,
         needs: rock.needs,
-        radius: ORE_ROCK.width / 2,
+        radius: rock.radius ?? ORE_ROCK.width / 2,
         height: 0.3,
         products: [
           {

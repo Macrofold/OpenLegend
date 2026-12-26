@@ -525,6 +525,7 @@
       { "categoryId": "storage", "kind": "family", "id": "base:woven-container" },
       { "categoryId": "materials", "kind": "transform", "id": "base:burn-charcoal" },
       { "categoryId": "materials", "kind": "transform", "id": "base:bake-bricks" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:burn-lime" },
       { "categoryId": "materials", "kind": "transform", "id": "base:split-planks" },
       { "categoryId": "materials", "kind": "transform", "id": "base:tan-leather" },
       { "categoryId": "materials", "kind": "transform", "id": "base:smelt-bronze" },
@@ -1232,6 +1233,23 @@
         ],
         "retainedTools": [],
         "outputs": [{ "port": "bricks", "definitionId": "brick", "quantity": 4 }],
+        "station": "base:kiln"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:burn-lime",
+        "version": 1,
+        "name": "Burn lime",
+        "description": "Burn pale limestone with wood in the kiln to make lime for mortar and white plaster.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "stone", "definitionId": "limestone", "quantity": 4 },
+          { "role": "fuel", "definitionId": "wood", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "lime", "definitionId": "lime", "quantity": 4 }],
         "station": "base:kiln"
       }
     },
@@ -4612,6 +4630,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "limestone",
+        "version": 1,
+        "name": "Limestone",
+        "nameForm": "mass",
+        "description": "Pale layered rock. Burn it in a kiln to make lime for mortar and white plaster.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather limestone"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "hide",
         "version": 1,
         "name": "Hide",
@@ -4647,6 +4680,20 @@
         "packingLoad": 1,
         "properties": [],
         "icon": "resource.pebble"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "lime",
+        "version": 1,
+        "name": "Lime",
+        "nameForm": "mass",
+        "description": "Fine white lime burned from limestone, for mortar for tall stone walls and white plaster.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "category.materials"
       }
     },
     {

@@ -14,6 +14,7 @@ import { MAIN_MINE_MOUTHS, RIDGE_MINE_MOUTHS } from './lost-mines.js';
 import {
   BASE_NATURAL_RESOURCES,
   CLAY_BANK_SIZE,
+  LIMESTONE_ROCK,
   MINE_MOUTH,
   MINE_MOUTH_APPEARANCE,
   ORE_ROCK,
@@ -21,6 +22,7 @@ import {
 
 type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: number]>>>;
 const CLAY = 'clay.bank';
+const LIMESTONE = 'stone.limestone';
 export const MAIN_DEPOSITS: Deposits = {
   'ore.copper': [
     [12, 34.6],
@@ -100,6 +102,14 @@ export const MAIN_DEPOSITS: Deposits = {
     [12.4, 49.2],
     [13.4, 52.2],
   ],
+  [LIMESTONE]: [
+    [48.5, 13.5],
+    [54.5, 16.5],
+    [60.5, 10.5],
+    [66.5, 10.5],
+    [66.5, 19.5],
+    [72.5, 16.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -148,6 +158,14 @@ export const RIDGE_DEPOSITS: Deposits = {
     [206, 169],
     [154, 178],
   ],
+  [LIMESTONE]: [
+    [142.5, 138.5],
+    [151.5, 132.5],
+    [151.5, 138.5],
+    [148.5, 144.5],
+    [154.5, 144.5],
+    [160.5, 144.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -195,9 +213,11 @@ export function placeDeposits(
     const { width, height } =
       appearance === CLAY
         ? CLAY_BANK_SIZE
-        : appearance === MINE_MOUTH_APPEARANCE
-          ? MINE_MOUTH
-          : ORE_ROCK;
+        : appearance === LIMESTONE
+          ? LIMESTONE_ROCK
+          : appearance === MINE_MOUTH_APPEARANCE
+            ? MINE_MOUTH
+            : ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {

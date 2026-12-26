@@ -112,6 +112,17 @@ items:
     portable: true
     packingLoad: 1
     properties: []
+  - id: limestone
+    revision: 1
+    version: 1
+    name: Limestone
+    nameForm: mass
+    gatherLabel: Gather limestone
+    description: Pale layered rock. Burn it in a kiln to make lime for mortar and white plaster.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
   - id: hide
     revision: 1
     version: 1
@@ -138,6 +149,16 @@ items:
     name: Brick
     description: Clay baked hard. A furnace is built from these.
     icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: lime
+    revision: 1
+    version: 1
+    name: Lime
+    nameForm: mass
+    description: Fine white lime burned from limestone, for mortar for tall stone walls and white plaster.
+    icon: category.materials
     portable: true
     packingLoad: 1
     properties: []
@@ -405,6 +426,21 @@ methods:
     retainedTools: []
     outputs:
       - { port: bricks, item: brick, quantity: 4 }
+    learning: authored-player
+  - id: base:burn-lime
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Burn lime
+    description: Burn pale limestone with wood in the kiln to make lime for mortar and white plaster.
+    station: base:kiln
+    workSeconds: 240
+    inputs:
+      - { role: stone, item: limestone, quantity: 4 }
+      - { role: fuel, item: wood, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: lime, item: lime, quantity: 4 }
     learning: authored-player
   - id: base:split-planks
     revision: 1

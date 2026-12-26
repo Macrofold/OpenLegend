@@ -30,6 +30,7 @@ SHADOW = (.006, .005, .004)
 TURF, DRESSED_STONE = (.062, .096, .038), (.165, .158, .144)
 OLD_TIMBER, ANTLER = (.092, .058, .035), (.36, .30, .22)
 EREBITE_ORE, EREBITE_BAR, EREBITE_VEIN = (.036, .024, .062), (.046, .032, .076), (.13, .058, .22)
+LIMESTONE_PALE, LIMESTONE_SEAM, LIME_WHITE = (.58, .54, .44), (.41, .37, .29), (.78, .76, .70)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -52,6 +53,7 @@ PILES = {
     "mountain_copper_ore": ("lumps", (.62, .235, .095), METAL), "crystal": ("shards", (.36, .60, .92), METAL),
     "erebite_ore": ("lumps", EREBITE_ORE, METAL),
     "clay": ("lumps", CLAY, ASH), "charcoal": ("lumps", (.020, .018, .016), CHAR),
+    "limestone": ("rubble", LIMESTONE_PALE, STONE), "lime": ("lumps", LIME_WHITE, ASH),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -769,7 +771,46 @@ def pieces():
     return {key: build() for key, build in models.items()} | walls | {"pile:" + name: pile(name) for name in PILES}
 
 
+def limestone_outcrop():
+    """Weathered pale cream-ivory limestone ledge: irregular stepped sedimentary strata and talus."""
+    part, rng = new_part(), Random("stone.limestone.v2")
+    fine, coarse = sphere(3), sphere(2)
+    # Asymmetric overlapping flat-topped weathered strata (wide, low, fractured horizontal beds)
+    # so it reads immediately as natural layered limestone rather than cut masonry or round ore rock.
+    strata = [
+        # Lower broad base shelf (two fused fractured slabs)
+        ((-.08, .00, .02), (.88, .30, .74), .14, 1.00, 4.2),
+        ((.22, .00, -.12), (.54, .26, .58), -.22, .93, 4.6),
+        # Middle overhanging sedimentary beds with shadow bedding seam beneath
+        ((-.10, .20, .04), (.76, .08, .62), .10, .68, 4.0),
+        ((-.12, .27, .05), (.74, .26, .60), .18, 1.06, 4.4),
+        ((.18, .22, .14), (.46, .22, .44), -.35, .96, 4.8),
+        # Upper weathered cap shelf shifted off-centre for a natural stepped rock profile
+        ((-.16, .46, .02), (.54, .07, .44), .12, .66, 4.0),
+        ((-.18, .53, .03), (.50, .22, .42), .26, 1.10, 4.5),
+    ]
+    for i, (center, size, yaw, tone, power) in enumerate(strata):
+        tint = shade(LIMESTONE_SEAM if tone < .75 else LIMESTONE_PALE, tone if tone >= .75 else 1.0)
+        worn_fragment(part, fine if i in (0, 3, 6) else coarse, rng, center, size, yaw, STONE, tint, soot=0., power=power)
+    # Angular broken limestone chunks resting around the stepped apron.
+    apron = [
+        (.36, .00, .22, .24, .16, .20),
+        (-.38, .00, -.24, .26, .18, .22),
+        (.28, .00, -.34, .20, .13, .18),
+        (-.34, .00, .28, .22, .14, .19),
+        (.04, .00, .38, .18, .12, .16),
+    ]
+    for x, y, z, w, h, d in apron:
+        worn_fragment(part, coarse, rng, (x, y, z), (w, h, d), rng.uniform(0., tau), STONE,
+                      shade(LIMESTONE_PALE, rng.uniform(.86, 1.08)), soot=0., power=5.2)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
-    return {key: ore_rock(key) for key in ORES} | {"clay.bank": clay_bank(False), "clay.dug": clay_bank(True)} | mines
+    return (
+        {key: ore_rock(key) for key in ORES}
+        | {"clay.bank": clay_bank(False), "clay.dug": clay_bank(True), "stone.limestone": limestone_outcrop()}
+        | mines
+    )
