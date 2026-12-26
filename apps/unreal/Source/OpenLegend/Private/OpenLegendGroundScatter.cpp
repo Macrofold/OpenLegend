@@ -263,4 +263,50 @@ namespace OpenLegend
             ++PlantCount;
         }
     }
+
+    double DrawnGroundRelief(double X, double Z, int32 MapWidth, int32 MapHeight,
+        TConstArrayView<FColor> TerrainLayers, TConstArrayView<FBox2D> Built, double WaterDistance)
+    {
+        if (MapWidth <= 2 || MapHeight <= 2 || TerrainLayers.Num() < MapWidth * MapHeight) return 0.;
+        if (WaterDistance > -.60 || X < .5 || X > MapWidth - 1.5 || Z < .5 || Z > MapHeight - 1.5) return 0.;
+
+        // Fade out cleanly near water, map boundaries and built structures so nothing floats or cracks.
+        const double WaterFade = FMath::SmoothStep(.60, 1.50, -WaterDistance);
+        const double MapEdge = FMath::Min(
+            FMath::Min(X - .5, double(MapWidth) - 1.5 - X),
+            FMath::Min(Z - .5, double(MapHeight) - 1.5 - Z));
+        const double EdgeFade = FMath::SmoothStep(0., 1.25, MapEdge);
+        double BuiltDistSq = 1e9;
+        for (const FBox2D& B : Built)
+            BuiltDistSq = FMath::Min(BuiltDistSq, B.ComputeSquaredDistanceToPoint(FVector2D(X, Z)));
+        const double BuiltFade = FMath::SmoothStep(.65 * .65, 1.55 * 1.55, BuiltDistSq);
+        const double Weight = WaterFade * EdgeFade * BuiltFade;
+        if (Weight <= .001) return 0.;
+
+        const auto EarthAt = [&](int32 I, int32 J) -> double
+        {
+            const int32 CX = FMath::Clamp(I, 0, MapWidth - 1);
+            const int32 CZ = FMath::Clamp(J, 0, MapHeight - 1);
+            return TerrainLayers[CX * MapHeight + CZ].R / 255.;
+        };
+        const int32 I0 = FMath::FloorToInt(X), J0 = FMath::FloorToInt(Z);
+        const double Fx = X - I0, Fz = Z - J0;
+        const double Earth = FMath::Lerp(
+            FMath::Lerp(EarthAt(I0, J0), EarthAt(I0 + 1, J0), Fx),
+            FMath::Lerp(EarthAt(I0, J0 + 1), EarthAt(I0 + 1, J0 + 1), Fx), Fz);
+
+        // Two-scale natural meadow micro-undulation (~2.8 m and ~1.1 m wavelengths) plus worn path hollow.
+        const double Broad = Noise2(X * .36 + 2.3, Z * .36 - 4.1);
+        const double Medium = Noise2(X * .88 - 5.7, Z * .88 + 1.9);
+        const double Undulation = (.014 * Broad + .008 * Medium) * (1. - .35 * Earth);
+
+        // Shallow worn path ruts (>= 40 cm wide, max ~2.4 cm deep) with organic longitudinal pooling
+        // hollows and a subtle raised grassy berm (~1 cm) on path shoulders.
+        const double TrackCore = FMath::SmoothStep(.38, .88, Earth);
+        const double RutWave = .55 + .45 * Noise2(X * .95 + 1.1, Z * .95 - 3.4);
+        const double RutHollow = -.024 * TrackCore * RutWave;
+        const double ShoulderBerm = .011 * (4. * Earth * (1. - Earth)) * (.55 + .45 * Medium);
+
+        return FMath::Clamp((Undulation + RutHollow + ShoulderBerm) * Weight, -.026, .022);
+    }
 }

@@ -40,4 +40,11 @@ namespace OpenLegend
     };
 
     void ScatterGroundDetail(const FGroundScatterInputs& In);
+
+    // Subtle drawn-only vertical relief (in metres, strictly within [-0.026, +0.022] m):
+    // gentle meadow undulation plus shallow worn path ruts (>= 35 cm wide) and raised shoulders.
+    // Fades smoothly to zero near water, built structures and slab borders; server height and
+    // collision remain on the exact flat walkable plane.
+    double DrawnGroundRelief(double X, double Z, int32 MapWidth, int32 MapHeight,
+        TConstArrayView<FColor> TerrainLayers, TConstArrayView<FBox2D> Built, double WaterDistance);
 }

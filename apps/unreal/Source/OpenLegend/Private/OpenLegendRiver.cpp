@@ -2,6 +2,7 @@
 
 #include "Materials/MaterialInstanceDynamic.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendGroundScatter.h"
 #include "ProceduralMeshComponent.h"
 
 using namespace OpenLegend;
@@ -411,7 +412,8 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
         const FVector Foot = ClampFoot(X, Z);
         const auto* Floor = TerrainAt(Foot);
         const FRiverSample Shore = Field.At(X, Z);
-        const double Relief = Field.BedOffset(X, Z, Shore);
+        const double Relief = Field.BedOffset(X, Z, Shore)
+            + DrawnGroundRelief(X, Z, MapWidth, MapHeight, TerrainLayers, Built, Shore.Distance);
         // On dry land the first channel indicates clearance from the end of
         // the sheet. The horizontal water plane does not extend that far.
         const double Depth = Shore.Distance > 0. ? WaterLevel - Relief : FMath::Min(Shore.Distance * .1, WaterLevel - Relief);
@@ -760,9 +762,22 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
         constexpr double BankResolution = 6.;
         const double NearX = FMath::Max(MinX, Left - 4.);
         const double FarX = FMath::Min(MaxX, Right + 4.);
-        const int32 Intervals = FMath::CeilToInt((FarX - NearX) * BankResolution);
-        const int32 First = MinX < NearX ? 1 : 0;
-        const int32 NX = First + Intervals + (FarX < MaxX ? 1 : 0);
+        const double CampFarX = FMath::Min(MaxX, Right + 28.);
+        // Fine 16.7 cm grid in the river corridor, plus a lightweight ~30 cm grid across the dry camp
+        // meadow and paths so subtle drawn-only ground undulation and shallow ruts shade smoothly.
+        TArray<double> GridX;
+        if (MinX < NearX) GridX.Add(MinX);
+        const int32 RiverSteps = FMath::Max(1, FMath::CeilToInt((FarX - NearX) * BankResolution));
+        for (int32 I = 0; I <= RiverSteps; ++I)
+            GridX.Add(FMath::Lerp(NearX, FarX, double(I) / RiverSteps));
+        if (CampFarX > FarX + .25)
+        {
+            const int32 CampSteps = FMath::Max(1, FMath::CeilToInt((CampFarX - FarX) * 3.2));
+            for (int32 I = 1; I <= CampSteps; ++I)
+                GridX.Add(FMath::Lerp(FarX, CampFarX, double(I) / CampSteps));
+        }
+        if (MaxX > GridX.Last() + .01) GridX.Add(MaxX);
+        const int32 NX = GridX.Num() - 1;
         const int32 NZ = FMath::CeilToInt((MaxZ - MinZ) * BankResolution);
         FChannelMesh Banks, Sheet;
         TArray<int32> WaterIndices;
@@ -785,12 +800,16 @@ void AOpenLegendScene::BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayV
         for (int32 J = 0; J <= NZ; ++J)
         for (int32 I = 0; I <= NX; ++I)
         {
-            const double X = I == 0 ? MinX : I == NX ? MaxX :
-                FMath::Lerp(NearX, FarX, double(I - First) / Intervals);
+            const double X = GridX[I];
             const double Z = FMath::Lerp(MinZ, MaxZ, double(J) / NZ);
             const double Surface = S.HeightAt({FMath::Clamp(X, S.MinX, S.MaxX), 0., FMath::Clamp(Z, S.MinZ, S.MaxZ)});
             const FRiverSample F = Field.At(X, Z);
-            const double Relief = Field.BedOffset(X, Z, F);
+            // Fade drawn-only camp relief cleanly to zero at slab boundaries so adjacent slabs meet seamlessly.
+            const double SlabEdge = FMath::Min(
+                FMath::Min(X - S.MinX, S.MaxX - X), FMath::Min(Z - S.MinZ, S.MaxZ - Z));
+            const double SlabFade = FMath::SmoothStep(0., 1.0, SlabEdge);
+            const double Relief = Field.BedOffset(X, Z, F)
+                + SlabFade * DrawnGroundRelief(X, Z, MapWidth, MapHeight, TerrainLayers, Built, F.Distance);
             Banks.Add({X, Surface + Relief, Z}, {F.Distance, F.Shallow});
             if (!I || !J) continue;
             const int32 D = Banks.Points.Num() - 1, C = D - 1, B = D - NX - 1, A = B - 1;
