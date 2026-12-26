@@ -13,7 +13,7 @@ pub(crate) const DESCRIPTION: &str = "Use a cutting point to collect the remaini
 pub(crate) const UNAVAILABLE: &str = "There are no unharvested remains there.";
 pub(crate) const MISSING_TOOL: &str = "A cutting point is needed to prepare the remains.";
 pub(crate) const STARTED: &str = "began harvesting the remains.";
-pub(crate) const COMPLETED: &str = "harvested meat and bone from the remains.";
+pub(crate) const COMPLETED: &str = "harvested the remains.";
 pub(crate) const FAILED: &str =
     "The remains were already harvested or the cutting tool is missing.";
 
