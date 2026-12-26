@@ -49,13 +49,13 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 
 ## Clay
 
-| Rule                  | Value                                           |
-| --------------------- | ----------------------------------------------- |
-| Banks on the main map | 5 beside the river, around the Clay Bank        |
-| Banks on South Ridge  | 5 beside its water                              |
-| Digging               | 180 game seconds by hand, no tool               |
-| Gives                 | 12 clay                                         |
-| Fills again           | 5 game days (2 real hours) after it was dug out |
+| Rule                  | Value                                                                    |
+| --------------------- | ------------------------------------------------------------------------ |
+| Banks on the main map | 5 beside the river, around the Clay Bank                                 |
+| Banks on South Ridge  | 8 beside water (the 5 from the main map plus 3 along the southern river) |
+| Digging               | 180 game seconds by hand, no tool                                        |
+| Gives                 | 12 clay                                                                  |
+| Fills again           | 5 game days (2 real hours) after it was dug out                          |
 
 ## Hide
 
@@ -231,3 +231,27 @@ One person, at the camp on the main map, with nothing. Times are real, and leave
 | Build an anvil                                                | 4 seconds        |
 
 That is about three and a half minutes of work. Finding and carrying everything takes several times as long, which is where the hour goes.
+
+### Measured bare-hands playthroughs (December 26, 2026)
+
+Played from an empty bag on a solo live server at 8× speed (`balance_journey.mjs`) on both Main (`bare`) and South Ridge (`bare_ridge`), visiting limestone, slate and shed great antler along the metal ladder all the way to **both** skysteel and erebite:
+
+| Milestone     | Main (`bare`) game h | Main walked | South Ridge (`bare_ridge`) game h | South Ridge walked |
+| ------------- | -------------------: | ----------: | --------------------------------: | -----------------: |
+| Stone axe     |               0.79 h |        12 m |                            0.73 h |               12 m |
+| Stone maul    |               1.57 h |        32 m |                            1.52 h |               32 m |
+| Kiln + Lime   |               4.18 h |       154 m |                            4.37 h |              153 m |
+| Bronze pick   |              12.63 h |       490 m | 10.78–15.06 h (10.78 h clean run) |          460–470 m |
+| Slates        |              15.10 h |       606 m |                           18.57 h |              717 m |
+| Iron pick     |              21.16 h |       921 m |                           30.34 h |            1,031 m |
+| Steel pick    |              28.17 h |     1,111 m |                           32.30 h |            1,177 m |
+| Great antler  |              28.79 h |     1,187 m |                           32.72 h |            1,254 m |
+| Skysteel pick |              34.21 h |     1,422 m |                           41.32 h |            1,547 m |
+| Erebite pick  |              36.90 h |     1,652 m |                           44.87 h |            1,857 m |
+
+**Totals and balance takeaways:**
+
+- **Wood and regrowth:** reaching both rare picks plus lime and slates took **6 felled trees** on Main (2.6% of its 231 reachable trees) and **5 felled trees** on South Ridge (0.5% of 960), producing 24 charcoal with 6–9 berry meals and 1 sleep.
+- **Clay on South Ridge:** the balance audit caught that South Ridge's southern river valley had zero clay banks of its own; adding 3 riverside clay banks along the southern reach (`[26, 126]`, `[23, 146]`, `[20, 158]`) brought South Ridge to 8 banks total (`ridge` 9/9).
+- **Ore supply and pacing:** the entire solo ladder consumed 1 copper rock (of 12/16), 1 tin rock (of 4/6), 3 iron rocks (of 24/36), 1 limestone (of 6/12), 1 slate (of 5/11), 1 shed great antler (of 3/7, regrowing in 7–10 days), 1 fallen star (of 2/4), and 1 lost mine mouth (of 3/6)—leaving ample ore for 3–4 full sets on Main and 5–6 on South Ridge.
+- **Danger along the route:** walking straight east from camp to the nearest iron rocks crosses the territorial stag clearing around `(32, 28)`, which killed the first South Ridge run on its return leg at 20.2 h; routing along the northern road (`z ≈ 14`) avoids the stag cleanly so steel stays reachable without fighting, while outer rare rocks and lost mines still carry genuine bear/wolf risk (the South Ridge runner took one bear strike at 43.8 h and finished alive at 62 HP).

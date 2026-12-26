@@ -86,7 +86,7 @@ Trees, loose rock and digging stay with [NRD](destructible-environment.md), anim
 
 ## RCR08 — Play and cost
 
-- [ ] One full playthrough from bare hands to a rare metal on each map. On Main, one run reached a steel pick in 31 game hours. Every method was then made once from given materials, up to skysteel and orichalcum.
+- [x] One full playthrough from bare hands to a rare metal on each map (`balance_journey.mjs` on December 26, 2026: reached both `skysteel_pick` and `erebite_pick`, plus `lime`, `slates` and `great_antler`, alive on both Main in 36.9 game hours / 1,652 m / 6 felled trees and South Ridge in 44.9 game hours / 1,857 m / 5 felled trees; see [measured playthroughs](../worlds/base/resources-and-crafting.md#measured-bare-hands-playthroughs-december-26-2026)). Added 3 southern riverside clay banks on South Ridge (8 total) from the balance audit.
 - [x] Two people share one workshop, and one leaves in the middle.
 - [ ] Answer [RCR-Q5 to RCR-Q13](../features/resources-and-crafting/open-questions.md#questions-to-settle-by-playing) with several people over several days.
 - [ ] Bring NPCs into metalwork (RCR-D2). Goes to the project that owns crafting.

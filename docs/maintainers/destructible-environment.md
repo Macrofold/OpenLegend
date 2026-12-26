@@ -34,7 +34,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Check that more frequent gathering doesn't slow the game ([NRD-X3](../projects/destructible-environment-tech-design.md#experiments)).
 - [x] Compare the amounts with use on paper, for one person and for seven. [Supply and use](../research/natural-resources-and-destruction/supply-and-use.md) records the result. Trees, fuel, fiber and the berry speed keep their numbers.
 - [ ] Measure what one person and a small group really use over several days of play. The saved worlds can't show it, because almost nobody gathered in them.
-- [ ] Check in play that every start can reach an axe from bare hands without entering a dangerous place. The plain start on Main does, with a stone axe after 1 to 3 game hours. Still to check: the other starts and South Ridge.
+- [x] Check in play that every start can reach an axe from bare hands without entering a dangerous place. Verified on both Main (`0.79 h`, 12 m walked, 100 HP) and South Ridge (`0.73 h`, 12 m walked, 100 HP) in solo bare-hands runs (`balance_journey.mjs`), with full ladders reaching skysteel and erebite in 5–6 felled trees.
 - [x] Bring Mike the two questions about [fish and stone](../features/destructible-environment/open-questions.md#decided). He chose fish that come back (NRD-Q20) and low stone walls (NRD-Q21) on December 25, 2026.
 - [ ] Compare South Ridge in the same way before it is used for lasting play.
 

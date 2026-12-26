@@ -347,7 +347,7 @@ Nothing here depends on the computer where this was built.
 
 - Nobody has listened to the sounds. The reason for an interrupted cut was never seen on screen.
 - What a real AI model chooses hasn't been measured. It needs a key or a model that Mike starts.
-- No playthrough has reached a rare metal from bare hands. The best run had a steel pick after 31.3 game hours and was killed by a deer at 34.9.
+- Solo bare-hands playthroughs reached both skysteel and erebite (plus lime, slates and great antler) on both Main (36.9 game hours, 6 felled trees) and South Ridge (44.9 game hours, 5 felled trees). Multi-player multi-day balance (`RCR-Q5`–`RCR-Q13`) still waits for group play.
 - Trunks and workshop pieces aren't solid.
 - An empty “Actions” title bar once stayed on screen after choosing an attack.
 - Characters put together from separate parts stand still while their tool moves.
