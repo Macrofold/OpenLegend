@@ -525,16 +525,40 @@ void AOpenLegendScene::AddSurroundingGround(TArray<FSceneryPlacement>& OutDistan
         {
             // Establish an uneven, leafy belt across the first exposed
             // slope. Use the actual triangle sample, including below talus.
-            if (!Brush.IsEmpty() && Foot.X < -13. && Foot.X > -38. && FordCentre &&
-                FMath::Abs(Foot.Z - FordCentre->Y) < 23. && Kind != EHorizonDressing::Tree)
+            if (Foot.X < -12. && Foot.X > -46. && FordCentre &&
+                FMath::Abs(Foot.Z - FordCentre->Y) < 28.)
             {
                 const double Stand = FMath::PerlinNoise2D(FVector2D(Foot.X, Foot.Z) * .25);
-                if (Stand > -.31)
+                if (!Brush.IsEmpty() && Foot.X > -38. && FMath::Abs(Foot.Z - FordCentre->Y) < 23.
+                    && Kind != EHorizonDressing::Tree && Stand > -.31)
                 {
                     const int32 Form = Stand > .19 ? BrushHazel : Stand > .03 ? BrushUpright : BrushThorn;
                     const double Size = .86 + .56 * Stand;
                     OutDistant.Add({Brush[Form], Foot - FVector(0., .065, 0.), Size, Size,
                         double(OutDistant.Num()), true});
+                }
+                else if (Brush.IsEmpty() && !LowGrass.IsEmpty())
+                {
+                    // Dress the visible far-bank woodland floor around tree trunks & boulders with clustered
+                    // ferns, shrubs, woodland tufts and mossy stones (cheap ~200-instance HISM batch).
+                    const int32 Pieces = Foot.X > -32. ? (Kind == EHorizonDressing::Tree ? 4 : 2) : 2;
+                    for (int32 I = 0; I < Pieces; ++I)
+                    {
+                        const double Ang = Grove.FRand() * UE_TWO_PI;
+                        const double Rad = (Kind == EHorizonDressing::Tree ? .55 : .25) + 1.85 * Grove.FRand();
+                        const FVector Spot(Foot.X + FMath::Cos(Ang) * Rad, Foot.Y - .09, Foot.Z + FMath::Sin(Ang) * Rad);
+                        const double Roll = Grove.FRand();
+                        const bool bFern = !RiverFern.IsEmpty() && Roll < .42;
+                        const bool bShrub = !bFern && !HillShrub.IsEmpty() && Roll < .68;
+                        const bool bStone = !bFern && !bShrub && !RiverStone.IsEmpty() && Roll < .78;
+                        const FString& Plant = bFern ? RiverFern : bShrub ? HillShrub : bStone ? RiverStone : LowGrass;
+                        const double H = bShrub ? (.36 + .36 * Grove.FRand())
+                            : bFern ? (.26 + .28 * Grove.FRand())
+                            : bStone ? (.12 + .14 * Grove.FRand())
+                            : (.48 + .42 * Grove.FRand());
+                        const double W = bShrub ? H * 1.80 : bFern ? H * 2.20 : bStone ? H * 2.1 : (.95 + .75 * Grove.FRand());
+                        OutDistant.Add({Plant, Spot, W, H, double(OutDistant.Num()), bShrub || bFern});
+                    }
                 }
             }
             if (Kind == EHorizonDressing::Understory || Kind == EHorizonDressing::Meadow)

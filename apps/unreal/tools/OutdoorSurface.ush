@@ -226,10 +226,26 @@ if (BorderGrass > .5)
     // Let dark soil show through low troughs between grass tufts on the surrounding lawn too.
     float turfGap = smoothstep(.18, -.20, leafDetail + .35 * (soil.b - .5) + .22 * (fine.b - .5));
     float3 pasture = lerp(meadow,bare * float3(.26,.28,.19),saturate(.34 * variation.b + .38 * turfGap)) * groundGrain;
+    // Break up the near far-bank woodland floor (outside < 115 m) with already-bound loam leaf litter,
+    // humus and mossy patches (zero extra samplers), fading cleanly before the 128 m horizon seam.
+    float2 woodUV = (oblique - .17 * sweep) / 2.;
+    float3 woodDuff = Texture2DSample(LoamColor, LoamColorSampler, woodUV).rgb;
+    float2 woodNorm = mul(Texture2DSample(LoamNormal, LoamNormalSampler, woodUV).rg * 2 - 1, soilAxis);
+    float2 woodArm = Texture2DSample(LoamArm, LoamArmSampler, woodUV).rg;
+    float forest = saturate(hill.r + .28 * (variation.b - .5));
+    float woodPatch = smoothstep(.22, .72, .42 * forest + .34 * variation.b + .28 * drift + .22 * (soil.b - .5))
+        * (1 - smoothstep(48., 115., outside));
+    float3 forestFloor = woodDuff * float3(.54, .52, .46) * groundGrain
+        * lerp(float3(.82, .88, .76), float3(1.14, 1.04, .92), variation.r);
+    pasture = lerp(pasture, forestFloor, .66 * woodPatch);
+    bump = lerp(bump, woodNorm * .78 + (soil.rg - .5) * .30, .60 * woodPatch);
+    GroundOcclusion = lerp(.68, lerp(.52, woodArm.x, .65), woodPatch);
+    SurfaceRoughness = lerp(.84, lerp(.86, woodArm.y, .70), woodPatch);
+    BareEarth = .42 * woodPatch;
+    Hollows = saturate(1.2 * (.85 - woodArm.x)) * woodPatch;
     float upland = smoothstep(8, 23, outside);
     float2 cut = float2(dot(m,float2(.18,-.29)),p.z * .62);
     float banding = Texture2DSample(grain,grainSampler,cut * float2(.28,1.7)).b;
-    float forest = saturate(hill.r + .28 * (variation.b - .5));
     float cliff = smoothstep(.06,.27, 1 - n.z + .083 * (variation.b - .5) + .09 * (banding - .5));
     float chalk = max(hill.g,cliff * (1 - .8*forest));
     // The escarpment faces turn into the valley. Project the stone scan
@@ -247,9 +263,18 @@ if (BorderGrass > .5)
     float streaks = Texture2DSample(grain,grainSampler,cut * float2(1.35,.082)).b;
     float3 ledges = (.063 + crag * 1.67) * float3(1.09,1,.98) *
         (.53 + .54*banding + .36*streaks);
-    float3 understory = float3(.037,.066,.030) * (.57 + .85*banding + .37*soil.b);
+    float nearWoods = 1 - smoothstep(55., 118., outside);
+    float3 baseUnderstory = float3(.037,.066,.030) * (.57 + .85*banding + .37*soil.b);
+    // Replace the flat solid-green far-bank floor with mottled moss, dark oak humus and leaf-litter
+    // patches in the visible valley woods (< 118 m), fading seamlessly back to baseUnderstory before 128 m.
+    float mossPatch = smoothstep(.28, .72, .45 * variation.b + .35 * drift + .20 * soil.b);
+    float duffPatch = smoothstep(.35, .78, .50 * (1 - variation.b) + .30 * banding + .20 * fine.b);
+    float3 mossyFloor = lerp(float3(.032, .058, .025), pasture * float3(.64, .78, .52), .55 * mossPatch);
+    float3 humusFloor = forestFloor * lerp(float3(.52, .56, .42), float3(.92, .84, .68), drift);
+    float3 richUnderstory = lerp(mossyFloor, humusFloor, .58 * duffPatch) * (.76 + .48 * soil.b);
+    float3 understory = lerp(baseUnderstory, richUnderstory, .88 * nearWoods);
     float hillsideGrain = .67 + .36 * soil.b + .21 * fine.b + .19 * (variation.b - .5);
-    float3 shoulder = lerp(lerp(pasture * float3(.68,.78,.67),understory * hillsideGrain,forest),
+    float3 shoulder = lerp(lerp(pasture * float3(.68,.78,.67),understory * lerp(hillsideGrain, 1., .50 * nearWoods),forest),
         ledges * hillsideGrain,chalk);
     float3 perturb = lerp(float3(bump*.87,0),relief*.86,chalk * upland);
     // Only the distant mesh carries metre-scale weathering. Fade up
@@ -565,7 +590,11 @@ float cobbles = smoothstep(-.93,.06,distanceIn + .35 * (variation.b - .5) + .26 
 cobbles = max(cobbles, smoothstep(-.16,.15,distanceIn));
 cobbles = lerp(cobbles, max(smoothstep(-.62,.12,fringe),smoothstep(-.24,-.045,contact)),pool);
 SurfaceNormal = normalize(SurfaceNormal + float3(nearest * float2(1,-1),0) * (dome * cobbles * gravel * .46));
+// Fair-weather capillary moisture band: darken the soil/shingle gradually into the water (W8).
+float bankWick = smoothstep(-.68, .05, distanceIn + .20 * (soil.b - .5) + .08 * (fine.b - .5)) * (1 - .45 * pool);
+SurfaceRoughness = lerp(SurfaceRoughness, .48 + .12 * fine.b, bankWick * .65);
 SurfaceRoughness = lerp(SurfaceRoughness,.39 + .13 * fine.b,wet);
+PaintSpecular = lerp(PaintSpecular, .21, bankWick * .65);
 GroundOcclusion = lerp(GroundOcclusion,.79,wet);
 GroundOcclusion *= 1 - .36 * pool * soak;
-return lerp(land,strand * (1 - .21 * wet),cobbles);
+return lerp(land * (1 - .20 * bankWick), strand * (1 - .21 * wet - .14 * bankWick * (1 - wet)), cobbles);
