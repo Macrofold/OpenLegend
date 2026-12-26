@@ -72,8 +72,7 @@ methods:
       - { role: head, item: stone, quantity: 2 }
       - { role: handle, item: wood, quantity: 1 }
       - { role: binding, item: cord, quantity: 1 }
-    retainedTools:
-      - { role: hammer, quantity: 1, allowedItems: *hammers }
+    retainedTools: []
     outputs:
       - { port: axe, item: stone_axe, quantity: 1 }
     learning: authored-elementary

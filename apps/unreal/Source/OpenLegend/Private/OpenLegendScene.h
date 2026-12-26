@@ -123,7 +123,10 @@ public:
     TOptional<FSceneryHit> SceneryAt(const FVector& Start, const FVector& Direction, double MaxDistance) const;
     // The tree whose drawn wood was hit. Empty for anything else.
     FString SceneryOf(const FHitResult& Hit) const;
+    // As a label of its own, so with a capital letter.
     FString SceneryName(const FString& Id) const;
+    // What this player's character is cutting or breaking now. Empty when it isn't.
+    FString OwnWorkedScenery() const;
     void SetHoveredScenery(const FString& Id);
     // What to tell this player when a falling tree will land on them. Empty otherwise.
     FString FallWarning(const OpenLegend::FObject& View) const;

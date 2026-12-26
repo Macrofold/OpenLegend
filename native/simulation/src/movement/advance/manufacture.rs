@@ -110,7 +110,7 @@ impl MoveAdvanceCursor {
         core.record_owned_debit_sources(&self.actor_id, id, &debits)?;
         core.use_owned_lots(&self.actor_id, id, debits)?;
         let mut outputs = Vec::with_capacity(method.outputs.len());
-        let mut narration: JsText = "made ".into();
+        let mut narration: JsText = "made: ".into();
         for output in &method.outputs {
             let item_id = core.produce_carried_item(
                 &self.actor_id,
@@ -122,7 +122,9 @@ impl MoveAdvanceCursor {
             if !outputs.is_empty() {
                 narration.push_str(", ");
             }
-            narration.push_str(&format!("{} ", output.quantity));
+            if output.quantity > 1 {
+                narration.push_str(&format!("{} × ", output.quantity));
+            }
             narration.push_text(&installed.retained.items[&output.definition.id].named.name);
             outputs.push(ActivityOutput {
                 port: output.port.clone(),

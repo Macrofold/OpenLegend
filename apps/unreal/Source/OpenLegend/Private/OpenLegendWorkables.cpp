@@ -318,7 +318,15 @@ FString AOpenLegendScene::SceneryOf(const FHitResult& Hit) const
 FString AOpenLegendScene::SceneryName(const FString& Id) const
 {
     const auto* Object = Workables.Find(Id);
-    return Object ? Object->Name : FString();
+    FString Name = Object ? Object->Name : FString();
+    if (!Name.IsEmpty()) Name[0] = FChar::ToUpper(Name[0]);
+    return Name;
+}
+
+FString AOpenLegendScene::OwnWorkedScenery() const
+{
+    const auto* Own = Strokes.Find(FString());
+    return Own ? Own->Scenery : FString();
 }
 
 double AOpenLegendScene::GroundAt(double X, double Z, double Otherwise) const

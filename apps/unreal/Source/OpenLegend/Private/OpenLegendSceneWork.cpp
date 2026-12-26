@@ -494,12 +494,16 @@ void AOpenLegendScene::ShowNewCut(const FString& Id, const FWorkable& Workable)
 }
 
 // A trunk is far longer than the space it takes up in the server's view. Rest both of its ends
-// on the ground, and let the pointer find all of it.
+// on the ground, and let the pointer find all of it. The usual round pick shape can't do that:
+// stretching a sphere's collision leaves a small ball in the middle.
 void AOpenLegendScene::LayAlongGround(FContact& Contact, const FVector& Foot)
 {
     auto& Art = Contact.Art;
     auto* Pick = Contact.Mesh.Get();
-    if (Art.LaidMetres <= 0. || !Pick) return;
+    if (!Pick) return;
+    const bool bLaid = Art.LaidMetres > 0.;
+    if (bLaid != (Pick->GetStaticMesh() == BoxShape)) Pick->SetStaticMesh(bLaid ? BoxShape : BodyShape);
+    if (!bLaid) return;
     const FVector Along(FMath::Sin(Contact.Heading), 0., FMath::Cos(Contact.Heading)), End = Foot + Along * Art.LaidMetres;
     const double Rise = GroundAt(End.X, End.Z, Foot.Y) - Foot.Y, Yaw = ToSceneYaw(Contact.Heading);
     Art.Pitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, Art.LaidMetres)), -35., 35.);

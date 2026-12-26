@@ -31,7 +31,8 @@ export const BASE_ORDINARY_ACTION_RULES = {
     completed: { code: 'taught', message: 'The listener learned this specific technique.' },
     event: 'taught',
     verb: 'taught ',
-    methodClause: ' how to make ',
+    // Method names are whole phrases, such as "Smelt iron", so they follow a colon.
+    methodClause: ' this method: ',
     menu: {
       category: 'Social',
       labelPrefix: 'Teach ',

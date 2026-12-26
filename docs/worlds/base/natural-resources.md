@@ -21,7 +21,7 @@ After gathering, that is about eight real seconds of work, plus the walking. The
 
 | Tool              | From                            | Kept tool     | Work, game seconds | For                                                                                                                 |
 | ----------------- | ------------------------------- | ------------- | -----------------: | ------------------------------------------------------------------------------------------------------------------- |
-| **Stone axe**     | 2 stone, 1 wood, 1 cord         | Stone hammer  |              1,200 | The same work as a flint axe, in twice the time. It needs no flint, so nobody is stuck if others have taken it all. |
+| **Stone axe**     | 2 stone, 1 wood, 1 cord         | None          |              1,200 | The same work as a flint axe, in twice the time. It needs no flint, so nobody is stuck if others have taken it all. |
 | **Stone maul**    | 4 stone, 1 wood, 2 cord         | None          |                240 | Boulders and outcrops                                                                                               |
 | **Digging stick** | 1 straight pole                 | Cutting stone |                 90 | [Soil](#soil), when it arrives                                                                                      |
 | **Wooden spade**  | 1 straight pole, 1 wood, 1 cord | Cutting stone |                240 | Faster digging, when it arrives                                                                                     |

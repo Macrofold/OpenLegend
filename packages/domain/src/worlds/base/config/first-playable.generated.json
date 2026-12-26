@@ -770,19 +770,7 @@
           { "role": "handle", "definitionId": "wood", "quantity": 1 },
           { "role": "binding", "definitionId": "cord", "quantity": 1 }
         ],
-        "retainedTools": [
-          {
-            "role": "hammer",
-            "quantity": 1,
-            "allowedDefinitionIds": [
-              "stone",
-              "bronze_hammer",
-              "iron_hammer",
-              "steel_hammer",
-              "skysteel_hammer"
-            ]
-          }
-        ],
+        "retainedTools": [],
         "outputs": [{ "port": "axe", "definitionId": "stone_axe", "quantity": 1 }],
         "station": null
       }

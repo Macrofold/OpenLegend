@@ -292,6 +292,7 @@ private:
     {
         FVector Pivot, Desired, Result;
         uint64 GeometryRevision;
+        FString Worked;
     };
     TOptional<FCameraTrace> LastCameraTrace;
     TOptional<FVector2D> PointerPress;

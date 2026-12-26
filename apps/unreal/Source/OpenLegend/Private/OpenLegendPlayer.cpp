@@ -645,13 +645,23 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     if (bOverhead) Camera->SetOrthoWidth(Zoom * 200.f);
     const FVector Desired = Pivot - Ahead * Distance + (bShoulder ? 55 * Right : FVector::ZeroVector);
     const uint64 GeometryRevision = Scene->CameraBlockersRevision();
-    if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision
+    const FString Worked = Scene->OwnWorkedScenery();
+    if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision || !SameWireText(LastCameraTrace->Worked, Worked)
         || LastCameraTrace->Pivot != Pivot || LastCameraTrace->Desired != Desired)
     {
         FHitResult Obstruction;
-        const bool bHit = !bOverhead && GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
-            FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12));
-        LastCameraTrace = FCameraTrace{Pivot, Desired, bHit ? Obstruction.Location : Desired, GeometryRevision};
+        FCollisionQueryParams Query;
+        const auto Sweep = [&] { return GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
+            FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12), Query); };
+        bool bHit = !bOverhead && Sweep();
+        // The branches of the tree being cut reach round its cutter and would hold the camera
+        // in their hood. A tree is drawn in several batches, and others share them meanwhile.
+        while (bHit && !Worked.IsEmpty() && SameWireText(Scene->SceneryOf(Obstruction), Worked))
+        {
+            Query.AddIgnoredComponent(Obstruction.GetComponent());
+            bHit = Sweep();
+        }
+        LastCameraTrace = FCameraTrace{Pivot, Desired, bHit ? Obstruction.Location : Desired, GeometryRevision, Worked};
     }
     const FRotator Rotation(LookPitch, LookYaw, 0);
     if (ViewCamera->GetActorLocation() != LastCameraTrace->Result || !ViewCamera->GetActorRotation().Equals(Rotation))
