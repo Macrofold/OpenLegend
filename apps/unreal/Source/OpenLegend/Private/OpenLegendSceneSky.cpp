@@ -243,9 +243,9 @@ void AOpenLegendScene::BlendWeather(bool bForce)
         bRebuild = true;
     };
     Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.46f * Grey, .02f));
-    // The usual camera has no perspective, so around noon all level ground mirrors the sun into it at once.
-    // Unless the sun shines less on wet ground, that ground looks paler than dry ground.
-    Hold(Sun->SpecularScale, 1.f - FMath::GridSnap(.7f * Air.GroundWet, .02f));
+    // With physical water specular (0.255) and height-varying roughness, keep most of the sun's
+    // sparkle on wet puddles, grit and bark while gently capping broad ortho-camera noon glare.
+    Hold(Sun->SpecularScale, 1.f - FMath::GridSnap(.28f * Air.GroundWet, .02f));
     // Broken cloud darkens the land in patches. The engine's cloud shadow map reaches 150 km each
     // way by default, and working it out took a quarter of the frame. A quarter of that reach
     // with a quarter of the texels a side leaves the usual 600 m to a texel for a sixteenth of
