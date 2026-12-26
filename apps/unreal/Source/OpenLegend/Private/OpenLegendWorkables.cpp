@@ -96,8 +96,17 @@ FString AOpenLegendScene::FallWarning(const FObject& View) const
     return {};
 }
 
+AOpenLegendScene::FWorkableSize AOpenLegendScene::WorkableSize(const FString& Key, double Height) const
+{
+    const auto* Sizes = WorkableSizes.Find(Key);
+    const auto* Size = Sizes ? Sizes->FindByPredicate([&](const FWorkableSize& Size) { return Height < Size.Below; }) : nullptr;
+    return Size ? *Size : FWorkableSize{};
+}
+
 void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, const FObject& Change)
 {
+    // The camera may have been resting against the trunk that goes, or have room for the new one.
+    ++TrunksRevision;
     for (const auto& Part : Workable.Parts)
     {
         Scenery.Remove(Part);
@@ -121,6 +130,7 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
     Workable.Width = Now.Width;
     Workable.Height = Now.Height;
     Workable.bTree = CanopyKeys.Contains(Now.Key);
+    Workable.Trunk = WorkableSize(Now.Key, Now.Height).Trunk;
 
     const auto Fall = Object(Change, TEXT("fall"));
     const auto Strip = FFallStrip::Read(Object(Fall, TEXT("strip")));
@@ -128,7 +138,6 @@ void AOpenLegendScene::ShowWorkable(const FString& Id, FWorkable& Workable, cons
     if (Workable.bOriginalShown != bShowOriginal)
     {
         Workable.bOriginalShown = bShowOriginal;
-        ++TrunksRevision;
         for (const auto& Drawn : Workable.Drawn)
             if (auto* Batch = Drawn.Batch.Get())
             {
@@ -203,7 +212,7 @@ void AOpenLegendScene::AddCutMarks(FWorkable& Workable, const FSceneryPlacement&
     if (Workable.bTree)
     {
         FVector Centre = Placement.Foot + FVector(0., FMath::Min(.6, .3 * Placement.Height), 0.);
-        double Trunk = .05 * Placement.Height;
+        double Trunk = 2. * Workable.Trunk;
         // Measure the drawn trunk, because trunks lean and are rarely round. A wide sweep finds a
         // thin one that stands beside its foot. Lines from both sides, one way and then the other,
         // give its middle and width. A tree without collision keeps the guess.
@@ -277,7 +286,7 @@ TOptional<AOpenLegendScene::FSceneryHit> AOpenLegendScene::SceneryAt(const FVect
         const auto& Object = Pair.Value;
         if (Object.Name.IsEmpty() || Object.Height <= 0.) continue;
         const FVector Foot = ToScene(Object.Original.Foot);
-        const double Radius = 100. * (Object.bTree ? FMath::Max(.35, .03 * Object.Height) : FMath::Max(.25, .5 * Object.Width));
+        const double Radius = 100. * (Object.bTree ? FMath::Max(.35, Object.Trunk) : FMath::Max(.25, .5 * Object.Width));
         double From = 0., To = MaxDistance;
         const auto Keep = [&](double A, double B) { From = FMath::Max(From, FMath::Min(A, B)); To = FMath::Min(To, FMath::Max(A, B)); };
         const FVector2D Offset(Start - Foot);
@@ -373,7 +382,8 @@ void AOpenLegendScene::RefreshWorkOutline(FWorkOutline Next)
     if (const auto* Object = Workables.Find(WorkOutline.Hovered))
     {
         constexpr int32 Sides = 20;
-        const double Radius = Object->bTree ? FMath::Max(.45, .05 * Object->Height) : FMath::Max(.3, .58 * Object->Width);
+        // Trunks spread at the foot.
+        const double Radius = Object->bTree ? FMath::Max(.45, 1.5 * Object->Trunk) : FMath::Max(.3, .58 * Object->Width);
         TArray<FVector2D, TInlineAllocator<Sides>> Ring;
         for (int32 I = 0; I < Sides; ++I)
             Ring.Emplace(Object->Original.Foot.X + Radius * FMath::Cos(UE_DOUBLE_TWO_PI * I / Sides),

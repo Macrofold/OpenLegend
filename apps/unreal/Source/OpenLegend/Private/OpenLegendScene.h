@@ -121,6 +121,7 @@ public:
     // trunk stays easy to point at, and leaves never take the pointer from a trunk.
     struct FSceneryHit { FString Id; FVector At; };
     TOptional<FSceneryHit> SceneryAt(const FVector& Start, const FVector& Direction, double MaxDistance) const;
+    bool LiesAlongGround(const FString& Contact) const;
     // The tree whose drawn wood was hit. Empty for anything else.
     FString SceneryOf(const FHitResult& Hit) const;
     // As a label of its own, so with a capital letter.
@@ -262,8 +263,9 @@ private:
         FString Paths;
         FVector Offset = FVector::ZeroVector;
         double ModelYaw = 0;
-        // Only for a trunk lying on the ground: its slope, and its size in metres.
-        double Pitch = 0, LaidMetres = 0, LaidThick = 0;
+        // Only for a trunk lying on the ground: its slope, how far from its stump it begins and ends,
+        // and its thickness, in metres.
+        double Pitch = 0, LaidFrom = 0, LaidMetres = 0, LaidThick = 0;
         double ModelHeight = 0;
         double PictureHeight = 0;
         double Height = 0;
@@ -475,11 +477,17 @@ private:
         FString Key, Name;
         double Width, Height;
         bool bTree = false, bOriginalShown = true;
+        // From the middle of its trunk to the bark at axe height, in metres.
+        double Trunk = 0;
         TOptional<FFall> Fall;
         TSharedPtr<FJsonValue> Change;
         TArray<TWeakObjectPtr<UPrimitiveComponent>> Parts;
     };
     OpenLegend::TWireStringMap<FWorkable> Workables;
+    // What each appearance is called and how thick its trunk is, by the height that it stays below.
+    struct FWorkableSize { double Below; FString Name; double Trunk; };
+    OpenLegend::TWireStringMap<TArray<FWorkableSize>> WorkableSizes;
+    FWorkableSize WorkableSize(const FString& Key, double Height) const;
     TSharedPtr<FJsonValue> SceneryRows;
     TSet<FString> FallingTrees;
     double SceneryClock = 0;

@@ -358,7 +358,7 @@ pub(crate) fn work_points(
     };
     let centre = object.original.position;
     let body = actor.travel_body_profile().radius;
-    let distance = work.radius + body + STANCE_GAP_METRES;
+    let distance = work.radius + body + SWING_METRES;
     let mut points = places_around(state, actor, binding, object, work, distance)?;
     // Nobody walks round a person who stands still, so a helper needs a place of their own.
     // With one taken, also offer a ring one body farther out, which is still within reach.
@@ -449,6 +449,8 @@ fn places_around(
 }
 const STANCES: usize = 8;
 const STANCE_GAP_METRES: f64 = 0.05;
+/// Room between a worker's body and what they work on, for the arm and the tool.
+const SWING_METRES: f64 = 0.35;
 
 pub(crate) fn rules(installed: &InstalledWorld) -> Option<&SceneryRules> {
     installed.scenery.as_ref().map(|rules| rules.value())
@@ -744,9 +746,10 @@ impl Strip {
     pub(crate) fn heading(&self) -> f64 {
         self.along.0.atan2(self.along.1)
     }
-    /// A point along the fall, from the foot (0) to the tip (1).
-    pub(crate) fn at_share(&self, share: f64) -> (f64, f64) {
-        self.at(self.length * share)
+    /// A point `aside` metres to one side of the fall, from the foot (0) to the tip (1).
+    pub(crate) fn beside(&self, share: f64, aside: f64) -> (f64, f64) {
+        let (x, z) = self.at(self.length * share);
+        (x - self.along.1 * aside, z + self.along.0 * aside)
     }
     fn at(&self, distance: f64) -> (f64, f64) {
         (self.foot.0 + self.along.0 * distance, self.foot.1 + self.along.1 * distance)
@@ -862,7 +865,8 @@ pub(crate) fn standing<'a>(
 ) -> impl Iterator<Item = Bounds> + use<'a> {
     installed.geometry.spatial.scenery.iter().flatten().filter_map(move |original| {
         let object = current(installed, physical, original)?;
-        let half = object.kind.work.as_ref()?.falls.as_ref()?.trunk_width / 2.0;
+        let work = object.kind.work.as_ref()?;
+        let half = work.radius.max(work.falls.as_ref()?.trunk_width / 2.0);
         let at = original.position;
         Some(Bounds {
             // A little below its foot, because the ground may slope under a wide piece.

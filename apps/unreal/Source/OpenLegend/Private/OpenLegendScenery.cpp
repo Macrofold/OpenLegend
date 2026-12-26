@@ -28,6 +28,7 @@ void AOpenLegendScene::ClearScenery()
         for (const auto& Part : Pair.Value.Parts)
             if (Part.IsValid()) Part->DestroyComponent();
     Workables.Reset();
+    WorkableSizes.Reset();
     FallingTrees.Reset();
     SceneryRows.Reset();
     RefreshWorkOutline({});
@@ -683,25 +684,27 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             P.bShadow = true;
         }
     };
-    const auto Workable = Object(Map, TEXT("workable"));
+    if (const auto Named = Object(Map, TEXT("workable")))
+        for (const auto& Pair : Named->Values)
+        {
+            auto& Sizes = WorkableSizes.Add(FString(Pair.Key));
+            for (const auto& Value : Array(Named, *FString(Pair.Key)))
+            {
+                const auto Size = Record(Value);
+                Sizes.Add({NumberOr(Size, TEXT("below"), 0), String(Size, TEXT("name")), .5 * NumberOr(Size, TEXT("trunk"), 0)});
+            }
+        }
     auto Place = [&](FSceneryPlacement Placement)
     {
         if (!Placement.Id.IsEmpty())
         {
-            FString Name;
-            for (const auto& Value : Array(Workable, *Placement.Key))
-            {
-                const auto Size = Record(Value);
-                if (Placement.Height >= NumberOr(Size, TEXT("below"), 0)) continue;
-                Name = String(Size, TEXT("name"));
-                break;
-            }
+            const auto Size = WorkableSize(Placement.Key, Placement.Height);
             // Nobody can reach what stands off the walkable ground, so it stays scenery.
             const bool bReachable = Surfaces.ContainsByPredicate(
                 [&](const FSurface& Ground) { return Ground.Contains(Placement.Foot); });
-            if (Name.IsEmpty() || !bReachable) Placement.Id.Reset();
-            else Workables.Add(Placement.Id, FWorkable{Placement, Name, {}, Placement.Key, Name, Placement.Width, Placement.Height,
-                CanopyKeys.Contains(Placement.Key)});
+            if (Size.Name.IsEmpty() || !bReachable) Placement.Id.Reset();
+            else Workables.Add(Placement.Id, FWorkable{Placement, Size.Name, {}, Placement.Key, Size.Name, Placement.Width,
+                Placement.Height, CanopyKeys.Contains(Placement.Key), true, Size.Trunk});
         }
         const bool bLedge = FordCentre && Placement.Foot.X < 0. && Placement.Key == RiverStone &&
             Placement.Width >= 1.25 && FMath::Abs(Placement.Foot.Z - FordCentre->Y) < 11.;

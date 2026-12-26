@@ -158,7 +158,7 @@ TOptional<FVector> AOpenLegendScene::WorkPlace(const FStroke& Stroke, const FVec
     {
         Foot = Target->Original.Foot;
         Height = Target->Height;
-        Reach = Target->bTree ? .025 * Height : .42 * Target->Width;
+        Reach = Target->bTree ? Target->Trunk : .42 * Target->Width;
     }
     else if (const auto* Piece = Contacts.Find(Stroke.Contact))
     {
@@ -509,7 +509,17 @@ void AOpenLegendScene::LayAlongGround(FContact& Contact, const FVector& Foot)
     Art.Pitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, Art.LaidMetres)), -35., 35.);
     PlaceBodyArt(Art, ToScene(Foot), Yaw);
     const FRotator Lies(Art.Pitch, Yaw, 0);
-    Pick->SetWorldLocationAndRotation(ToScene(Foot) + Lies.RotateVector(50. * FVector(Art.LaidMetres, 0., Art.LaidThick)), Lies);
-    Pick->SetWorldScale3D(100. * FVector(1.05 * Art.LaidMetres, 1.6 * Art.LaidThick, 1.5 * Art.LaidThick)
+    // A little thicker than the wood, so that a thin trunk is easy to point at. It begins at the cut end,
+    // which leaves the stump free.
+    constexpr double Spare = .2;
+    Pick->SetWorldLocationAndRotation(ToScene(Foot)
+        + Lies.RotateVector(50. * FVector(Art.LaidFrom + Art.LaidMetres, 0., Art.LaidThick)), Lies);
+    Pick->SetWorldScale3D(100. * FVector(Art.LaidMetres - Art.LaidFrom, Art.LaidThick + Spare, Art.LaidThick + Spare)
         / Pick->GetStaticMesh()->GetBoundingBox().GetSize());
+}
+
+bool AOpenLegendScene::LiesAlongGround(const FString& Contact) const
+{
+    const auto* Found = Contacts.Find(Contact);
+    return Found && Found->Art.LaidMetres > 0.;
 }

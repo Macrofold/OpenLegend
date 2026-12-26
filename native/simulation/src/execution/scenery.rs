@@ -13,6 +13,8 @@ use crate::{
 
 /// How far above or below the foot a supply may lie before it goes to the foot instead.
 const LEVEL_METRES: f64 = 0.5;
+/// Room for a pile of branches or stones beside a trunk or another pile.
+const PILE_METRES: f64 = 0.5;
 
 impl CoreMutation<'_> {
     pub(crate) fn set_scenery(&mut self, change: SceneryChange) -> Result<(), ExecutionError> {
@@ -85,18 +87,39 @@ impl CoreMutation<'_> {
         if let Some(foot) = object.foot(&installed) {
             for (index, product) in work.products.iter().enumerate() {
                 let share = index as f64 / work.products.len() as f64;
-                let site = strip.as_ref()
-                    .and_then(|strip| self.clear_site_along(strip, share, &foot))
+                let site = (index > 0)
+                    .then(|| self.clear_site_beside(strip.as_ref(), share, work.radius + PILE_METRES, &foot))
+                    .flatten()
                     .unwrap_or_else(|| foot.clone());
                 self.leave_supply(product, site, strip.as_ref().map_or(0.0, Strip::heading))?;
             }
         }
         self.turn_scenery(id, &work.becomes)
     }
-    /// A later supply lies along the fall where the ground is open and level.
-    fn clear_site_along(&self, strip: &Strip, share: f64, foot: &SurfacePoint) -> Option<SurfacePoint> {
+    /// A later supply lies beside the first, because a trunk or a pile would hide it. Along a
+    /// fall it lies as far out as the ground is open, and nearer the foot otherwise.
+    fn clear_site_beside(
+        &self,
+        strip: Option<&Strip>,
+        share: f64,
+        aside: f64,
+        foot: &SurfacePoint,
+    ) -> Option<SurfacePoint> {
+        let sides = [aside, -aside];
+        let mut spots = Vec::new();
+        if let Some(strip) = strip {
+            spots.extend([share, share / 2.0, 0.0].iter()
+                .flat_map(|share| sides.map(|aside| strip.beside(*share, aside))));
+        } else {
+            spots.extend(sides.map(|aside| (foot.x + aside, foot.z)));
+            spots.extend(sides.map(|aside| (foot.x, foot.z + aside)));
+        }
+        spots.into_iter().find_map(|(x, z)| self.clear_site(x, z, foot))
+    }
+
+    /// Open ground at about the foot's height.
+    fn clear_site(&self, x: f64, z: f64, foot: &SurfacePoint) -> Option<SurfacePoint> {
         let installed = &self.state.installed;
-        let (x, z) = strip.at_share(share);
         let site = scenery::ground_at(installed, Point { x, y: foot.y, z })?;
         let body = &installed.retained.item_handling_read.object_body;
         let area = [x - body.radius, z - body.radius, x + body.radius, z + body.radius];

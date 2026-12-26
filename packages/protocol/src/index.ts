@@ -1413,8 +1413,9 @@ export interface GameView {
     spatial: SpatialLayout;
     tiles: string[][];
     terrain: import('@open-legend/spatial').SpatialMap['terrain'];
-    /** What people call the scenery they can work on: the first row above its height. */
-    workable?: Record<string, { below: number; name: string | null }[]>;
+    /** What people call the scenery they can work on, and how thick its trunk is in metres:
+     * the first row above its height. */
+    workable?: Record<string, { below: number; name: string | null; trunk?: number }[]>;
   };
   clock: {
     weather?: { label: string; intensity: number };

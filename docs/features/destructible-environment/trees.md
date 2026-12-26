@@ -62,7 +62,7 @@ Everyone sees the same fall and the same resting place. Once the last cut is mad
 
 ## The wood
 
-**A felled tree becomes two supplies**: a trunk that gives straight poles, and branches that give wood. People gather from them as from any other [supply](../../worlds/base/first-playable-survival.md#authored-sources). Several people can do so at once.
+**A felled tree becomes two supplies**: a trunk that gives straight poles, and branches beside it that give wood. People gather from them as from any other [supply](../../worlds/base/first-playable-survival.md#authored-sources). Several people can do so at once.
 
 - **The amount is fixed** by the tree's kind and size. Who cuts it, how well and with what tool doesn't change it.
 - **The trunk lies where the tree fell** and is worked from its stump end. People walk over it freely.

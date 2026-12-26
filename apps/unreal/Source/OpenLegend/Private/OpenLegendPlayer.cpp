@@ -1061,17 +1061,20 @@ void AOpenLegendPlayer::CancelPointerGesture()
 }
 
 // The nearest subject, or else the ground or structure with the tree or rock that stands in
-// front of it. The position stays on the surface behind, so aiming doesn't change.
+// front of it. The position stays on the surface behind, so aiming doesn't change. A lying trunk
+// reaches over its own stump and behind other trees, so whichever of them is nearer comes first.
 TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(const FVector2D& Screen,
     FCollisionQueryParams* Cover) const
 {
     auto Hit = TraceSurface(Screen, Cover);
     FVector Start, Ray;
-    if (!Scene || (Hit && !(Hit->Contact.IsEmpty() && Hit->Scenery.IsEmpty()))
+    const bool bTrunk = Scene && Hit && Scene->LiesAlongGround(Hit->Contact);
+    if (!Scene || (Hit && !bTrunk && !(Hit->Contact.IsEmpty() && Hit->Scenery.IsEmpty()))
         || !DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Ray)) return Hit;
     auto Standing = Scene->SceneryAt(Start, Ray, Hit ? FVector::Dist(Start, ToScene(Hit->Position)) : HitResultTraceDistance);
     if (!Standing) return Hit;
     if (!Hit) Hit = FSelectionHit{ToWorld(Standing->At)};
+    Hit->Contact.Reset();
     Hit->Scenery = MoveTemp(Standing->Id);
     return Hit;
 }

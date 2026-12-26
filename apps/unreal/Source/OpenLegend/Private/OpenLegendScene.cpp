@@ -1013,6 +1013,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 // It starts at the server's point and lies away from it. Side branches make the
                 // box wider than the wood.
                 Art.Offset = FVector::ZeroVector;
+                Art.LaidFrom = .01 * FMath::Max(0., Grounded.Min.X);
                 Art.LaidMetres = .01 * Grounded.Max.X;
                 Art.LaidThick = .007 * FMath::Min(Grounded.GetSize().Y, Grounded.GetSize().Z);
             }

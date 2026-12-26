@@ -70,7 +70,11 @@ export function rustGameServerViewPolicy(world: WorldState) {
               appearance,
               sizes.map(({ below, kind }) => {
                 const work = kind ? scenery.kinds[kind] : null;
-                return { below, name: work?.work ? work.name : null };
+                return {
+                  below,
+                  name: work?.work ? work.name : null,
+                  ...(work?.work?.falls && { trunk: 2 * work.work.radius }),
+                };
               }),
             ]),
           ),
