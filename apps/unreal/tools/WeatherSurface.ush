@@ -32,7 +32,7 @@ float OpenLegendGust(float2 Place, float2 Travel)
 // clock runs and 0 while the game is paused, so that plants held in place report no motion.
 struct FOLAir
 {
-    float4 Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan;
+    float4 Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan, Plaster;
 };
 
 // A surface before and after weather. Color is diffuse, Normal is in world space.
@@ -332,7 +332,16 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
         FootDrift = (1 - smoothstep(.35 * BankH, BankH, AboveFoot)) * step(-5.0, AboveFoot)
             * step(AboveFoot, 60.0) * smoothstep(.18, .80, Air.Ground.g);
 
-        SideSnow = saturate(max(max(Rim, FootDrift), max(Ledge * .78, Dust))) * Steep * Air.Ground.g * Open;
+        // 5) Remembered windward blizzard plaster (40-80% into wind, ~10% flanks, 0 leeward), persists
+        // after snowfall stops and does not turn when calm wind shifts direction.
+        float FaceWind = -dot(OutXY, Air.Plaster.xy);
+        float IntoWind = saturate(FaceWind);
+        float Flank = sqrt(saturate(1 - IntoWind * IntoWind)) * step(-.10, FaceWind);
+        float WindPlaster = Air.Plaster.b * (lerp(.42, .85, SideGrain) * smoothstep(.15, .82, IntoWind)
+            + .12 * SideGrain * Flank);
+
+        SideSnow = saturate(max(max(Rim, FootDrift), max(max(Ledge * .78, Dust), WindPlaster)))
+            * Steep * max(Air.Ground.g, Air.Plaster.b) * Open;
     }
     S.Shade *= 1 - .24 * UnderLip;
     float Snow = 1 - (1 - TopSnow) * (1 - SideSnow);
@@ -346,24 +355,24 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     // Wind-carved drift relief (sastrugi + soft swells) so deep snow has tactile contours instead of flat paper.
     float2 WindDir = length(Air.Wind.xy) > .01 ? normalize(Air.Wind.xy) : float2(1, 0);
     float2 CrossDir = float2(-WindDir.y, WindDir.x);
-    float2 DriftUV = float2(dot(m, WindDir) * .24, dot(m, CrossDir) * .58);
+    float2 DriftUV = float2(dot(m, WindDir) * .22, dot(m, CrossDir) * .54);
     float3 DriftA = Texture2DSample(Grain, GrainSampler, DriftUV).rgb;
     float3 DriftB = Texture2DSample(Grain, GrainSampler, DriftUV * 2.3 + .41).rgb;
     float DriftDeep = saturate((Depth - 2.0) / 14.0);
     float Hollow = ((DriftA.b - .5) * .65 + (DriftB.b - .5) * .35) * lerp(.35, 1.0, DriftDeep);
 
-    float3 White = OLSnowColor * (.92 + .18 * Hollow + .12 * (g2 - .5) + .08 * (g0 - .5));
+    float3 White = OLSnowColor * (.92 + .22 * Hollow + .12 * (g2 - .5) + .08 * (g0 - .5));
     // Cool sky-blue shadows in drift hollows vs faintly warmer sunlit crests.
-    White *= lerp(float3(.90, .95, 1.05), float3(1.03, 1.01, .98), saturate(.5 + Hollow * 1.8));
+    White *= lerp(float3(.88, .94, 1.06), float3(1.04, 1.01, .97), saturate(.5 + Hollow * 2.1));
     White *= lerp(float3(1,1,1), float3(.46,.54,.68), Print.x) * (1 + .10 * Print.y);
     // The first centimetres still show the ground's own light and dark.
     float Cloak = Snow * lerp(.80, 1, saturate(Depth / 4));
     S.Color = lerp(S.Color, White, Cloak);
     S.Rough = lerp(S.Rough, .74 - .14 * Print.x, Snow);
     S.Spec = lerp(S.Spec, .22, Snow);
-    S.Shade = lerp(S.Shade, (1 - .30 * Print.x) * (1 + .12 * Hollow), Snow);
+    S.Shade = lerp(S.Shade, (1 - .30 * Print.x) * (1 + .16 * Hollow), Snow);
     // Settled snow rounds off what lies beneath it, with wind-carved swells and sloped foot banks.
-    float2 Soft = ((DriftA.rg - .5) * .30 + (DriftB.rg - .5) * .16) * lerp(.55, 1.15, DriftDeep);
+    float2 Soft = ((DriftA.rg - .5) * .38 + (DriftB.rg - .5) * .22) * lerp(.55, 1.25, DriftDeep);
     // Walls steeper than this turn a step into a dark ring with a pale middle.
     float3 BaseNormal = normalize(lerp(Flat, normalize(Flat + float3(0, 0, 1.15)), FootDrift * .65));
     float3 Bank = normalize(BaseNormal + float3(Soft - Print.zw * clamp(Depth, 2, 6), 0));
@@ -385,10 +394,12 @@ void OLHearthWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
 }
 
 // Trunks and branches. Water runs down the bark in narrow broken vertical streaks, darkest in its
-// furrows and on the windward side. Snow stays on branches that lie flat and on bark facing a snowy gale.
-void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat)
+// furrows and on the windward side. Snow gathers on flat branches, in rough bark ledges and vertical
+// crevices, around trunk roots as a drifted foot bank, and on windward sides after a blizzard.
+void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, float RootWeight)
 {
     if (OLDry(Air)) return;
+    float3 DryNormal = S.Normal;
     float Luma = dot(S.Color, float3(.2126,.7152,.0722));
     float Furrow = 1 - saturate(Luma * 5.2);
     float Ridge = 1 - Furrow;
@@ -411,12 +422,27 @@ void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat)
     S.Rough = max(.30, lerp(S.Rough, OLSpecAA(S.Normal, S.Rough), Wet));
 
     float Up = max(smoothstep(.30, .72, Flat.z), .62 * Driven * saturate(Air.Sky.g * 1.5));
-    float Snow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
+    float TopSnow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
+    // Side bark snow: vertical ridge/ledge catch, irregular patchy cling on low root flares, and remembered plaster.
+    // Keep foot snow low and broken by bark texture/ledges so trunks never wear a smooth painted white sock.
+    float BarkGrain = saturate(.55 * Rivulet + .45 * Furrow);
+    float BarkLedge = smoothstep(.22, .60, DryNormal.z) * (.38 + .62 * BarkGrain) * .72;
+    float BarkCrevice = .26 * smoothstep(.58, .92, Furrow * .60 + Rivulet * .40) * smoothstep(-.15, .35, Flat.z);
+    float DepthScale = smoothstep(3.0, 24.0, Air.Ground.b);
+    float FlareCatch = smoothstep(.18, .78, BarkGrain * .68 + max(DryNormal.z, Flat.z) * .65);
+    float BarkFoot = (1 - smoothstep(.003, .016 + .028 * DepthScale * (.35 + .65 * BarkGrain), RootWeight))
+        * FlareCatch * smoothstep(.20, .80, Air.Ground.g) * smoothstep(.02, .42, max(DryNormal.z, Flat.z)) * .78;
+    float FaceWind = -dot(length(Flat.xy) > .01 ? normalize(Flat.xy) : float2(0, 0), Air.Plaster.xy);
+    float BarkPlaster = Air.Plaster.b * lerp(.38, .82, BarkGrain) * smoothstep(.15, .82, saturate(FaceWind));
+    float SideSnow = saturate(max(max(BarkFoot, BarkPlaster), max(BarkLedge, BarkCrevice)))
+        * max(Air.Ground.g, Air.Plaster.b);
+    float Snow = 1 - (1 - TopSnow) * (1 - SideSnow);
+    if (Snow <= .002) return;
     S.Color = lerp(S.Color, OLSnowColor * .95, Snow);
     S.Rough = lerp(S.Rough, .74, Snow);
     S.Spec = lerp(S.Spec, .22, Snow);
-    S.Shade = lerp(S.Shade, 1, Snow * .65);
-    S.Normal = normalize(lerp(S.Normal, Flat, .7 * Snow));
+    S.Shade = lerp(S.Shade, 1, Snow * .45);
+    S.Normal = normalize(lerp(S.Normal, normalize(lerp(Flat, normalize(Flat + float3(0,0,1)), BarkFoot * .35)), .65 * Snow));
 }
 
 // Leaves and grass. Rain darkens the foliage into deeper damp greens with a subtle broken film on

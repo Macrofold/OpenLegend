@@ -30,10 +30,11 @@ WEATHER_VALUES = {
     "ShelterArea": (0, 0, 0, 0),        # Corner, 1 / size, valid.
     "ShelterSpan": (0, -1, 6.25, 1),    # Height looked down from, direction, texel, clock running.
     "TrailArea": (0, 0, 0, 0),          # Centre, 1 / size, valid.
+    "Plaster": (1, 0, 0, 0),            # Remembered blizzard wind direction (xy) and windward snow share (z).
 }
-# Every weather node starts with this line and takes these six values as inputs.
-AIR = "FOLAir Air = { Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan };\n"
-AIR_VALUES = ("Sky", "Ground", "Wind", "Gust", "ShelterArea", "ShelterSpan")
+# Every weather node starts with this line and takes these seven values as inputs.
+AIR = "FOLAir Air = { Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan, Plaster };\n"
+AIR_VALUES = ("Sky", "Ground", "Wind", "Gust", "ShelterArea", "ShelterSpan", "Plaster")
 
 # The scans without transparency store the empty space around a plant as black. This is 0 there and 1 on the plant.
 SCAN_EDGE = "smoothstep(.006,.022,max(albedo.r,max(albedo.g,albedo.b)))"
@@ -1321,14 +1322,14 @@ def bark_material(scans):
         // Subtle furrow occlusion on dry bark; OLBarkWeather deepens crevices and adds vertical wet streaks.
         float dryShade = lerp(.78, 1., saturate(dot(paint, float3(.2126,.7152,.0722)) * 5.));
         FOLSurface S = { paint, relief, rough, .20, dryShade };
-        OLBarkWeather(S, Air, pos, normalize(Parameters.TangentToWorld[2]));
+        OLBarkWeather(S, Air, pos, normalize(Parameters.TangentToWorld[2]), root.x);
         FinalNormal = S.Normal;
         FinalRough = S.Rough;
         FinalSpec = S.Spec;
         FinalShade = S.Shade;
         return S.Color;
     """, {"paint": wood, "relief": (wood, "Relief"), "rough": matte,
-          "pos": node(unreal.MaterialExpressionWorldPosition), **weather_inputs(material)},
+          "pos": node(unreal.MaterialExpressionWorldPosition), "root": uv, **weather_inputs(material)},
         outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1, "FinalShade": 1})
     for output, prop in (("", "BASE_COLOR"), ("FinalNormal", "NORMAL"), ("FinalRough", "ROUGHNESS"),
                          ("FinalSpec", "SPECULAR"), ("FinalShade", "AMBIENT_OCCLUSION")):

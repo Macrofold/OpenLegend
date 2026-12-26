@@ -257,6 +257,8 @@ void UOpenLegendWeather::Forget()
     bFresh = true;
     Easing = 0.f;
     RoofedTarget = UntilRoof = 0.f;
+    PlasterToward = FVector2D(1., 0.);
+    PlasterAmount = 0.f;
     const float Daylight = Frame.Daylight;
     const FVector Place = Frame.Place;
     Frame = FOpenLegendWeatherFrame();
@@ -380,6 +382,26 @@ void UOpenLegendWeather::TickComponent(float Delta, ELevelTick Kind, FActorCompo
     Frame.Gusting = OpenLegendGust(FVector2D(Frame.Place), Travel);
     Rhythm = WrapEvery(Rhythm + Step, RhythmPeriod);
 
+    // Remembered windward snow plaster (WX27): builds in blowing snow (> 3 m/s) at freezing temps,
+    // holds its direction after the blizzard ends, and melts off above 0 C or in rain.
+    if (Air.Snow <= .01f && Air.SnowCentimetres <= .1f)
+    {
+        PlasterAmount = 0.f;
+    }
+    else if (Air.Snow > .05f && Air.WindMetres > 3.f && Air.Celsius <= .5f)
+    {
+        const float Accrete = Air.Snow * FMath::SmoothStep(3.f, 10.f, Air.WindMetres)
+            * (1.f - FMath::SmoothStep(-.5f, 1.f, Air.Celsius));
+        const double Turn = PlasterAmount < .05f ? 1. : FMath::Clamp(double(Accrete * Passed * .4f), 0., 1.);
+        PlasterToward = (PlasterToward * (1. - Turn) + Frame.WindToward * Turn).GetSafeNormal();
+        PlasterAmount = FMath::Clamp(PlasterAmount + Accrete * Passed * .14f, 0.f, 1.f);
+    }
+    else if (PlasterAmount > 0.f)
+    {
+        const float Shed = .10f * FMath::Clamp(Air.Celsius / 4.f, 0.f, 1.f) + .25f * Air.Rain;
+        PlasterAmount = FMath::Max(0.f, PlasterAmount - Shed * Passed);
+    }
+
     if (const auto* Player = GetWorld()->GetFirstPlayerController(); Player && Player->PlayerCameraManager)
     {
         const auto& View = Player->PlayerCameraManager->GetCameraCacheView();
@@ -424,6 +446,7 @@ void UOpenLegendWeather::WriteShaderValues()
     // Moving plants need last frame's pose for clean edges. While paused it equals this one.
     Write(TEXT("ShelterSpan"), Shelter->Span.R, Shelter->Span.G, Shelter->Span.B, Frame.Seconds > 0.f ? 1.f : 0.f);
     Write(TEXT("TrailArea"), Trail->Area.R, Trail->Area.G, Trail->Area.B, Trail->Area.A);
+    Write(TEXT("Plaster"), float(PlasterToward.X), float(PlasterToward.Y), PlasterAmount, 0.f);
 }
 
 #if !UE_BUILD_SHIPPING

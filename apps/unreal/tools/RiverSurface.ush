@@ -56,7 +56,8 @@ waves += delta / max(.045, radius) * sin(radius * 42 - t * 15) * (.066 * wake);
 // river stays open with frosted edge slivers.
 float freeze = still * smoothstep(2.0, 9.0, Ground.b);
 float iceGrain = rolls.b * .55 + capillary.b * .45;
-float poolSnow = freeze * saturate(smoothstep(.11, .005, depth) * .92 + .52 * smoothstep(.38, .82, iceGrain));
+// Keep a pale frosted-blue ice center in the deepest part of the still pool, ringed by a ragged snowy crust.
+float poolSnow = freeze * saturate(smoothstep(.048, .004, depth) * .95 + .30 * smoothstep(.48, .86, iceGrain));
 float bankIce = (1 - still) * shoal * smoothstep(6.0, 18.0, Ground.b) * smoothstep(.46, .84, iceGrain) * (1 - .75 * current);
 waves *= (1 + .9 * saturate((Wind.b - 1.5) / 12)) * (1 - .92 * freeze);
 float3 rings = OLRings(coord.xy, Gust.b, Sky.r * Gust.a, 100 * max(length(dx),length(dy))) * (1 - freeze);

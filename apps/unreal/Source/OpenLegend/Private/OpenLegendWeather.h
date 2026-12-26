@@ -171,6 +171,10 @@ private:
     float RoofedTarget = 0.f;
     float UntilRoof = 0.f;
     FVector2D Travel = FVector2D::ZeroVector;
+    // Remembered blizzard windward plaster: direction blown toward and share (0-1). Accumulates in
+    // wind-driven snow (>3 m/s), stays fixed after the wind stops, and sheds above 0 C or in rain.
+    FVector2D PlasterToward = FVector2D(1., 0.);
+    float PlasterAmount = 0.f;
     double Rhythm = 0.;
 #if !UE_BUILD_SHIPPING
     TMap<int32, float> PreviewAir; // By place in the table of readings.
