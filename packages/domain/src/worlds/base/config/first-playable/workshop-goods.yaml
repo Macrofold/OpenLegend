@@ -164,6 +164,17 @@ items:
     portable: true
     packingLoad: 2
     properties: []
+  - id: black_oak
+    revision: 1
+    version: 1
+    name: Black oak
+    nameForm: mass
+    gatherLabel: Gather black oak
+    description: Dense, jet-dark oak preserved for centuries in bog peat, prized for great beams, heavy chests and carved doors.
+    icon: resource.branch
+    portable: true
+    packingLoad: 2
+    properties: []
   # Worked materials
   - id: charcoal
     revision: 1

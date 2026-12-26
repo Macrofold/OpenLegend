@@ -47,7 +47,7 @@ import { worldPlacement } from '../../spatial-state.js';
 import { BASE_PARTICIPATION_POLICY } from './participation.js';
 import { NATIVE_STRIKES } from './strikes.js';
 import { STAG_CONTACT, installFirstThreat } from './first-threat.js';
-import { installSlateClues } from './deposits.js';
+import { installDepositClues } from './deposits.js';
 import { installLostMineClues, installTestGallery } from './lost-mines.js';
 import { addItem, nextRandom, reserveEntityId } from '../../data.js';
 import { BASE_ITEM_HANDLING } from './item-handling.js';
@@ -1049,7 +1049,7 @@ function buildBaseWorld(
   if (world.map.width >= MAIN_CORE.width && world.map.height >= MAIN_CORE.depth) {
     installTestGallery(world, (x, z) => starterGroundAt(world.map.spatial, x, z));
   }
-  installSlateClues(world, prepared?.landscape === 'ridge', (x, z) =>
+  installDepositClues(world, prepared?.landscape === 'ridge', (x, z) =>
     starterGroundAt(world.map.spatial, x, z),
   );
   installExpeditions(world);

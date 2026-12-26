@@ -98,7 +98,8 @@ const metalTools = (shape: string, speed?: number): Record<string, number> =>
     }),
   );
 /** Speeds are compared with a flint axe on wood and with a stone maul on rock. */
-export const BASE_AXE_SPEEDS = { flint_axe: 1, stone_axe: 0.5, ...metalTools('axe') };
+const AXES = metalTools('axe');
+export const BASE_AXE_SPEEDS = { flint_axe: 1, stone_axe: 0.5, ...AXES };
 const PICKS = metalTools('pick');
 /** What breaks any loose rock that isn't too hard. */
 export const BASE_ROCK_BREAKER_SPEEDS = { stone_maul: 1, ...metalTools('hammer', 1), ...PICKS };
@@ -458,22 +459,25 @@ const rockKinds = (): [string, SceneryKind][] => [
   ]),
 ];
 
-/** Picks at least as hard as this one, and how fast each is compared with it. */
-function picksFrom(softest: string): Record<string, number> {
-  const slowest = PICKS[softest];
-  if (!slowest) throw new Error(`No such pick: ${softest}.`);
+/** Tools from one pool at least as fast/hard as `softest`, scaled relative to it. */
+function toolsFrom(pool: Record<string, number>, softest: string): Record<string, number> {
+  const slowest = pool[softest];
+  if (!slowest) throw new Error(`No such tool: ${softest}.`);
   return Object.fromEntries(
-    Object.entries(PICKS)
+    Object.entries(pool)
       .filter(([, speed]) => speed >= slowest)
       .map(([item, speed]) => [item, speed / slowest]),
   );
 }
+const picksFrom = (softest: string) => toolsFrom(PICKS, softest);
+const axesFrom = (softest: string) => toolsFrom(AXES, softest);
 const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
 /** How large the map draws every ore rock, limestone outcrop, slate ledge, clay bank and mine mouth. */
 export const ORE_ROCK = { height: 0.8, width: 1.1 };
 export const LIMESTONE_ROCK = { height: 0.95, width: 1.5 };
 export const SLATE_ROCK = { height: 0.85, width: 1.45 };
 export const NIGHT_GLASS_ROCK = { height: 0.9, width: 1.35 };
+export const BLACK_OAK_SIZE = { height: 0.72, width: 1.85 };
 export const SHED_ANTLER_SIZE = { height: 0.48, width: 1.15 };
 export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
 export const MINE_MOUTH = { height: 1.7, width: 2.2 };
@@ -724,6 +728,48 @@ const clayKinds = (): [string, SceneryKind][] => [
       look: { appearance: 'clay.dug', height: 0.15, width: CLAY_BANK_SIZE.width },
       work: null,
       grows: { into: CLAY_BANK, seconds: 5 * DAY, spreadSeconds: 0 },
+    },
+  ],
+];
+
+const BOG_BLACK_OAK = 'bog-black-oak';
+/** Ancient waterlogged bog oak hardened by centuries in peat: finite, needs an iron axe or better.
+ * docs/worlds/base/resources-and-crafting.md#building-stone-and-other-resources */
+const blackOakKinds = (): [string, SceneryKind][] => [
+  [
+    BOG_BLACK_OAK,
+    {
+      name: 'sunken black oak',
+      look: null,
+      work: {
+        label: 'Cut black oak',
+        title: 'Cut free a sunken black oak',
+        description:
+          'Gives 4 black oak. Waterlogged ancient timber hardened by centuries in dark peat.',
+        starts: 'started cutting free a sunken black oak.',
+        done: 'cut free a sunken black oak.',
+        finished: 'That sunken oak is already cut.',
+        seconds: 720,
+        tools: axesFrom('iron_axe'),
+        bareHands: null,
+        needs: 'You need an iron axe or better.',
+        radius: BLACK_OAK_SIZE.width / 2,
+        height: 0.45,
+        products: [
+          {
+            item: 'black_oak',
+            name: 'Black oak',
+            nameForm: 'mass',
+            appearance: 'felled-branches',
+            quantity: 4,
+            workSeconds: 30,
+            keepSeconds: null,
+          },
+        ],
+        becomes: CLEARED,
+        falls: null,
+      },
+      grows: null,
     },
   ],
 ];
@@ -1023,6 +1069,7 @@ export const BASE_NATURAL_RESOURCES = {
     ],
     ...Object.fromEntries(ORES.map((rock) => [rock.appearance, [{ below: 1000, kind: rock.id }]])),
     'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
+    'bog.black-oak': [{ below: 1000, kind: BOG_BLACK_OAK }],
     'antler.shed': [{ below: 1000, kind: SHED_ANTLER }],
     [MINE_MOUTH_APPEARANCE]: [{ below: 1000, kind: MINE_RUBBLE }],
     [GALLERY_FALL_APPEARANCE]: [{ below: 1000, kind: GALLERY_FALL_KIND }],
@@ -1032,6 +1079,7 @@ export const BASE_NATURAL_RESOURCES = {
     ...rockKinds(),
     ...oreKinds(),
     ...clayKinds(),
+    ...blackOakKinds(),
     ...antlerKinds(),
     ...mineKinds(),
   ]) as Record<string, SceneryKind>,

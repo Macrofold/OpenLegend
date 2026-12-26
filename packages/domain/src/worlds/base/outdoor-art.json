@@ -36,6 +36,7 @@
     "stone.limestone",
     "stone.slate",
     "stone.night-glass",
+    "bog.black-oak",
     "antler.shed",
     "antler.rub",
     "clay.bank",
@@ -328,6 +329,7 @@
     "targets": {
       "tree-*": "chop",
       "bank-broadleaf": "chop",
+      "bog.*": "chop",
       "stump-*": "split",
       "felled-trunk-*": {
         "stone-axe": "split",

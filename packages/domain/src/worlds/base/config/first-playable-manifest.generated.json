@@ -521,6 +521,18 @@
     "installer": "ordinary-scenario",
     "position": { "x": 17.5, "y": 0, "z": 65.5, "surfaceId": "terrain-1-5" }
   },
+  "clue-main-bog-1": {
+    "id": "clue-main-bog-1",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 29.5, "y": 0, "z": 82.5, "surfaceId": "terrain-1-5" }
+  },
+  "clue-main-bog-2": {
+    "id": "clue-main-bog-2",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 53.5, "y": 0.5062500000000001, "z": 80.5, "surfaceId": "terrain-4-5" }
+  },
   "camp-route-marker": {
     "id": "camp-route-marker",
     "change": "retained",

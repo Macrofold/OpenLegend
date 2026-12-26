@@ -33,6 +33,9 @@ EREBITE_ORE, EREBITE_BAR, EREBITE_VEIN = (.036, .024, .062), (.046, .032, .076),
 LIMESTONE_PALE, LIMESTONE_SEAM, LIME_WHITE = (.58, .54, .44), (.41, .37, .29), (.78, .76, .70)
 SLATE_DARK, SLATE_CLEAVE, SLATE_SPLIT = (.078, .105, .148), (.135, .175, .235), (.115, .148, .200)
 NIGHT_GLASS, NIGHT_GLASS_EDGE, BASALT_ASH = (.014, .016, .022), (.042, .054, .072), (.048, .046, .044)
+BOG_OAK, BOG_HEART, BOG_PEAT, BOG_WATER, BOG_MOSS = (
+    (.022, .018, .015), (.054, .038, .024), (.068, .054, .038), (.012, .010, .007), (.058, .092, .034)
+)
 
 # Streaks show from a distance and lumps catch the light nearby: tint, then surface.
 ORES = {
@@ -59,6 +62,7 @@ PILES = {
     "slate": ("slabs", SLATE_DARK, STONE), "slates": ("slates", SLATE_SPLIT, STONE),
     "great_antler": ("antler", ANTLER, ASH),
     "night_glass": ("glass", NIGHT_GLASS, METAL),
+    "black_oak": ("timber", BOG_OAK, CHAR),
     "brick": ("bars", BRICK, STONE), "plank": ("boards", PALE_TIMBER, CHAR),
     "hide": ("sheets", HIDE, ASH), "leather": ("sheets", LEATHER, ASH),
     "bronze_bar": ("bars", (.55, .30, .115), METAL), "iron_bar": ("bars", (.23, .235, .25), METAL),
@@ -563,6 +567,15 @@ def pile(name):
             for k in range(len(pts) - 1):
                 pole(part, pts[k], pts[k + 1], r * (.68 ** k), shade(tint, 1.04 + .06 * k), 2.5 + k,
                      kind=kind, ends=shade(tint, 1.14), tip=.62 if k == 0 else .26, bow=.02)
+    elif shape == "timber":
+        # Heavy jet-dark waterlogged bog-oak logs/billets with darker heartwood ends.
+        logs = [
+            ((-.17, .042, -.055), (.17, .042, -.045), .044, .96, .01),
+            ((-.16, .044, .050), (.18, .044, .055), .046, .84, .015),
+            ((-.15, .112, -.005), (.16, .112, .005), .042, 1.08, .012),
+        ]
+        for idx, (a, b, r, tone, bow) in enumerate(logs):
+            pole(part, a, b, r, shade(tint, tone), 1.5 + idx, kind=kind, ends=shade(BOG_HEART, tone), tip=.94, bow=bow)
     else:
         for i in range(3):
             block(part, (.01*i, .012 + .020*i, -.012*i), (.30 - .02*i, .017, .38 - .03*i), .12*i,
@@ -905,6 +918,34 @@ def gallery_fall():
     return fit_unit_box(part)
 
 
+def bog_stain():
+    """Tea-black tannin-stained bog seep with irregular peat banks, low dark moss, and sunken black oak snags."""
+    part, rng = new_part(), Random("clue bog stain v2")
+    coarse = sphere(2)
+    # Irregular overlapping wet peat banks forming a natural hollow (not a round pancake).
+    worn_fragment(part, coarse, rng, (-.08, .00, .04), (.78, .085, .64), .32, ASH, shade(BOG_PEAT, .86), soot=.06, power=3.2)
+    worn_fragment(part, coarse, rng, (.16, .00, -.08), (.62, .080, .54), -.48, ASH, shade(BOG_PEAT, .78), soot=.06, power=3.4)
+    # Glossy tea-black tannin pool lying visibly on top of the dark peat hollow.
+    worn_fragment(part, coarse, rng, (.02, .068, -.01), (.62, .026, .48), .15, METAL, BOG_WATER, soot=0., power=2.6)
+    worn_fragment(part, coarse, rng, (-.12, .069, .08), (.34, .024, .28), -.35, METAL, BOG_WATER, soot=0., power=2.6)
+    # Jagged blackened oak snags and broken bark slabs poking visibly out of the dark bog water.
+    for a, b, r in (
+        ((-.22, .075, -.06), (.16, .145, .04), .036),
+        ((-.06, .075, .14), (.22, .115, -.08), .026),
+        ((-.20, .072, .10), (-.04, .128, -.12), .022),
+        ((.06, .070, .14), (.18, .105, .18), .020),
+    ):
+        pole(part, a, b, r, shade(BOG_OAK, 1.05), 2.2, kind=CHAR, ends=BOG_HEART, tip=.62, bow=.025)
+    # Low ragged dark-olive bog moss mats hugging the peat edge (flat & irregular, never round balls).
+    for x, z, w, d, yaw in (
+        (-.30, .18, .28, .18, .4), (.28, .20, .26, .16, -.6),
+        (.32, -.16, .24, .19, .9), (-.26, -.20, .26, .15, -.3),
+    ):
+        worn_fragment(part, coarse, rng, (x, .04, z), (w, .052, d), yaw,
+                      ASH, shade(BOG_MOSS, rng.uniform(.78, 1.12)), soot=0., power=3.6)
+    return part
+
+
 def pieces():
     """Placed pieces, mine clues and piles, by the look that the server sends for each."""
     models = {
@@ -914,6 +955,7 @@ def pieces():
         "clue.mine-hammer": mine_hammer, "clue.mine-antler": mine_antler, "clue.mine-step": mine_step,
         "clue.mine-pillar": mine_pillar,
         "clue.slate-shingle": slate_shingle,
+        "clue.bog-stain": bog_stain,
     }
     walls = {f"wall.low-stone#half{i}": wall_half(i) for i in range(3)}
     return {key: build() for key, build in models.items()} | walls | {"pile:" + name: pile(name) for name in PILES}
@@ -1096,6 +1138,46 @@ def night_glass_flow():
     return fit_unit_box(part)
 
 
+def black_oak_log():
+    """Long jet-dark ancient bog oak trunk half-buried in low wet peat with gnarled root flare and broken limbs."""
+    part, rng = new_part(), Random("bog.black-oak.v2")
+    coarse = sphere(2)
+    # Low, wide, irregular wet peat apron and dark tea-black seep puddle (keeps profile low and grounded).
+    worn_fragment(part, coarse, rng, (-.04, .00, .02), (.94, .095, .70), .12, ASH, shade(BOG_PEAT, .84), soot=.06, power=3.4)
+    worn_fragment(part, coarse, rng, (.18, .00, -.10), (.56, .085, .52), -.32, ASH, shade(BOG_PEAT, .76), soot=.06, power=3.6)
+    worn_fragment(part, coarse, rng, (.08, .035, .18), (.58, .028, .30), -.08, METAL, BOG_WATER, soot=0., power=2.6)
+    # Long, gnarled ebony bog-oak trunk running nearly the full width (sleek log proportion, half-sunk in peat).
+    trunk = [(-.42, .115, -.06), (-.16, .125, -.02), (.14, .135, .02), (.46, .130, .08)]
+    rads = [.108, .102, .092, .078]
+    for i in range(len(trunk) - 1):
+        pole(part, trunk[i], trunk[i + 1], rads[i], shade(BOG_OAK, .96 + .05 * i), 1.3 + i,
+             kind=CHAR, ends=shade(BOG_HEART, .98), tip=rads[i + 1] / rads[i], bow=.02)
+    # Sweeping broken ancient oak boughs rising cleanly above the trunk so the silhouette reads as a sunken oak.
+    pole(part, (-.04, .155, .00), (.16, .34, .16), .054, shade(BOG_OAK, 1.08), 2.5,
+         kind=CHAR, ends=BOG_HEART, tip=.52, bow=.03)
+    pole(part, (.10, .28, .11), (.26, .42, .20), .030, shade(BOG_OAK, 1.12), 2.9,
+         kind=CHAR, ends=BOG_HEART, tip=.45, bow=.025)
+    pole(part, (-.20, .150, -.03), (-.08, .28, -.18), .042, shade(BOG_OAK, .92), 3.3,
+         kind=CHAR, ends=BOG_HEART, tip=.46, bow=.025)
+    # Spreading gnarly oak buttress roots gripping down into the bog peat on the left end.
+    for end, r in (
+        ((-.48, .04, -.26), .062),
+        ((-.52, .035, -.04), .068),
+        ((-.44, .04, .22), .058),
+        ((-.36, .045, -.30), .044),
+    ):
+        pole(part, (-.38, .13, -.05), end, r, shade(BOG_OAK, .86), 4.1,
+             kind=CHAR, ends=BOG_PEAT, tip=.42, bow=.03)
+    # Low flat dark-olive moss strips tucked along the damp bark seams (no round green balls).
+    for x, y, z, w, d, yaw in (
+        (-.18, .05, .14, .28, .14, .25), (.16, .05, -.12, .30, .15, -.40),
+        (-.04, .195, -.01, .22, .10, .15), (.24, .185, .04, .18, .09, -.20),
+    ):
+        worn_fragment(part, coarse, rng, (x, y, z), (w, .045, d), yaw,
+                      ASH, shade(BOG_MOSS, rng.uniform(.78, 1.12)), soot=0., power=3.8)
+    return fit_unit_box(part)
+
+
 def grounds():
     """Things the map places, by the look that it gives each."""
     mines = {f"mine.{stage}": mine_mouth(stage) for stage in ("rubble", "timber", "seam", "deep", "worked-out")}
@@ -1108,6 +1190,7 @@ def grounds():
             "stone.limestone": limestone_outcrop(),
             "stone.slate": slate_ledge(),
             "stone.night-glass": night_glass_flow(),
+            "bog.black-oak": black_oak_log(),
             "antler.shed": antler_shed(False),
             "antler.rub": antler_shed(True),
         }

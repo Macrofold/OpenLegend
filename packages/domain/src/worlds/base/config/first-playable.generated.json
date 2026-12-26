@@ -4729,6 +4729,21 @@
     {
       "revision": 1,
       "definition": {
+        "id": "black_oak",
+        "version": 1,
+        "name": "Black oak",
+        "nameForm": "mass",
+        "description": "Dense, jet-dark oak preserved for centuries in bog peat, prized for great beams, heavy chests and carved doors.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.branch",
+        "gatherLabel": "Gather black oak"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
         "id": "charcoal",
         "version": 1,
         "name": "Charcoal",

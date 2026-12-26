@@ -17,6 +17,7 @@ import type { Entity, WorldState } from '../../types.js';
 import { MAIN_MINE_MOUTHS, RIDGE_MINE_MOUTHS } from './lost-mines.js';
 import {
   BASE_NATURAL_RESOURCES,
+  BLACK_OAK_SIZE,
   CLAY_BANK_SIZE,
   LIMESTONE_ROCK,
   MINE_MOUTH,
@@ -33,7 +34,17 @@ const CLAY = 'clay.bank';
 const LIMESTONE = 'stone.limestone';
 const SLATE = 'stone.slate';
 const NIGHT_GLASS = 'stone.night-glass';
+const BLACK_OAK = 'bog.black-oak';
 const ANTLER = 'antler.shed';
+const DEPOSIT_SIZES: Readonly<Record<string, { height: number; width: number }>> = {
+  [CLAY]: CLAY_BANK_SIZE,
+  [LIMESTONE]: LIMESTONE_ROCK,
+  [SLATE]: SLATE_ROCK,
+  [NIGHT_GLASS]: NIGHT_GLASS_ROCK,
+  [BLACK_OAK]: BLACK_OAK_SIZE,
+  [ANTLER]: SHED_ANTLER_SIZE,
+  [MINE_MOUTH_APPEARANCE]: MINE_MOUTH,
+};
 export const MAIN_DEPOSITS: Deposits = {
   'ore.copper': [
     [12, 34.6],
@@ -138,6 +149,11 @@ export const MAIN_DEPOSITS: Deposits = {
     [114.5, 88.5],
     [120.5, 88.5],
   ],
+  [BLACK_OAK]: [
+    [32.5, 87.5],
+    [38.5, 84.5],
+    [56.5, 84.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: MAIN_MINE_MOUTHS,
 };
 export const RIDGE_DEPOSITS: Deposits = {
@@ -219,6 +235,12 @@ export const RIDGE_DEPOSITS: Deposits = {
     [190.5, 152.5],
     [208.5, 152.5],
   ],
+  [BLACK_OAK]: [
+    [28.5, 155.5],
+    [37.5, 155.5],
+    [37.5, 161.5],
+    [55.5, 161.5],
+  ],
   [MINE_MOUTH_APPEARANCE]: RIDGE_MINE_MOUTHS,
 };
 
@@ -263,20 +285,7 @@ export function placeDeposits(
   const bad: string[] = [];
   const workable = map.scenery.filter((item) => workRadius(item) !== null);
   for (const [appearance, spots] of Object.entries(deposits)) {
-    const { width, height } =
-      appearance === CLAY
-        ? CLAY_BANK_SIZE
-        : appearance === LIMESTONE
-          ? LIMESTONE_ROCK
-          : appearance === SLATE
-            ? SLATE_ROCK
-            : appearance === NIGHT_GLASS
-              ? NIGHT_GLASS_ROCK
-              : appearance === ANTLER
-                ? SHED_ANTLER_SIZE
-                : appearance === MINE_MOUTH_APPEARANCE
-                  ? MINE_MOUTH
-                  : ORE_ROCK;
+    const { width, height } = DEPOSIT_SIZES[appearance] ?? ORE_ROCK;
     // Clay lies right beside the water, so only the bank itself needs dry ground.
     const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
     for (const [index, [x, z]] of spots.entries()) {
@@ -370,13 +379,59 @@ const RIDGE_SLATE_CLUES: readonly LandClue[] = [
   },
 ];
 
-/** Install downhill slate-shingle landscape clues on Main, and on South Ridge when active. */
-export function installSlateClues(
+/** Tea-black tannin-stained bog seeps hinting at sunken black oak trunks buried nearby.
+ * docs/features/resources-and-crafting/resources.md#farther-out-better-things */
+const MAIN_BOG_CLUES: readonly LandClue[] = [
+  {
+    id: 'clue-main-bog-1',
+    name: 'Dark-stained bog seep',
+    appearance: 'clue.bog-stain',
+    description:
+      'A pocket of peat-black water stained dark as strong tea, with iron-hard black bark splinters showing where old fallen oaks lie buried just south.',
+    x: 29.5,
+    z: 82.5,
+  },
+  {
+    id: 'clue-main-bog-2',
+    name: 'Dark-stained bog seep',
+    appearance: 'clue.bog-stain',
+    description:
+      'Soggy dark peat oozing brown-black tannin around mossy tussocks—the telltale stain of centuries-old oak logs preserved in the bog ahead.',
+    x: 53.5,
+    z: 80.5,
+  },
+];
+
+const RIDGE_BOG_CLUES: readonly LandClue[] = [
+  {
+    id: 'clue-ridge-bog-1',
+    name: 'Dark-stained bog seep',
+    appearance: 'clue.bog-stain',
+    description:
+      'Peat-black bog water pooled beside dark mossy hummocks, carrying slivers of ancient blackened oak from sunken trunks on the wet flats.',
+    x: 31.5,
+    z: 156.5,
+  },
+  {
+    id: 'clue-ridge-bog-2',
+    name: 'Dark-stained bog seep',
+    appearance: 'clue.bog-stain',
+    description:
+      'A dark tannin stain seeping across the damp turf, hinting at waterlogged black oak buried in the boggy hollow nearby.',
+    x: 46.5,
+    z: 156.5,
+  },
+];
+
+/** Install downhill slate-shingle and bog-stain landscape clues on Main, and on South Ridge when active. */
+export function installDepositClues(
   world: WorldState,
   ridge: boolean,
   groundAt: (x: number, z: number) => SurfacePoint,
 ): void {
-  const clues = ridge ? [...MAIN_SLATE_CLUES, ...RIDGE_SLATE_CLUES] : MAIN_SLATE_CLUES;
+  const clues = ridge
+    ? [...MAIN_SLATE_CLUES, ...RIDGE_SLATE_CLUES, ...MAIN_BOG_CLUES, ...RIDGE_BOG_CLUES]
+    : [...MAIN_SLATE_CLUES, ...MAIN_BOG_CLUES];
   for (const clue of clues) {
     const point = groundAt(clue.x, clue.z);
     const entity: Entity = {
