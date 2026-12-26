@@ -213,7 +213,7 @@ export function placeDeposits(
       const deposit: SceneryInstance = {
         id: `${map.id}-${appearance.replace('.', '-')}-${index}`,
         appearance,
-        position: { x, y: map.heightAt(x, z), z },
+        position: { x, y: Math.round(map.heightAt(x, z) * 1000) / 1000, z },
         width,
         height,
         seed: map.seed + placed.length * 19,

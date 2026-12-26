@@ -125,7 +125,7 @@ Found on December 26, 2026 by playing the [packed checks](../../art-direction/st
 ## RCR11 — More resources, farther out
 
 - [ ] Add the [next resources](../features/resources-and-crafting/resources.md#farther-out-better-things) one at a time, those that another project waits for first. Each has its place, look, tool, amount and at least two uses that somebody has agreed to.
-- [ ] Lower what a new world sends to a player on South Ridge before adding much there. It is [3.37 MB of 4](../projects/resources-and-crafting-tech-design.md#checks-on-cost).
+- [x] Lower what a new world sends to a player on South Ridge before adding much there. Reduced from 3.37 MB `view.json` (12,201 / 12,288 scenery) to **2.20 MB** `view.json` (**2.23 MB** live view, **9,467 / 12,288** scenery) and Main from 1.25 MB to **1.02 MB** (**1.04 MB** live view) by rounding scenery coordinates/sizes to 1 mm and thinning South Ridge's redundant overlapping `meadow-clump` patches while preserving every tree, rock and deposit ([Checks on cost](../projects/resources-and-crafting-tech-design.md#checks-on-cost)). Verified with `dig` (5/5), `ridge` (9/9), `mine_ridge` (5/5) and unchanged 1×/8× tick speed.
 - [ ] What grows, washes up or is shed comes back.
 
 **Exit:** each kind of country holds something that no nearer one does, and a player who explores finds it without a list.

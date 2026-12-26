@@ -175,6 +175,7 @@ export function starterGroundAt(layout: SpatialLayout, x: number, z: number) {
   if (!surface) throw new Error('Starting content needs supported ground.');
   return { x, y: surfaceHeight(surface, x, z), z, surfaceId: surface.id };
 }
+const mm = (n: number) => Math.round(n * 1000) / 1000;
 export function starterScenery(
   seed: number,
   width: number,
@@ -198,13 +199,15 @@ export function starterScenery(
     castShadows: boolean,
     variant: number,
   ) => {
+    const rx = mm(x),
+      rz = mm(z);
     result.push({
       id: `scenery-${result.length}`,
       appearance,
       seed: seed + variant * 19,
-      position: { x, y: ground(x, z), z },
-      width: w,
-      height: h,
+      position: { x: rx, y: mm(ground(rx, rz)), z: rz },
+      width: mm(w),
+      height: mm(h),
       castShadows,
     });
   };
@@ -541,13 +544,15 @@ export function composeMainScenery(
     )
       return;
     // Unreal extends the west border at the height of the clamped terrain edge.
-    const { y } = starterGroundAt(layout, Math.max(0, x), z);
+    const rx = mm(x),
+      rz = mm(z);
+    const { y } = starterGroundAt(layout, Math.max(0, rx), rz);
     const instance = {
       id,
       appearance,
-      position: { x, y, z },
-      width: w,
-      height: h,
+      position: { x: rx, y: mm(y), z: rz },
+      width: mm(w),
+      height: mm(h),
       seed: seed + variant * 19,
       castShadows,
     };

@@ -234,7 +234,7 @@ The [spatial rules](../spatial-world.md#ground-structures-and-levels) allow stac
 
 `visit_known_manufacture` selects lots for each method in turn, so 150 methods read one bag 150 times. If opening the list becomes slow, take the stock once and compare amounts there.
 
-**The whole view of a new world** is 1.24 MB on the main map and 3.37 MB on South Ridge, counted from an export on December 25, 2026. The server refuses to start above 4 MB. South Ridge is near that, mostly from its trees, so its next large addition needs a smaller message first.
+**The whole view of a new world** was 1.25 MB (`view.json`) on the main map and 3.37 MB on South Ridge (out of the 4.19 MB server boot ceiling, `MAX_VIEW_BYTES`, and 12,201 of 12,288 `SP07` scenery records). Breakdown via `inspect_release.py` showed `meadow-clump` grass patches—not trees—made up 64.5% of South Ridge scenery (7,872 clumps vs 1,098 trees), and full IEEE-754 float precision added ~57 redundant bytes per scenery instance. Rounding scenery coordinates and dimensions to 1 mm (`landscape.ts`, `ridge.ts`, `deposits.ts`) and thinning South Ridge's overlapping `meadow-clump` patches to broader clumps on roughly half the cells (`ridge.ts`) lowered South Ridge to **2.20 MB** `view.json` (**2.23 MB** live player view, **9,467 / 12,288** scenery, `navigation/geometry.json` 3.15 → 1.98 MB) and Main to **1.02 MB** `view.json` (**1.04 MB** live player view, all 4,096 scenery preserved), with zero trees, rocks or deposits removed and 1× / 8× server tick rates unchanged (16.77 / 2.05 ms per game second).
 
 ## Experiments
 
@@ -328,7 +328,7 @@ Nothing here depends on the computer where this was built.
 
 **Cost**
 
-- A whole view of a new world is 1.24 MB on Main and 3.37 MB on South Ridge. The server refuses to start above 4 MB. Trees are most of it.
+- A whole view of a new world was 1.25 MB on Main and 3.37 MB on South Ridge (near the 4 MiB server ceiling and 12,288 `SP07` scenery limit). Grass clumps (`meadow-clump`, 7,872 of 12,201 records) and unrounded floats—not trees (1,098 records)—were most of it. Millimeter rounding plus thinning overlapping Ridge grass clumps reduced South Ridge to 2.20 MB `view.json` (2.23 MB live view, 9,467 scenery) and Main to 1.02 MB (1.04 MB live view), leaving ~2 MB and 2,821 scenery slots free before adding RCR11 resources.
 - Low walls slow only fast-forward, because everybody nearby keeps noticing each section. Two hundred is the limit. The same will hold for any large number of separate things in sight.
 - An NPC's request lists every method they know. That is why methods are taught to players only.
 

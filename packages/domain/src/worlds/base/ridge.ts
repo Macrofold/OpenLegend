@@ -423,13 +423,16 @@ export function plantRidge(
     scenery: [],
   });
   result.push(...deposits);
+  const mm = (n: number) => Math.round(n * 1000) / 1000;
   const add = (id: string, appearance: string, x: number, z: number, w: number, h: number) => {
+    const rx = mm(x),
+      rz = mm(z);
     const instance = {
       id: 'ridge-' + id,
       appearance,
-      position: { x, y: heightAt(x, z), z },
-      width: w,
-      height: h,
+      position: { x: rx, y: mm(heightAt(rx, rz)), z: rz },
+      width: mm(w),
+      height: mm(h),
       seed: Math.floor(noise(seed + 320, Math.round(x * 100), Math.round(z * 100)) * 1000000),
       castShadows: h >= 0.42,
     };
@@ -579,10 +582,13 @@ export function plantRidge(
         const h = fern ? 0.35 + 0.52 * tuft : 0.44 + (0.82 + 0.69 * lee) * tuft;
         understory.push({ id, x, z, fern, h });
       }
-      // The low layer continues between shrubs. Shrink patches in steps
-      // beside worn ground so a narrow shoulder can still carry a verge.
-      if (shape > 0.02 + (shade ? 0.18 : 0)) {
-        const size = (2.24 + swell * 1.16 + tuft * 0.48) * (shade ? 0.79 : 1);
+      // The low layer continues between shrubs. Each saved clump covers a broad
+      // meadow patch (and expands into satellites in Unreal), so placing wider
+      // clumps on roughly half the cells keeps continuous cover while staying
+      // well below SP07 (12,288 scenery) and the 4 MB initial view ceiling.
+      // Shrink patches in steps beside worn ground so narrow shoulders keep a verge.
+      if (shape > 0.52 + (shade ? 0.16 : 0)) {
+        const size = (2.65 + swell * 1.35 + tuft * 0.55) * (shade ? 0.82 : 1);
         let w = size;
         while (w > 0.32 && !clear(x, z, w * 0.55)) w *= 0.73;
         const h = (0.21 + 0.37 * swell + 0.18 * tuft) * (shade ? 0.63 : 1) * Math.min(1, w);
