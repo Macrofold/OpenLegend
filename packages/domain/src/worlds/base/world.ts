@@ -53,11 +53,21 @@ import { addItem, nextRandom, reserveEntityId } from '../../data.js';
 import { BASE_ITEM_HANDLING } from './item-handling.js';
 import { NATIVE_ITEMS, baseItemDefinitions } from './items.js';
 import { BASE_FOOD_PREPARATIONS } from './food-preparations.js';
-import { BASE_CAST_DEFINITIONS, installRiverReaches, RIVER_LINE_METHOD } from './river-fishing.js';
+import {
+  BASE_CAST_DEFINITIONS,
+  installRiverReaches,
+  RIDGE_RIVER_REACHES,
+  RIVER_LINE_METHOD,
+} from './river-fishing.js';
 import { installRecipe, installFixedTransform } from '../../declarations.js';
 import { BASE_MATERIAL_METHODS } from './material-methods.js';
 import type { PreparedBaseMaterialWorld } from './first-playable-config.js';
-import { baseResourceReservations, installBaseMaterialSources } from './material-sources.js';
+import {
+  baseResourceReservations,
+  installBaseMaterialSources,
+  installRidgeMaterialSources,
+  RIDGE_MATERIAL_SOURCES,
+} from './material-sources.js';
 import { validateSpatialExtent } from '@open-legend/spatial';
 import { learnRecipe } from '../../knowledge.js';
 import { DEFAULT_STATUS_EFFECT_POLICY } from './status-effects.js';
@@ -626,6 +636,10 @@ function buildBaseWorld(
   ])
     reserveEntityId(world, id);
   for (const source of prepared?.sources ?? []) reserveEntityId(world, source.id);
+  if (prepared?.landscape === 'ridge') {
+    for (const source of RIDGE_MATERIAL_SOURCES) reserveEntityId(world, source.id);
+    for (const reach of RIDGE_RIVER_REACHES) reserveEntityId(world, reach.id);
+  }
   world.memories = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   world.knowledge = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   const entities: Entity[] = [
@@ -1029,7 +1043,7 @@ function buildBaseWorld(
       text: 'I arrived here with basic gathering, cord-making, cooking and survival knowledge. I have no village, only a small camp and a few possessions.',
     },
   };
-  installRiverReaches(world);
+  installRiverReaches(world, prepared?.landscape === 'ridge');
   const riverMethod = installRecipe(world, RIVER_LINE_METHOD, {
     source: 'authored-world',
     profile: { id: world.profile.id, version: world.profile.version },
@@ -1070,6 +1084,7 @@ function buildBaseWorld(
     installBaseCampSuggestions(world, prepared.opening.campReservations);
     installBaseEcology(world, prepared.ecology);
     installBaseMaterialSources(world, prepared.opening, prepared.sources);
+    if (prepared.landscape === 'ridge') installRidgeMaterialSources(world);
     installMaterialMethods();
   }
   initializeIdentity(world);

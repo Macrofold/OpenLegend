@@ -85,3 +85,247 @@ export function installBaseMaterialSources(
     }
   }
 }
+
+interface RidgeLooseSource {
+  readonly id: string;
+  readonly item: 'berries' | 'raw_fiber' | 'knappable_flint' | 'wood' | 'straight_pole';
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
+  readonly quantity: number;
+  readonly workSeconds: number;
+  readonly appearance?: string;
+}
+
+/** Loose everyday supplies across South Ridge's southern valley and eastern slopes so
+ * camps outside the northwest main-map core do not face a 150 m hike for berries, reeds,
+ * flint or fallen timber. Refilling items (berries, raw_fiber) use the same 6-hour world
+ * rule in BASE_NATURAL_RESOURCES.refills as Main.
+ * docs/worlds/base/natural-resources.md#supply-against-use */
+export const RIDGE_MATERIAL_SOURCES: readonly RidgeLooseSource[] = [
+  // Berries (+6 patches, +216 berries, +24/day)
+  {
+    id: 'ridge-berries-sw',
+    item: 'berries',
+    name: 'Berry thicket',
+    x: 41,
+    z: 129,
+    quantity: 42,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  {
+    id: 'ridge-berries-south',
+    item: 'berries',
+    name: 'Berry thicket',
+    x: 94,
+    z: 136,
+    quantity: 42,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  {
+    id: 'ridge-berries-far-south',
+    item: 'berries',
+    name: 'Berry bush',
+    x: 60,
+    z: 179,
+    quantity: 30,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  {
+    id: 'ridge-berries-se',
+    item: 'berries',
+    name: 'Berry thicket',
+    x: 159,
+    z: 126,
+    quantity: 36,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  {
+    id: 'ridge-berries-east-north',
+    item: 'berries',
+    name: 'Berry bush',
+    x: 156,
+    z: 31,
+    quantity: 30,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  {
+    id: 'ridge-berries-far-east',
+    item: 'berries',
+    name: 'Berry thicket',
+    x: 180,
+    z: 129,
+    quantity: 36,
+    workSeconds: 30,
+    appearance: 'study:berry-bush-fruit-groups',
+  },
+  // Reeds and dry plant fibers (+5 patches, +240 fiber, +20/day)
+  {
+    id: 'ridge-reeds-sw',
+    item: 'raw_fiber',
+    name: 'River reeds',
+    x: 26,
+    z: 147,
+    quantity: 54,
+    workSeconds: 36,
+    appearance: 'study:reeds-river-fan',
+  },
+  {
+    id: 'ridge-reeds-far-south',
+    item: 'raw_fiber',
+    name: 'River reeds',
+    x: 45,
+    z: 167,
+    quantity: 48,
+    workSeconds: 36,
+    appearance: 'study:reeds-river-fan',
+  },
+  {
+    id: 'ridge-fiber-south',
+    item: 'raw_fiber',
+    name: 'Dry plant fibers',
+    x: 112,
+    z: 142,
+    quantity: 48,
+    workSeconds: 36,
+    appearance: 'study:dry-fiber-standing-stems',
+  },
+  {
+    id: 'ridge-fiber-east',
+    item: 'raw_fiber',
+    name: 'Dry plant fibers',
+    x: 140,
+    z: 92,
+    quantity: 48,
+    workSeconds: 36,
+    appearance: 'study:dry-fiber-standing-stems',
+  },
+  {
+    id: 'ridge-fiber-se',
+    item: 'raw_fiber',
+    name: 'Dry plant fibers',
+    x: 140,
+    z: 177,
+    quantity: 42,
+    workSeconds: 36,
+    appearance: 'study:dry-fiber-standing-stems',
+  },
+  // Loose flint (+3 patches, +42 flint)
+  {
+    id: 'ridge-flint-sw',
+    item: 'knappable_flint',
+    name: 'Unworked flint',
+    x: 84,
+    z: 139,
+    quantity: 14,
+    workSeconds: 30,
+  },
+  {
+    id: 'ridge-flint-east',
+    item: 'knappable_flint',
+    name: 'Unworked flint',
+    x: 137,
+    z: 71,
+    quantity: 14,
+    workSeconds: 30,
+  },
+  {
+    id: 'ridge-flint-ridge',
+    item: 'knappable_flint',
+    name: 'Unworked flint',
+    x: 210,
+    z: 39,
+    quantity: 14,
+    workSeconds: 30,
+  },
+  // Fallen branches (+3 patches, +108 wood) and straight poles (+2 patches, +48 poles)
+  {
+    id: 'ridge-branches-south',
+    item: 'wood',
+    name: 'Fallen branches',
+    x: 87,
+    z: 179,
+    quantity: 36,
+    workSeconds: 42,
+    appearance: 'study:fallen-wood-loose-branches',
+  },
+  {
+    id: 'ridge-branches-east',
+    item: 'wood',
+    name: 'Fallen branches',
+    x: 132,
+    z: 43,
+    quantity: 36,
+    workSeconds: 42,
+    appearance: 'study:fallen-wood-loose-branches',
+  },
+  {
+    id: 'ridge-branches-far-east',
+    item: 'wood',
+    name: 'Fallen branches',
+    x: 207,
+    z: 144,
+    quantity: 36,
+    workSeconds: 42,
+    appearance: 'study:fallen-wood-loose-branches',
+  },
+  {
+    id: 'ridge-poles-sw',
+    item: 'straight_pole',
+    name: 'Fallen straight poles',
+    x: 45,
+    z: 158,
+    quantity: 24,
+    workSeconds: 60,
+  },
+  {
+    id: 'ridge-poles-east',
+    item: 'straight_pole',
+    name: 'Fallen straight poles',
+    x: 177,
+    z: 69,
+    quantity: 24,
+    workSeconds: 60,
+  },
+];
+
+/** Fresh-world South Ridge outer gathering supplies; never called on Main or reload. */
+export function installRidgeMaterialSources(world: WorldState): void {
+  const map = spatialMap(world);
+  for (const source of RIDGE_MATERIAL_SOURCES) {
+    const definition = world.itemDefinitions[source.item];
+    if (!definition || definition.recipeId)
+      throw new Error(`Ridge source ${source.id} requires an installed native item.`);
+    if (entityGet(world.entities, source.id))
+      throw new Error(`Ridge source identity collision: ${source.id}`);
+    const point = starterGroundAt(world.map.spatial!, source.x, source.z);
+    const entity = {
+      id: source.id,
+      name: source.name,
+      ...(source.item === 'berries' || source.item === 'knappable_flint'
+        ? {}
+        : { nameForm: 'plural' as const }),
+      kind: 'resource' as const,
+      spatial: baseSpatial('object'),
+      ...(source.appearance ? { appearance: source.appearance } : {}),
+      icon: definition.icon,
+      placement: worldPlacement(point, point.surfaceId),
+      resource: {
+        definitionId: source.item,
+        quantity: source.quantity,
+        workSeconds: source.workSeconds,
+      },
+    };
+    if (
+      !canStand(map, point, entity.spatial.body) ||
+      !occupiedBodySweepClear(world, entity, point, point)
+    )
+      throw new Error(`Ridge source has no clear supported body: ${source.id}`);
+    entitySet(world.entities, entity.id, entity);
+  }
+}

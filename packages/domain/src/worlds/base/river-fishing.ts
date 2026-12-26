@@ -136,7 +136,30 @@ export const BASE_CAST_DEFINITIONS: Record<string, CastDefinition> = {
   'base:camp-reach': profile('base:camp-reach', 'Camp river reach', 180, 0.65),
   'base:far-bend': profile('base:far-bend', 'Far river bend', 240, 0.8),
 };
-export function installRiverReaches(world: WorldState): void {
+export const RIDGE_RIVER_REACHES = [
+  {
+    id: 'south-river-reach',
+    profile: 'base:far-bend',
+    quantity: 6,
+    x: 23,
+    z: 120,
+    waterX: 21,
+    description:
+      'A quiet sandy bar where the southern river widens past the willow bend; a clear line drops into the deep channel.',
+  },
+  {
+    id: 'lower-river-bend',
+    profile: 'base:far-bend',
+    quantity: 6,
+    x: 8,
+    z: 160,
+    waterX: 10,
+    description:
+      'The west bank below the southern ford; dry sand looks east across a steady, shaded pool.',
+  },
+] as const;
+
+export function installRiverReaches(world: WorldState, ridge = false): void {
   const reaches = [
     {
       id: 'camp-river-reach',
@@ -158,6 +181,7 @@ export function installRiverReaches(world: WorldState): void {
       description:
         'The river bends south past the reeds; a dry bank gives a clear line into the farther current.',
     },
+    ...(ridge ? RIDGE_RIVER_REACHES : []),
   ];
   for (const reach of reaches) {
     const stance = starterGroundAt(world.map.spatial!, reach.x, reach.z);
