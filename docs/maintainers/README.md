@@ -68,7 +68,7 @@ The [completed Rust game server record](completed/2026/rust-game-server.md) link
 
 ## Weather
 
-[Weather (WX01–WX26)](weather.md) owns delivery of the [feature specification](../features/weather/README.md) and [technical design](../projects/weather-tech-design.md), with [limits](../limits/weather.md), [bundled values](../worlds/base/weather.md) and [research](../research/weather/README.md).
+[Weather (WX01–WX30)](weather.md) owns delivery of the [feature specification](../features/weather/README.md) and [technical design](../projects/weather-tech-design.md), with [limits](../limits/weather.md), [bundled values](../worlds/base/weather.md) and [research](../research/weather/README.md).
 
 ## Acoustic stealth and physical sound
 

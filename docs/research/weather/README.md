@@ -1,11 +1,12 @@
 # Weather research
 
-What successful games and current rendering practice taught us before weather was designed. Collected December 24–25, 2026.
+What successful games and current rendering practice teach us about weather. Collected December 24–26, 2026. The last day answers Developer's first look at the finished build: snow only on tops, and wet ground like plastic.
 
-| Read                                             | For                                                                                                                    |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| [Weather in other games](games.md)               | How Valheim, Minecraft, Pax Dei and others use weather in play, what players praised and what had to be changed        |
-| [Drawing weather in Unreal](unreal-rendering.md) | Ways to draw clouds, rain, snow, wet ground, lightning, fog, wind and sound in Unreal Engine 5.9, with costs and traps |
+| Read                                                       | For                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [Weather in other games](games.md)                         | How Valheim, Minecraft, Pax Dei and others use weather in play, what players praised and what had to be changed        |
+| [Weather in the best-looking games](reference-pictures.md) | Pictures to compare ours with, what to match in each, and the ten biggest differences                                  |
+| [Drawing weather in Unreal](unreal-rendering.md)           | Ways to draw clouds, rain, snow, wet ground, lightning, fog, wind and sound in Unreal Engine 5.9, with costs and traps |
 
 Earlier collected material: [weather and fire effects playbook](../../../research/art-production/effects.md) and the [game dossiers](../../../archive/02-research/game-inspiration/README.md).
 

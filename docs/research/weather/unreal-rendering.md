@@ -4,7 +4,7 @@
 
 This page records how clouds, rain, snow, wet ground, lightning, fog, wind and weather sound can be drawn in Unreal Engine 5.9, which route was chosen for each, and what evidence supports it. The game's Unreal client runs on macOS and Windows. The technical design owns the chosen implementation. This page owns the reasons and the alternatives.
 
-**Nothing here has been built, run or measured in our game.** The evidence is web pages opened on December 24–25, 2026, and the source code and assets of the engine installed on the development Mac (5.9.0, changelist 61469031). No published timing was found for an Apple M1 Pro. Treat every number as a guide to relative cost until the matching experiment has run.
+**This page is evidence and advice, not results.** What was built and measured since is in [Weather work](../../maintainers/weather.md#measurements). The three sections on [snow on sides](#snow-on-sides-edges-and-bases), [wet surfaces without a plastic look](#wet-surfaces-without-a-plastic-look) and [ground relief](#ground-relief-and-scatter) were added on December 26, 2026 after Developer played the first build, and nothing in them has been tried. The evidence is web pages opened on December 24–26, 2026, and the source code and assets of the engine installed on the development Mac (5.9.0, changelist 61469031). No published timing was found for an Apple M1 Pro. Treat every number as a guide to relative cost until the matching experiment has run.
 
 ## How to read the evidence
 
@@ -180,6 +180,113 @@ The shared lesson is that a raised rim and slow refilling sell a footprint more 
 
 **Experiment.** Fresh snow, one crossing, a worn path and a half-melted path, at noon and by moonlight, with and without the dense mesh. If players cannot tell the two apart at normal camera height, drop the mesh.
 
+## Wet surfaces without a plastic look
+
+**The problem.** Wet paths turn into one smooth blue-grey sheet, and wet trunks and boards look coated. Our darkening is about right. The plastic comes from an even and too strong reflection of the sky, over ground whose grit we have just erased. [WX28](../../maintainers/weather.md#wx28--wet-ground-bark-and-stone-that-do-not-look-like-plastic) owns the work.
+
+**What causes it in our shaders**, strongest first. Read in the code on December 26. The estimates are **Inference**.
+
+1. **The reflection is too strong.** `OLWet` raises wet specular to 0.42 and puddles get 0.80. Epic's value for water is 0.255 (**Page**, [Epic][ue-pbr]), which our river already uses. Looking 40 degrees down, our puddles return about 6.6 percent of the sky and real water 3.0. Level ground under a camera without perspective returns it evenly, as one sheet.
+2. **One roughness everywhere.** `OLWet` takes the lower of the dry roughness and the film. Dry soil is nearly always rougher than the film, so all wet soil becomes exactly 0.62.
+3. **Too much of a path becomes puddle.** The water line sits near the average height of the ground. A simulation of our noise at full puddle level covers 22 to 34 percent of level soil, and 55 to 73 percent where there are pits. Puddles then remove 80 percent of the painted shading and 94 percent of the relief.
+4. **The sun's sparkle is gone.** `UpdateDaylight` cuts the sun's highlight by 70 percent on everything while the ground is wet, bark included. It works around the first two causes.
+5. **Bark has no variation.** `bark_material` gives it one roughness and no shading in its furrows, so wet bark is a uniform 0.60. It reflects twice what water does and darkens only to 70 percent.
+
+In the finished pictures, contrast on the path fell from 0.156 to 0.094 between dry and wet noon, and color strength from 0.30 to 0.14. Wet soil should gain color strength (**Page**, [Lagarde][lagarde-3a]).
+
+**What to do, in order.** Values marked _sourced_ have a source. The rest are starting points, **Inference**.
+
+| #   | Step                                     | Start with                                                                                                                                                                                                                                                                                                                                                                                                  | Source of the idea                                                           |
+| --- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1   | Four states: dry, soaked, edge, standing | Standing water specular 0.255 (_sourced_). Soaked soil 0.20, less in cavities. Raise the lower water line in `Shore` from 0.52 to 0.60, which leaves 2 to 4 percent cover, or 14 to 23 with pits. Flatten relief only under the deepest water (_sourced_). Keep the painted shading. Darken puddles by 0.2, not 0.46. Keep soil porosity: 0.62 halves it, and measured loam fell to 0.47 of dry (_sourced_) | [Naughty Dog][nd-wet], [Lagarde][lagarde-3b], [soil measurements][usda-soil] |
+| 2   | Roughness that varies with height        | Raised crumbs 0.80, soil 0.68, soaked low spots 0.45, standing water 0.31. Painted turf stays at 0.80 or above with specular 0.2 or less, so real blades carry the shine                                                                                                                                                                                                                                    | [Epic][ue-pbr], [Splash Damage][gears]                                       |
+| 3   | Turn lost relief into roughness          | Variance 0.159, cap 0.18 (_sourced_). As a texture import option it costs nothing while playing. Then raise the wet sun from 0.30 toward 0.7 in steps, checking noon each time                                                                                                                                                                                                                              | [JCGT paper][jcgt-aa], [Call of Duty: WWII][codww2]                          |
+| 4   | Bark                                     | Porosity 0.62, specular 0.25, roughness 0.45 in broken vertical streaks and 0.80 elsewhere, shading of about 0.5 in the furrows. Keep its relief                                                                                                                                                                                                                                                            | None found. No studio breakdown or measurement of wet bark turned up         |
+
+Then the ground itself needs [relief and litter](#ground-relief-and-scatter).
+
+**Traps.**
+
+- Keep roughness at 0.3 or above, or the search for reflections returns and costs more than the rain.
+- Step 3 does nothing until step 2 stops overwriting the roughness.
+- Turning relief into roughness costs about 0.1 ms at 1080p on a small Intel chip (**Page**, the paper). Nobody published a time on Apple graphics for any of this.
+- The engine's own option for this ignores normal maps (**Engine**, `MaterialTemplate.ush`). Use the texture import option (`TextureDefines.h`) or a few lines of our own.
+- Skip clear coat. Its reflection is fixed at twice that of water and the engine reads reflections twice.
+
+## Ground relief and scatter
+
+**The problem.** The ground is flat even when dry. Each ground piece has corners only at its rim, and turf between the grass patches is a blend of colors. [WX29](../../maintainers/weather.md#wx29--ground-with-relief-pebbles-litter-and-grass) owns the work.
+
+**What size matters.** At the usual camera one pixel covers about 0.8 cm across and 1.3 cm along the ground (**Inference**, from the player's height). Bumps of 3 to 50 cm read as shape. Anything smaller should be roughness and shading, not geometry.
+
+| #   | Technique                                       | With our limits                                                                                                                                                                             | Trap                                                                                     |
+| --- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | Small real things: clods, stones, litter, tufts | `OpenLegendScenery.cpp` already scatters instanced meshes. Start with stones of 3 to 12 cm, 4 to 8 per m² beside a path and almost none where feet go, and tufts of 10 to 25 cm along edges | They must use the same wet and snow functions, or they stay dry in the rain              |
+| 2   | Layers that meet by height                      | Extend the existing `rise` blend to turf, so soil shows between tufts instead of fading                                                                                                     | Turf needs a height. Take it from a channel already read, since no sampler is free       |
+| 3   | A finer mesh for the drawn ground near paths    | Corners every 10 cm, at most 3 to 4 cm of height, ruts 30 cm or wider, baked when the map loads                                                                                             | Drawing only. The server owns ground height, so feet and collision keep the flat surface |
+| 4   | Parallax mapping                                | Only if the low view still looks flat                                                                                                                                                       | At the usual camera 2 cm of relief shifts about 2 pixels. Cost grows with its steps      |
+
+[DICE][dice-bf] (**Page**, slide text) covered Star Wars Battlefront's scanned ground with scattered pieces of the same scans. Nixxes found sharper textures and parallax mapping insufficient for two important floors in Horizon Zero Dawn Remastered and rebuilt them as geometry (**Page**, [article][hzd-remaster]). [Call of Duty][cod-terrain] draws terrain detail from height baked per corner (**Page**). [Blending by height][height-blend] is an old and cheap method (**Page**).
+
+**Not possible here:** Nanite and its tessellation. On a Mac they need Shader Model 6, which the engine allows only from an M2 (**Engine**, `MetalRHI.cpp`), and the ground is a procedural mesh.
+
+**Not established.** No published density for scatter, no roughness measured for wet soil, gravel or grass, and nothing technical on wet ground from Remedy, Guerrilla or CD Projekt.
+
+## Snow on sides, edges and bases
+
+**The problem.** In the first build snow stops at every edge like paint. Walls, the ramp, boulders and targets stand spotless in deep snow. [WX27](../../maintainers/weather.md#wx27--snow-on-sides-edges-and-at-the-foot-of-things) owns the work.
+
+**What real snow does.** It favors tops and still reaches sides.
+
+- **Calm or light wind.** Upright road-sign plates in wet snow at about 3 m/s were roughly 12 to 20 percent covered, and plates tilted up reached 47 to 55 percent (**Page**, read off [a chart][sapporo-signs] whose angle labels disagree with its text). [Fearing][fearing]'s photographs show snow densest near the top and edges of a sign, and a light dusting on the small bumps of bark (**Page**).
+- **Wind.** On poles 30 cm thick, drifting snow left a wedge 4.5 to 11 cm deep on the windward side only, thicker lower down (**Page**, [Tsugaru plain][tsugaru]). A small upright reflector was over half covered for 262 of 819 observed hours (**Page**, [reflector tests][sapporo-reflectors]).
+- **Bases.** Wind scoops snow out in front of and beside a building and piles it deep behind. Drifting begins near 8 mph, 3.6 m/s (**Page**, [Canadian building digest][drift-digest]).
+- **Falling off.** Five of seven observed falls from bridges came at 0 °C or warmer (**Page**, [Hokkaido][sapporo-falls]).
+
+**Ways to draw it, most useful first.** No source gave a time in milliseconds. Costs are **Inference**.
+
+| #   | Technique                           | Fixes                      | How, with what we have                                                                                                                           | Cost                       | Trap                                                                           |
+| --- | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------ |
+| 1   | A lip of snow that thins downward   | The ruler-straight edge    | Read the shelter picture just inside the wall. Its height minus this point is the distance below the top. Whiten an uneven strip, shade under it | 2 to 4 reads, steep pixels | A steep slope can pass for a lip. Use it only on faces that are nearly upright |
+| 2   | Dust on sides                       | Spotless faces             | The surface's **detail** normal and grain, instead of the smooth shape                                                                           | Near zero                  | Sent through `OLSnowShare`, weak values are cut to 0                           |
+| 3   | A bank at the foot                  | Things look pasted on      | Read the ground height just outside the wall. Higher downwind, lower upwind, broken by grain                                                     | 1 to 2 reads               | An even white skirt looks fake                                                 |
+| 4   | Plaster that is remembered          | A blizzard leaves no trace | One more shared vector: the direction and amount of snow driven by past wind                                                                     | Near zero                  | It must not turn with today's wind                                             |
+| 5   | Real snow caps and drifts as meshes | Flat outline from low down | Opaque pieces made ahead of time for ramps, big boulders and walls                                                                               | Vertices and shadows       | Pushing vertices outward splits hard corners                                   |
+| 6   | Softer shelter edge and wind shadow | Hard dry border            | `OLOpenSky` mostly does this. Add one read upwind                                                                                                | A few reads                | Flat plateaus without grain                                                    |
+
+[Company of Heroes 2][coh2] draws its side snow from a top-down picture and breaks the edge with noise, and found painted snow nearly as good as real caps from its high camera (**Page**, slide text). That supports 1 to 4 for our usual camera, and 5 only for the low one. [Ohlsson][ohlsson] adds noise of 0 to 0.4 to the slope before testing it (**Page**). [Slime Rancher 2][slime] makes its snow meshes offline (**Page**). God of War (2018) places snow decals at the edges and corners of objects (**Notes**, [frame analysis][gow-frame]).
+
+**Where it goes in our shaders.** Three separate paths need it, and changing one leaves the others clean:
+
+- Walls, ramp and boulders use `OLGroundWeather`.
+- Trunks use `OLBarkWeather`, which has no shelter picture. Give it the foot and ledge parts only, because a height read beside a trunk misses it.
+- Targets, signposts, barrels, people and animals use `OLCoat`, which looks only at the smooth normal. It needs the world position, and the object's foot and top height as primitive data. Slots 0 and 1 are taken.
+
+A starting point for the first, **Inference** and untested:
+
+```hlsl
+float2 q = abs(N.x) > abs(N.y) ? P.yz : P.xz;    // The present grain coordinates smear on upright faces.
+float Below = OLRoofHeight(/* P.xy - N.xy * 2 texels */) - P.z;
+float Lip   = clamp(Depth * (.5 + g), 1, 12);     // cm, g is the side grain read at q
+float Rim   = (1 - smoothstep(.6 * Lip, Lip, Below)) * (1 - smoothstep(.15, .30, N.z));
+float Ledge = smoothstep(.25, .55, Detail.z);     // the detail normal
+float Dust  = .4 * g * smoothstep(-.64, -.17, N.z);
+float Side  = max(Rim, max(Ledge * .8, Dust)) * Cover * Open;
+Snow = 1 - (1 - Snow) * (1 - Side);               // Combine after OLSnowShare, never through it.
+```
+
+For the foot, fade over about 1.5 times the snow depth, 3 to 30 cm. For plaster, build it up while snow falls in more than about 3 m/s ([a field study][accretion] saw it above that, **Page**, abstract), clear it as surfaces reach 0 °C, and start at 40 to 80 percent toward the wind, 10 percent on the flanks and none behind.
+
+**Traps.**
+
+- **Do not overdo it.** In calm snow keep walls 5 to 20 percent covered, mostly within a hand's width of the top, on ledges and at the foot. White walls belong to the windward side after a storm.
+- The existing gale term is multiplied by present snowfall, so it vanishes when the flakes stop. At middling grain it gives about 4 percent at 7 m/s and 80 at 10 m/s.
+- The shelter picture holds terrain, structures and scenery. Loose items and leaves are missing from it.
+- Keep added snow meshes opaque. Holes cut in the pixel shader, and depth written there, slow Apple graphics (**Page**, [Apple][apple-hsr]).
+- Skip tessellation. Ragnarök uses it for ground that deforms, not for walls. Skip full-screen snow, which cannot tell one material from another.
+
+**Not established.** No technical source was found for how Red Dead Redemption 2, Horizon, Battlefront, Ghost of Tsushima, The Division or Days Gone put snow on sides.
+
 ## Lightning and flash safety
 
 **Chosen.** Build each bolt on the processor by repeatedly splitting a line and pushing the midpoint sideways, with smaller branches, then draw it as thin glowing strips that face the camera. Drive the light, sky and cloud glow of a strike from one smooth curve.
@@ -331,41 +438,52 @@ Paths are relative to the engine's `Engine` folder. Defaults are the engine's ow
 
 "Page" means opened. Everything seen only in search excerpts is marked in the text above.
 
-| Subject   | Source                                                                                                     | Grade and use                                                                |
-| --------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Engine    | [5.9 release notes][ue-notes], [announcement][ue-announce]                                                 | Page, Epic                                                                   |
-| Clouds    | [Volumetric cloud component][ue-cloud], [cloud material][ue-cloud-mat]                                     | Page, Epic. Settings and advice                                              |
-| Clouds    | [Nubis, Evolved][nubis]                                                                                    | Page, Guerrilla. PlayStation 4 budget                                        |
-| Clouds    | [Notes on the Horizon superstorm talk][superstorm]                                                         | Notes by an attendee. Stencils, flash position, optimization steps           |
-| Clouds    | [A project's volumetric sky change][its-history]                                                           | Page, one project's record                                                   |
-| Rain      | [Lagarde, dynamic rain part A][lagarde-2a], [part B][lagarde-2b]                                           | Page, the developer. Console timings and amounts                             |
-| Rain      | [fxguide, game environments][fxguide]                                                                      | Page, article on the same production                                         |
-| Rain      | [WorldWeatherPlugin][worldweather], [precipitation change][ww-pr3], [release record][ww-pr15]              | Page, the author. Capture and particle timings, traps. No license file       |
-| Rain      | [AI tools for Niagara][cosindra]                                                                           | Page, vendor marketing. Background only                                      |
-| Niagara   | [Niagara toolset Python reference][ue-niagara-py]                                                          | Page, Epic                                                                   |
-| Shelter   | [Scene capture overhead thread][capture-thread]                                                            | Page, one forum user's account                                               |
-| Wetness   | [Lagarde, wet surfaces][lagarde-3b]                                                                        | Page, the developer. Model and code                                          |
-| Snow      | [Rendering of Rise of the Tomb Raider][rottr]                                                              | Page, independent frame analysis                                             |
-| Snow      | [Labs R&D, SIGGRAPH 2015 slides][labs]                                                                     | Page, slide outline only                                                     |
-| Snow      | [God of War Ragnarök's snow][ragnarok-snow]                                                                | Page, interview with its programmer                                          |
-| Snow      | [Advances in Real-Time Rendering 2020][advances-2020]                                                      | Page, abstract only                                                          |
-| Snow      | [RDR2 rendering overview][rdr2]                                                                            | Notes, secondary                                                             |
-| Snow      | [Deliot and Belcour, glints][glints]                                                                       | Page, authors' summary                                                       |
-| Lightning | [Procedural lightning generator][bevy-lightning]                                                           | Page, author's own claim                                                     |
-| Lightning | [What is lightning?][nws]                                                                                  | Page, US National Weather Service                                            |
-| Safety    | [WCAG 2.3.1 explained][wcag], [Xbox guideline 118][xag118], [archived version][xag118-old]                 | Page, W3C and Microsoft                                                      |
-| Safety    | [Games with settings that reduce flashing][flash-games]                                                    | Notes, secondary list                                                        |
-| Sound     | [Fineberg and colleagues, thunder synthesis][thunder]                                                      | Page, full paper. Recipe and listening test                                  |
-| Sound     | [Liu, Cheng and Tong, rain sound][rain-sound]                                                              | Page, abstract only                                                          |
-| Sound     | [Rain, from Designing Sound][farnell-rain]                                                                 | Page, wiki port of Andy Farnell's recipe                                     |
-| Sound     | [stormsynth][stormsynth]                                                                                   | Page, small untested project. Reading only                                   |
-| Sound     | [MetaSound builder][ue-metasound]                                                                          | Page, Epic                                                                   |
-| Wind      | [Vorticles in Ghost of Tsushima][vorticles]                                                                | Page, interview with its programmer                                          |
-| Wind      | [Wind in God of War][gow-wind]                                                                             | Page, short article. Approach only                                           |
-| Fog       | [Volumetric fog][ue-fog], [Local Fog Volumes][ue-lfv]                                                      | Page, Epic. Timings and limits                                               |
-| Rainbow   | [Laven, optics of rainbows and fogbows][laven]                                                             | Page, specialist                                                             |
-| Packs     | [Ultra Dynamic Sky listing][uds], [manual][uds-manual]                                                     | Page, vendor                                                                 |
-| Packs     | [Fab license agreement][fab-eula], [license overview][fab-licenses], [distribution question][fab-question] | Page. Summary read, not the full agreement. The forum question is unanswered |
+| Subject   | Source                                                                                                                                                          | Grade and use                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Engine    | [5.9 release notes][ue-notes], [announcement][ue-announce]                                                                                                      | Page, Epic                                                                   |
+| Clouds    | [Volumetric cloud component][ue-cloud], [cloud material][ue-cloud-mat]                                                                                          | Page, Epic. Settings and advice                                              |
+| Clouds    | [Nubis, Evolved][nubis]                                                                                                                                         | Page, Guerrilla. PlayStation 4 budget                                        |
+| Clouds    | [Notes on the Horizon superstorm talk][superstorm]                                                                                                              | Notes by an attendee. Stencils, flash position, optimization steps           |
+| Clouds    | [A project's volumetric sky change][its-history]                                                                                                                | Page, one project's record                                                   |
+| Rain      | [Lagarde, dynamic rain part A][lagarde-2a], [part B][lagarde-2b]                                                                                                | Page, the developer. Console timings and amounts                             |
+| Rain      | [fxguide, game environments][fxguide]                                                                                                                           | Page, article on the same production                                         |
+| Rain      | [WorldWeatherPlugin][worldweather], [precipitation change][ww-pr3], [release record][ww-pr15]                                                                   | Page, the author. Capture and particle timings, traps. No license file       |
+| Rain      | [AI tools for Niagara][cosindra]                                                                                                                                | Page, vendor marketing. Background only                                      |
+| Niagara   | [Niagara toolset Python reference][ue-niagara-py]                                                                                                               | Page, Epic                                                                   |
+| Shelter   | [Scene capture overhead thread][capture-thread]                                                                                                                 | Page, one forum user's account                                               |
+| Wetness   | [Lagarde, wet surfaces, theory][lagarde-3a], [model][lagarde-3b]                                                                                                | Page, the developer. Model and code                                          |
+| Wetness   | [Naughty Dog, special materials][nd-wet]                                                                                                                        | Page, slide text of a Korean translation                                     |
+| Wetness   | [Epic, physically based materials][ue-pbr], [Splash Damage, Gears Tactics materials][gears]                                                                     | Page                                                                         |
+| Wetness   | [JCGT 2021, specular antialiasing][jcgt-aa], [Call of Duty: WWII materials][codww2]                                                                             | Page, paper and course notes. Constants and timing                           |
+| Wetness   | [USDA soil table][usda-soil], [Jensen and others, wet materials][jensen-wet]                                                                                    | Page. Dry and wet brightness of soil, and why wet things darken              |
+| Ground    | [DICE, photogrammetry][dice-bf], [Call of Duty terrain][cod-terrain], [height blending][height-blend]                                                           | Page                                                                         |
+| Ground    | [Horizon Zero Dawn Remastered][hzd-remaster]                                                                                                                    | Page, the developer's article                                                |
+| Snow      | [Rendering of Rise of the Tomb Raider][rottr]                                                                                                                   | Page, independent frame analysis                                             |
+| Snow      | [Labs R&D, SIGGRAPH 2015 slides][labs]                                                                                                                          | Page, slide outline only                                                     |
+| Snow      | [God of War Ragnarök's snow][ragnarok-snow]                                                                                                                     | Page, interview with its programmer                                          |
+| Snow      | [Advances in Real-Time Rendering 2020][advances-2020]                                                                                                           | Page, abstract only                                                          |
+| Snow      | [RDR2 rendering overview][rdr2]                                                                                                                                 | Notes, secondary                                                             |
+| Snow      | [Deliot and Belcour, glints][glints]                                                                                                                            | Page, authors' summary                                                       |
+| Snow      | [Company of Heroes 2 rendering][coh2]                                                                                                                           | Page, slide text only                                                        |
+| Snow      | [Ohlsson, snow accumulation in real time][ohlsson], [Fearing, computer modelling of fallen snow][fearing]                                                       | Page, papers with figures                                                    |
+| Snow      | [Slime Rancher 2 snow][slime], [God of War frame analysis][gow-frame]                                                                                           | Page, article. Notes, third-party analysis                                   |
+| Snow      | [Signs][sapporo-signs], [reflectors][sapporo-reflectors], [falls from bridges][sapporo-falls], [poles][tsugaru], [accretion][accretion], [drifts][drift-digest] | Page, field measurements. The accretion study is its abstract only           |
+| Snow      | [Apple, hidden surface removal][apple-hsr]                                                                                                                      | Page, talk transcript                                                        |
+| Lightning | [Procedural lightning generator][bevy-lightning]                                                                                                                | Page, author's own claim                                                     |
+| Lightning | [What is lightning?][nws]                                                                                                                                       | Page, US National Weather Service                                            |
+| Safety    | [WCAG 2.3.1 explained][wcag], [Xbox guideline 118][xag118], [archived version][xag118-old]                                                                      | Page, W3C and Microsoft                                                      |
+| Safety    | [Games with settings that reduce flashing][flash-games]                                                                                                         | Notes, secondary list                                                        |
+| Sound     | [Fineberg and colleagues, thunder synthesis][thunder]                                                                                                           | Page, full paper. Recipe and listening test                                  |
+| Sound     | [Liu, Cheng and Tong, rain sound][rain-sound]                                                                                                                   | Page, abstract only                                                          |
+| Sound     | [Rain, from Designing Sound][farnell-rain]                                                                                                                      | Page, wiki port of Andy Farnell's recipe                                     |
+| Sound     | [stormsynth][stormsynth]                                                                                                                                        | Page, small untested project. Reading only                                   |
+| Sound     | [MetaSound builder][ue-metasound]                                                                                                                               | Page, Epic                                                                   |
+| Wind      | [Vorticles in Ghost of Tsushima][vorticles]                                                                                                                     | Page, interview with its programmer                                          |
+| Wind      | [Wind in God of War][gow-wind]                                                                                                                                  | Page, short article. Approach only                                           |
+| Fog       | [Volumetric fog][ue-fog], [Local Fog Volumes][ue-lfv]                                                                                                           | Page, Epic. Timings and limits                                               |
+| Rainbow   | [Laven, optics of rainbows and fogbows][laven]                                                                                                                  | Page, specialist                                                             |
+| Packs     | [Ultra Dynamic Sky listing][uds], [manual][uds-manual]                                                                                                          | Page, vendor                                                                 |
+| Packs     | [Fab license agreement][fab-eula], [license overview][fab-licenses], [distribution question][fab-question]                                                      | Page. Summary read, not the full agreement. The forum question is unanswered |
 
 [ue-notes]: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes
 [ue-announce]: https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274
@@ -376,6 +494,18 @@ Paths are relative to the engine's `Engine` folder. Defaults are the engine's ow
 [its-history]: https://github.com/tonypulsinelli/its-history/pull/232
 [lagarde-2a]: https://seblagarde.wordpress.com/2012/12/27/water-drop-2a-dynamic-rain-and-its-effects/
 [lagarde-2b]: https://seblagarde.wordpress.com/2013/01/03/water-drop-2b-dynamic-rain-and-its-effects/
+[lagarde-3a]: https://seblagarde.wordpress.com/2013/03/19/water-drop-3a-physically-based-wet-surfaces/
+[nd-wet]: https://www.slideshare.net/slideshow/4-4-special-case-materials-moss-wetness-glass/64946164
+[ue-pbr]: https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine
+[gears]: https://80.lv/articles/how-splash-damage-built-efficient-material-systems-for-gears-tactics
+[jcgt-aa]: https://www.jcgt.org/published/0010/02/02/paper-lowres.pdf
+[codww2]: https://realtimerendering.com/advances/s2018/MaterialAdvancesInWWII-course_notes.pdf
+[usda-soil]: https://infosys.ars.usda.gov/WindErosion/publications/Andrew_pdf/1550.pdf
+[jensen-wet]: https://groups.csail.mit.edu/graphics/pubs/wet_materials_egwr99.pdf
+[dice-bf]: https://www.slideshare.net/slideshow/photogrammetry-and-star-wars-battlefront/60185500
+[cod-terrain]: https://advances.realtimerendering.com/s2023/Etienne%28ATVI%29-Large%20Scale%20Terrain%20Rendering%20with%20notes%20%28Advances%202023%29.pdf
+[height-blend]: https://gamedeveloper.com/programming/advanced-terrain-texture-splatting
+[hzd-remaster]: https://blog.playstation.com/2024/10/17/horizon-zero-dawn-remastered-a-deep-dive-into-its-enhancements/
 [lagarde-3b]: https://seblagarde.wordpress.com/2013/04/14/water-drop-3b-physically-based-wet-surfaces/
 [fxguide]: https://www.fxguide.com/fxfeatured/game-environments-partb/
 [worldweather]: https://github.com/draquel/WorldWeatherPlugin
@@ -390,6 +520,18 @@ Paths are relative to the engine's `Engine` folder. Defaults are the engine's ow
 [advances-2020]: https://advances.realtimerendering.com/s2020/index.html
 [rdr2]: https://vectree.io/c/rdr2-rage-rendering-pipeline
 [glints]: https://ggx-research.github.io/publication/2023/06/09/publication-glints.html
+[coh2]: https://www.slideshare.net/proyZ/daniel-barrero-coh2renderingtech
+[ohlsson]: https://ep.liu.se/ecp/013/007/ecp01307.pdf
+[fearing]: https://graphics.stanford.edu/courses/cs448-01-spring/papers/fearing.pdf
+[slime]: https://gamedeveloper.com/design/slime-rancher-2-snow-particle-effects
+[gow-frame]: https://www.mamoniem.com/behind-the-pretty-frames-god-of-war/
+[tsugaru]: https://www.cambridge.org/core/services/aop-cambridge-core/content/view/AFD03DC467B87764898F7417DCC2C659/S0260305500011423a.pdf/areal-investigation-of-drifting-snow-on-tsugaru-plain-japan.pdf
+[sapporo-signs]: https://proceedings-sapporo2002.piarc.org/en/pdf/doc_pdf/communications/VI205e.pdf
+[sapporo-reflectors]: https://proceedings-sapporo2002.piarc.org/en/pdf/doc_pdf/communications/VI180e.pdf
+[sapporo-falls]: https://proceedings-sapporo2002.piarc.org/en/pdf/doc_pdf/communications/VI171e.pdf
+[accretion]: https://www.jstage.jst.go.jp/article/aijs/76/659/76_659_45/_article/-char/en
+[drift-digest]: https://web.mit.edu/parmstr/Public/NRCan/CanBldgDigests/cbd146_e.html
+[apple-hsr]: https://developer.apple.com/videos/play/wwdc2020/10632
 [bevy-lightning]: https://github.com/greysquirr3l/bevy_procedural_lightning
 [nws]: https://www.weather.gov/mlb/what_is_lightning
 [wcag]: https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html

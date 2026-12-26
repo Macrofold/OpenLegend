@@ -23,8 +23,12 @@ The aim is a landscape that looks and sounds different in every condition and st
 
 ## Wet and snowy surfaces
 
-- Rain darkens and glosses soil, stone, bark, timber, leaves and cloth, each in its own way. Hollows in open ground collect puddles that shine and ripple while rain falls. Surfaces dry gradually and puddles go last.
-- Snow gathers on what faces up: ground, branches, roofs, rocks and logs. It thickens from a dusting to a covering that softens small shapes. Steep and sheltered faces stay bare. Melting starts in patches.
+Developer asked for the marked (†) points on December 26, 2026, after playing the first build. They are targets and are [not built yet](../../maintainers/weather.md#realism).
+
+- Rain darkens and glosses soil, stone, bark, timber, leaves and cloth, each in its own way. † Wet ground shows its grit: water shines in the low parts and high grains stay matt. Nothing wet looks like plastic or one smooth sheet. Hollows in open ground collect puddles that shine and ripple while rain falls. Surfaces dry gradually and puddles go last.
+- Snow gathers most on what faces up: ground, branches, roofs, rocks and logs. It thickens from a dusting to a covering that softens small shapes. Melting starts in patches.
+- † Sides hold some snow too: an uneven lip below a top edge, dust on ledges and rough parts, a bank at the foot, and a plastered face toward the wind after a blizzard. Steep faces hold far less than level ground, and places under a roof stay bare.
+- † The ground itself has relief, pebbles, litter and grass, also on a dry day. It never reads as one flat color.
 - Ground under a roof stays dry and bare. The edge between is visible.
 - People and animals leave tracks in snow that match their actual movement. New snow fills them.
 - People look wet when they are wet, and snow settles lightly on people standing in it.
@@ -77,6 +81,8 @@ If the client has no weather information, it keeps the last known sky and says n
 | Watch a storm arrive from clear sky without touching anything      | The player predicts rain before it falls                                                                                      |
 | Two clients watch one storm                                        | Both report the same strikes at the same moments and places                                                                   |
 | Turn on soft flashes and reduce motion                             | Weather still reads clearly. No bright full-screen flash. No strong sway                                                      |
+| † Ramp, wall, boulder, target and trunk in deep snow               | No side is spotless, no edge is ruler-straight, and calm snow leaves most of a wall visible                                   |
+| † A bare path at noon and under cloud, dry and wet                 | Grit and small stones show. Wet is darker than dry and shines only in places                                                  |
 | Snowfall, tracks, thaw                                             | Ground whitens gradually, tracks appear and fill, bare patches return, wet ground remains                                     |
 | Every quality level during heavy rain                              | Same meaning, no rain indoors, and frame time within the [recorded budget](../../projects/weather-tech-design.md#performance) |
 

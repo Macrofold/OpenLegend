@@ -1,8 +1,8 @@
 # Weather — technical design
 
-| Status      | Current progress                                                                           | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Built on the server and in the Mac client, with one [experiment](#experiments) still open. | 2026-12-25   |
+| Status      | Current progress                                                                                                                  | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Built on the server and in the Mac client. Snow and wet surfaces need [a more realistic look](../maintainers/weather.md#realism). | 2026-12-26   |
 
 How the [weather feature](../features/weather/README.md) is built. The feature pages own behavior, [Bundled-world weather](../worlds/base/weather.md) owns the numbers and words, and [Weather limits](../limits/weather.md) owns every bound. [Rendering research](../research/weather/unreal-rendering.md) holds the evidence and the rejected alternatives for each visual choice.
 
@@ -200,7 +200,7 @@ One orthographic depth capture of terrain, structures and scenery looks straight
 
 ### Surfaces
 
-`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The engine searches the picture for reflections on everything smoother than 0.6. On wet ground that cost more than the rain itself, and from the usual high camera it smeared a person at a puddle into a brown block. `AOpenLegendScene::ShowMist` therefore lowers the limit to 0.3 as the ground gets wet. Only the river is smoother than that, so it keeps its reflections, and puddles only shine. The sun itself shines less on wet ground, because a camera without perspective sees all level ground mirror it at once around noon, and wet earth then looked paler than dry. Turf never counts as a puddle. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
+`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. That leaves every steep side clean, and one film of water per surface looks like plastic. [WX27 and WX28](../maintainers/weather.md#realism) replace both. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The engine searches the picture for reflections on everything smoother than 0.6. On wet ground that cost more than the rain itself, and from the usual high camera it smeared a person at a puddle into a brown block. `AOpenLegendScene::ShowMist` therefore lowers the limit to 0.3 as the ground gets wet. Only the river is smoother than that, so it keeps its reflections, and puddles only shine. The sun itself shines less on wet ground, because a camera without perspective sees all level ground mirror it at once around noon, and wet earth then looked paler than dry. Turf never counts as a puddle. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
 
 **People, animals and things** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. Barrels, targets, dropped items, scanned rocks and the dead wear the same coat, but take their share from the wet or snow on the ground around them. Each rock carries the height of the river's surface, so the coat ends at the water. Leafy bushes go without, because the coat would fill the gaps between their leaves. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
 
@@ -286,10 +286,93 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 
 ## Project resync
 
-**Last resync** December 25, 2026.
+**Last resync** December 26, 2026. Written so that someone with no other context can continue.
 
-**Agreed outcome.** Complete weather for the bundled world: changing sky, rain, snow, wind, fog, thunderstorms, survivable effects on people, fires, hearing and sight, and full Unreal picture and sound. Developer chose survivable effects, occasional cold spells, and strikes that rarely hurt.
+**Agreed outcome.** Complete weather for the bundled world: changing sky, rain, snow, wind, fog, thunderstorms, survivable effects on people, fires, hearing and sight, and full Unreal picture and sound. Developer chose survivable effects, occasional cold spells, and strikes that rarely hurt. On December 26 Developer added the next goal: make weather and the ground it falls on as realistic as possible, at reasonable speed and with sound code.
 
-**State.** See the [tracker](../maintainers/weather.md). Nothing is pushed.
+### Current state and next action
 
-**Pitfalls.** The usual camera looks down about 45 degrees and shows no sky, so an effect that only changes the sky is invisible in ordinary play. The game clock runs 60 times real time, so gusts and thunder use real seconds. The stock cloud material's coverage range is narrow and negative values are normal. The ambient cubemap does not darken by itself. A material reads at most two collections. Terrain is a procedural mesh with no distance field.
+| Part            | State                                                                                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server          | Done and measured. No known faults                                                                                                                                                                                                                                                                |
+| Client          | Works in play. Snow on sides, wet ground and dry ground look fake: [WX27 to WX30](../maintainers/weather.md#realism), **next**, not started                                                                                                                                                       |
+| Sound           | Built, never heard by a person: [WE6](#experiments)                                                                                                                                                                                                                                               |
+| Balance         | Waits for a person to play the 14-day cycle: [WX19](../maintainers/weather.md#delivery). In a week without a fire the player is Freezing from day 5 about 14:00 to day 7 about 07:00, and no NPC lit one                                                                                          |
+| Real AI choices | NPCs are offered real roofs and fires. Whether a live model picks them sensibly is untested, because the runs spent nothing on AI                                                                                                                                                                 |
+| Branch          | Continue on `weather-realism`, checked out at `/Volumes/OLWeather0449/checkout`. It starts from the end of `claude/kind-darwin-06c6c8`, which left `0449f1963`. Nothing is pushed or merged                                                                                                       |
+| Newer `main`    | `30d9eacbc` adds felling, stone walls and workshops. A trial merge on December 26 conflicts in 24 files. The large ones are `import_current_art.py` (289 lines), `OpenLegendScene.h` (147), `packages/protocol/src/index.ts` (80) and `OpenLegendScenery.cpp` (42). The rest are a few lines each |
+
+**Work order for the look.** First the reflection and roughness steps of WX28. They need only shader edits and are the strongest cause of the plastic look: wet ground reflects about twice as much sky as real water. Then the relief and litter of WX29, then WX27, then WX30. One visible change at a time, each with **Before | After** from the same views.
+
+**Merge `main` after this work, not before.** The build folder on the drive holds art imported before `main` gained felling and workshops, so a merged checkout needs a full new import first. Until then keep new shader code in `WeatherSurface.ush` or a new `.ush` file, and new ground pieces in a file of their own. That keeps the merge from growing.
+
+### Learnings so far
+
+**The picture**
+
+- The usual camera looks steeply down and shows no sky, so an effect that only changes the sky is invisible in ordinary play. It has no perspective either, so all level ground mirrors the sun or sky at once. That is why one constant roughness reads as plastic, and why the sun now shines less on wet ground.
+- Judge the finished picture before any number. Several faults that all numbers passed were obvious at a glance: a person drawn as a brown block in a puddle, streaks with two ghosts, black shapes around dry plants, a scar nobody could see.
+- Anything thinner than two pixels breaks into dots or crawls. Fine rings and grain fade with distance.
+- Rain and snow are drawn after the engine smooths the picture over several frames. Before that, they lost half their strength in motion and looked right only when paused. **Always check moving things with the game running.**
+- Snow is kept darker than real snow (0.57, 0.62, 0.70), because the game's exposure is fixed and flakes must still show against it.
+- Below roughness 0.3 the engine searches the picture for reflections. On wet ground that cost 5.3 ms, more than the rain.
+- Cloud shadows cost a quarter of each frame until their map was made small. Measure before blaming weather: smoothing alone takes 28 ms and the game runs at 10 to 14 frames a second on this Mac on a clear day too.
+- Three surface paths exist: `OLGroundWeather`, `OLBarkWeather` and leaves, and the `OLCoat` overlay for people, animals and props. A change to one leaves the others as they were.
+- Metal allows 16 samplers and the ground uses all of them. Weather pictures are read with `Load`. A new ground texture must share a sampler or replace something.
+- `OLDry` returns early on a dry day so that a clear day costs and looks as before. Changes to dry ground belong in `OutdoorSurface.ush`, not in the weather file.
+- `OpenLegendGust` exists twice, in `WeatherSurface.ush` and `OpenLegendWeather.cpp`. Change both. Its waves and the shared clock must keep wrapping without a jump.
+
+**The engine**
+
+- The game clock runs 60 times real time, so gusts and thunder use real seconds.
+- The stock cloud material's coverage range is narrow and negative values are normal. The ambient cubemap does not darken by itself. A material reads at most two collections.
+- Terrain, rocks and walls are procedural meshes: no Nanite, no distance field, no virtual texture, and a ray misses the 19 of 25 ground pieces built as sloped solids unless it tests simple shapes. The project also has Lumen, Nanite and automatic exposure off.
+- A client in the background makes no sound.
+- The hearing and sight guides ignore slopes and roofs. That predates weather and is its own [gap](../maintainers/weather.md).
+
+**The tools**
+
+- One local Unreal client at a time, always in the background. `play.py` waits its turn. Never close another session's client, cache server, database or drive.
+- Editing one shared file must not rebuild everything. `build.sh` puts back the shared header settings that Unreal rewrites, skips its last Xcode step, and copies files only when their content changed. Without that each C++ build took about 20 minutes on a busy Mac.
+- Use the private Zen cache in `env.sh`. The default one shut down another session's cache server.
+- A world cannot be edited by hand. The server refuses rules that differ from the ones it saved. Make a fresh one with `world-weather.sh`.
+- The server gives a database query 5 seconds and then fails to start on a busy Mac (`E57014`). `film.sh` retries. `patient.sh` makes a copy without that limit, for pictures only and never for timing.
+- A Lab copy of a world fails with 503 unless the database has the synced art catalogue.
+- The game shows nothing until graphics pipelines compile. For pictures the scripts turn that off. `timing.sh` leaves it on, because a stutter would spoil the numbers.
+- `ol.camera reset` pulls back further than the first view of a session, so reset before every "usual" picture.
+- The internal disk is nearly full (10.7 GB free on December 26) and Unreal's memory overflow grows there. Pictures and timings refuse to start below 8 GB. If the disk runs out, stop and tell Developer.
+- Local `.env` points at a plain-HTTP server on port 3210, while the Rust server accepts only HTTPS for a real sign-in. The scripts use local mode instead.
+- Unreal itself sometimes crashes at start inside its memory tracker on this Mac. `main` records it since `c228ea3b7`. Start again.
+- `regenerate_art.py` calls the importer's builders by name. `main` renamed `make_fire_materials` to `make_noise_materials` and added more, so its `GROUPS` need an update after a merge.
+
+### How to change and check the look
+
+Everything heavy lives on the drive `/Volumes/OLWeather0449`. If it is missing, open `/Volumes/Extreme SSD 1/openlegend-weather-0449f1963/OLWeather0449.sparseimage`. The same scripts are in S3 as the [tools release](../../art-direction/studies/2026-12-26-weather/README.md#get-the-files). On December 26 a fresh world, the game and a ground shader rebuild (2 minutes 15 seconds) all worked from that checkout. A C++ build from it was not tried.
+
+```sh
+export REPO=/Volumes/OLWeather0449/checkout          # Always set it. The default is the first, retired worktree.
+source /Volumes/OLWeather0449/tools/env.sh
+(cd $REPO && pnpm install --frozen-lockfile)         # Only in a new checkout.
+
+$OLW/tools/build.sh art terrain                      # After a shader or material edit. Groups are in regenerate_art.py.
+$OLW/tools/build.sh cpp                              # After a C++ edit.
+$OLW/tools/build.sh editor && $OLW/tools/build.sh cook   # After adding or removing an asset.
+
+$OLW/tools/world-weather.sh NAME                     # A fresh world, in the background. Use a new NAME each time.
+grep -o "ol_weather_[0-9a-f]*" $OLW/logs/world-NAME.log | head -1    # Its database.
+WORLD=NAME $OLW/tools/take.sh defects DATABASE $OLW/app/Mac/OpenLegend.app $OLW/server-patient/final-3
+echo q > $OLW/run/NAME.in                            # Stops the world and drops its database.
+```
+
+- `take.sh NAME` runs `tools/scripts/NAME.txt` and writes to `frames/NAME`. `defects` and `bark` hold the 24 fixed views. A take needs about three minutes and writes over the last one. For each new build, copy the script under a new name and change the folder inside it.
+- `timing.sh NAME APP WORLD DATABASE` times rain, blizzard, lying snow and wet ground in sun, each against the clear spells on both sides of it. It waits for a calm Mac, prints milliseconds and keeps them in `frames/timing-NAME`. To judge a change, time `build-1600` and the new build one after the other in the same world. The older `gpu_round.sh` no longer runs, because the database of its world is gone.
+- `upload.sh FOLDER ASSET_ID "TITLE" INDEX` keeps a finished folder of our own pictures privately in S3 and writes the index that belongs in Git. Run it again after an interruption. If the sign-in has expired, keep the folder on the drive and upload it later.
+- [`ol.Weather`](#displayed-weather) sets any weather, `ol.timeofday HOUR` the light, and `ol.camera YAW PITCH DISTANCE HEIGHT FOV` a low view of the player.
+- `/Volumes/OLWeather0449/app/build-1600/OpenLegend.app` is the build Developer saw. Keep it for **Before**.
+
+### References in use
+
+- [Evidence in S3](../../art-direction/studies/2026-12-26-weather/README.md): pictures, films, sounds, timings and tools, with the command that restores them.
+- Research: [snow on sides](../research/weather/unreal-rendering.md#snow-on-sides-edges-and-bases), [wet surfaces](../research/weather/unreal-rendering.md#wet-surfaces-without-a-plastic-look), [ground relief](../research/weather/unreal-rendering.md#ground-relief-and-scatter), [reference pictures](../research/weather/reference-pictures.md).
+- Results: [tracker](../maintainers/weather.md#measurements). Fixed faults and their causes: [December 25](../changelog/detailed/2026-12-25.md).
+- [Client guide](../../apps/unreal/README.md) for the project's own background driver and rules.

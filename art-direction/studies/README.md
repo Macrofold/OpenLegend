@@ -4,6 +4,8 @@
 
 For new studies, use the [art workflow](../../docs/production-workflows/art-flows/README.md), its [naming conventions](../../docs/production-workflows/art-flows/README.md#7-working-files-ids-and-records) and [record/handoff outline](../../docs/production-workflows/art-flows/study-record.md). The [UI surface-language brief](ui-surface-language/brief.md) defines the requested border, panel and connector exploration. The [October 25 Higgsfield UI material-language study](2026-10-25-ui-material-language-higgsfield/README.md) holds sixteen rounds (12 material directions, Gildmoss variations, five rounds of one-off corner HUDs, and procedural panel glass with its cracks, stone, grain, light, bezel and colour) and the resulting production package, all archived privately.
 
+**Weather (2026-12-26)** — [Pictures, films, sounds, timings and tools from the first finished build](2026-12-26-weather/README.md), private in S3, for [making it more realistic](../../docs/maintainers/weather.md#realism).
+
 **Woodland animals (2026-12-19)** — [Fab candidates, movement and combat cues](2026-12-19-wildlife-motion/README.md) for Main and the diagnostic bird.
 
 **Main on foot (2026-12-17)** — [Outdoor scene, references and verification](2026-12-17-main-outdoors/README.md) for the installed Unreal player.

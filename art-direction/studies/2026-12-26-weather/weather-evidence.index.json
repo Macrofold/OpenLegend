@@ -1,0 +1,3681 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "2026-12-26-weather",
+    "revisionId": "sha256-5b6dd9f42fa97f7181305dde13f58a1b594702a873871aad30e789813048aa89",
+    "manifestSha256": "8c0cbef6e65f079e8c19f82bbd3a3c95f4122562c6fc1976099ab3384452da30"
+  },
+  "files": {
+    "README.md": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d52584e02ffa440321ba08583b585eb2ef65b3db61767fbc38b426ccac959263",
+      "bytes": 4113,
+      "mediaType": "text/markdown"
+    },
+    "films/blizzard-final.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9875ed27e98b16a277c2d80598bbc53a0706c9e2b1752a8f0078842aea6a3fc2",
+      "bytes": 9182331,
+      "mediaType": "video/mp4"
+    },
+    "films/preview-strike-a.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1171666a64d5cb0485e1cbf688fddcdd31a8cc2a87cc2b79cd2277729dbbe342",
+      "bytes": 19467341,
+      "mediaType": "video/mp4"
+    },
+    "films/preview-strike-low-a.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "27f6f1f4cb37d7423d1941eae369a54f32d65318ee5dad9a656ceeb784ff5113",
+      "bytes": 16839204,
+      "mediaType": "video/mp4"
+    },
+    "films/storm-1230-close.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3a617afb315774436c7c753ef285e3cad3b9c1e9c985cde16986ac4a6b13237",
+      "bytes": 5018600,
+      "mediaType": "video/mp4"
+    },
+    "films/storm-1230.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d3220da3135d01ac2758ed34acd79988e8415f6621e8ef67e39c42dbd344e95a",
+      "bytes": 42537804,
+      "mediaType": "video/mp4"
+    },
+    "films/storm-flash-final.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bb35e4b33479b670f83e39dd40e6f2c149259172014ddc9a5692d71557b53d48",
+      "bytes": 64258476,
+      "mediaType": "video/mp4"
+    },
+    "films/storm-rain-after-we3.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f96fa1dff405608938deacb1cd550e49935c531ee5a76292a8cfe0431e5c2ea",
+      "bytes": 38191687,
+      "mediaType": "video/mp4"
+    },
+    "films/storm-rain-before-we3.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d24bf898e299ac894cccaa5bd90676a755cdde37736e66cbd5d2f3bcfb15890f",
+      "bytes": 35030108,
+      "mediaType": "video/mp4"
+    },
+    "films/strike-low-final.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d686430422d41f6affb49f2a34858c76f73d06f6bda0c36a5d3e0a8bbad21c14",
+      "bytes": 95253934,
+      "mediaType": "video/mp4"
+    },
+    "films/strike-usual-camera.mp4": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b6e7f850d4104edef3860721024b780689969d69d83db92d1f4104660dd73cf",
+      "bytes": 109092159,
+      "mediaType": "video/mp4"
+    },
+    "measurements/client/gpu-2/01_clear_downpour_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cae2bede96acf6ae5042f285e37af2203da589e3e01003dfa0d60a5b682f837e",
+      "bytes": 162315,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/02_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c45697afe5deda5b8c568fb8eecd961d5ec9b263368961db37f33ab71bfad346",
+      "bytes": 145139,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/03_clear_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6429065be4e9b2da4806dfe152a1b3c75d95119b6671edb1c6bbf679175ce97",
+      "bytes": 159261,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/04_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f1b4b00d933c14a25edc3f3da9a06e5b9d644e5584d909ecf6747baf28888db",
+      "bytes": 145930,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/05_clear_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e899eb7d28bed1a7f0d35552d4671cce7a9f8bbe299c834f6e311e72f14bf9e",
+      "bytes": 156272,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/06_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dfa1f915c6fa34bc84b8117d2780fcc6b498cd202dbc506e35ddd7da7530d4d3",
+      "bytes": 145884,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/07_clear_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1789dfdec36424944fd846aa38e217404152ac917c179dd9eb7a1846ff9b9f78",
+      "bytes": 166550,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/08_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "14bc20eb608ba401767cbe6a8c128e11be6acedff57c44a25c6f44603dae9796",
+      "bytes": 145154,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/09_clear_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e1a7aea97d3b63b458cd811d240b7e04d936633cb52b3e8de58fa518cb3f9fe6",
+      "bytes": 160322,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/10_clear_blizzard_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "26aa2a95b23c9bb6822fecdd2dfabb68a23bcff4df309136b8af9f29a1738d6e",
+      "bytes": 160316,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/11_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8f4853e517c88140522d315a8bb636750d245ec01b8316f91a04f68a4e4b8c85",
+      "bytes": 176152,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/12_clear_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bb842ca677a8d51881e50528ee803c2ff843fbd1b9e93b0d8573c8c1db3ea0a6",
+      "bytes": 167209,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/13_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a074b7fdfba96ca4fa78af6b6d837b87285c26f87fbe7c24acf95114ddc591c4",
+      "bytes": 161018,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/14_clear_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "699fd0df13208a897e1dc4b5a6d97b88d24ed6012996db1df0f738a4a8321c7d",
+      "bytes": 160139,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/15_blizzard_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e907d49bd257eeeb42bf94b9bb920c5a39ba4cd865b582e7852b2f64d30dfc42",
+      "bytes": 160221,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/16_clear_blizzard_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ab02b974d9159cbbd3b10d908735ce4aed287c1794e35b7ac1dcf0d1ec163223",
+      "bytes": 168738,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/17_blizzard_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "46ad1abbd421bac0e585676858b256fcdbc7e286ca7eb5d501b725f46b9fdd08",
+      "bytes": 166060,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/18_clear_blizzard_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b5e658992088fef2ef936496643bc935613c2db7306bcb753569ac73c0343844",
+      "bytes": 160186,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/19_clear_lying_snow_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f4188b879f85409c6f8d00959e97c5f6788a4220d7acf45528b9a9a1b839dc4e",
+      "bytes": 160524,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/20_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dc41c43e4d5d8786bcc53848c02004819fa533a6c0029bfa6b5f74c133a1533a",
+      "bytes": 161275,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/21_clear_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f33ff09049a122dc190da432fe2492e214f37c728ff1a8e14cd3d07e582e968c",
+      "bytes": 175811,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/22_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "24b1f3495ada4d8e87bf01ecfdd1c9712a5337eb03b754dbfd0cdd2a654c7d89",
+      "bytes": 179081,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/23_clear_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e10bb3621716dbcb75edef364945e34f8968a2a6d4479d04444c646c2f4d5bc6",
+      "bytes": 174095,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/24_lying_snow_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "92772c39ce8624654b60ab22967478246f0477c03f9ab3b00356f295f426d6fc",
+      "bytes": 169852,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/25_clear_lying_snow_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "79244bcd98d37534dad73199a816b5c2925d14c7c908627fd0c6f6de45c5d20d",
+      "bytes": 162639,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/26_lying_snow_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c1edff4482be721d4b15d857383cfa51ce7749bb48570be744ce0539bbf81478",
+      "bytes": 167326,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/27_clear_lying_snow_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3ff7352615992c02303fc41ef6281b7c8650b79410d80ebe8f5daa7198741f0",
+      "bytes": 161268,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-2/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8be9dbfefc892ac91f8a4ca8f9588905ea03340e39bb00f2fecfee7d9836f0f6",
+      "bytes": 49,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-2/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c577b53ce4a9a7f41578e1a235e3ffa7ab5f31fbbd0890a77e3145547b918a7",
+      "bytes": 24,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-3/01_clear_downpour_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95523adac23b3e69eeb4b046dfa980ae6295c685b1bed353f213c9da75e541e1",
+      "bytes": 163866,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/02_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6bfc79b2219c895b773b3ae7323ef611b649e46a40fccd61dc626e13689f17cc",
+      "bytes": 163741,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/03_clear_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c611b68069459c24b06a707cea9515f4eefb09b184bbb0eadd9c252bceaa6622",
+      "bytes": 161241,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/04_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "07b98d4537e1a3dccf2be37e4e309c96b28550fc3390e19d27d301c98c6a2c89",
+      "bytes": 161485,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/05_clear_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "57f51049354ac330bdcaf73f989595aba8dc8dd2cfbc8624cc55623ac3d1429b",
+      "bytes": 157545,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/06_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "075ef71c7280d72dbe05abbf66abd8ce69da0279d115a92608d4085816a61ca4",
+      "bytes": 161209,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/07_clear_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "41f39758605beaeee49e91759ed974bf37204d0c6877ec9f21b5f628838bca50",
+      "bytes": 159109,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/08_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f5451c4f251ee0b4b8a231589c8982a027e3994a948f598cd7f02df9e16b6dc6",
+      "bytes": 76429,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/09_clear_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7991d63d4b76f7514f807385dc28010340d4cc3b4ffa34d9b04dccaf1e6bc9dd",
+      "bytes": 159113,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/10_downpour_5.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cd3e0d33ad16688f44baf2cef9f0330f0f2df98b346a0183f578f35a92c542c",
+      "bytes": 163993,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/11_clear_downpour_5.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8ad06ea3c8362941e8a5939679b352237040d95ab210c974815fbdd9be71ebf6",
+      "bytes": 161550,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-3/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b04bf1be7c0a8a4b18138424233a4e3ca5ac52c83105bb3fa89eed71fbaca21e",
+      "bytes": 54,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-3/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3978c296b39db0fb31d07930c775163664cd84c0895fdfdccca3b9327ba794a4",
+      "bytes": 24,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-4/00_clear_downpour_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a62b3d30c0d373213f96e5d1d18aafbb6761340db444076fc64c903732b586dd",
+      "bytes": 182045,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/01_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c2b16272e0f7dd61a97b7c4fdb0abc67e574bf931e246840ca9aea8fd4988ac8",
+      "bytes": 190633,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/02_clear_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a7e867c0d5be8d51c6402e4884c340d0b0747ee6cbdb77beb1765c0de59ac28e",
+      "bytes": 166727,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/03_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c216dcc5e94594d4091b7c419c585a867bac69204edba911484e4401dabb5b18",
+      "bytes": 200526,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/04_clear_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "045de7ba48759a20906af721d23e780b6203b4620574834a1560ea8a3024d616",
+      "bytes": 199789,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/05_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f22d50ccd759ede2382dde1d0fb44d7eec31434b1cd280360863865d24b8d275",
+      "bytes": 200225,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/06_clear_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0b72179940fbded541076625a12baf2d614a906cdf59661bbe3bfcc00aca01aa",
+      "bytes": 188461,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/07_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2e03a8958738924b896bbca26a7dd84157bce8ebdb505b9b49fd4033cbe5746d",
+      "bytes": 197470,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/08_clear_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "03369188cfa41e1b4a2af760f387806052fa86fef10fdd33bbc56ecd412a03c4",
+      "bytes": 189020,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-4/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eeabde1603540a3478beab7ccde96be27b6f2f8bcbea9b3d71f34322d70753a4",
+      "bytes": 54,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-4/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "72005c7647827e7471c24ab03164a879391b896a31981c8b466b99e28e02c8e0",
+      "bytes": 25,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-base-2/01_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9405c9e81a20a66fe8733500b86935feab7a8c3a9e6e5780f61d446bf26d707e",
+      "bytes": 127834,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base-2/02_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f1973528c64467834b858a81bd8a0a4d31d035a89a637526c351097207564d2",
+      "bytes": 129369,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base-2/03_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e4b57011fde45a17bdd6ea5104d9a4b0c6a2395129e0a613f69f026a55ad4f35",
+      "bytes": 145446,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base-2/04_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1458590b07a270ea089fbfb284cdd26a48724fb58f92f23af5e951714e11d11f",
+      "bytes": 148176,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base-2/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "698025e369934ca3d76d0055a5d9ab68d081f1f36fb7a3b71f2146e752836e52",
+      "bytes": 50,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-base-2/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c577b53ce4a9a7f41578e1a235e3ffa7ab5f31fbbd0890a77e3145547b918a7",
+      "bytes": 24,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-base/01_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d82659d94856032f27158019919e3a8b92e4c1312f2f76417383217a27936f3",
+      "bytes": 151354,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base/02_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cbba8f7370b0325bc910feee314cd0a9be748a1fc0150a7dbefcc9f6a4796b27",
+      "bytes": 141113,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base/03_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0f7a575583abbffac7d2985389f098f9098844b34c3c6a6bc3fb374425542c23",
+      "bytes": 162298,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base/04_base.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2eefb1292bfa405d3b4e97080fd81e1545f83b6b178c62b227f9da399c4ae5bb",
+      "bytes": 158958,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-base/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "88924f343f655713330c450ed56b0df0bff5f0e56ca4bade3c14b2e3208a7d41",
+      "bytes": 48,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-base/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b58ec05498e928a999ffbe9c65fde833e863be4af408ef035038ae320c5891b8",
+      "bytes": 23,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-passes-2/01_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "380eee286d954d173d65cab5ab7c11f0ec5c76fb4307adce7e3efa6a6c833388",
+      "bytes": 183105,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/02_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9d95820a88b92d26aa77f67b38fdbdf185c5f6df5e8b6e4229401fe4b5bdea7c",
+      "bytes": 184999,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/03_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2afa2fb5c1d2984ccfa9e78f72fd9ff23f0c85d04057da0794a3852296a99eda",
+      "bytes": 184653,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/04_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "94d68f781b197cc21eb5808b4d43561241ce13b40c945e95f8e2814fbbc3af38",
+      "bytes": 185053,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/05_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3f79d73d39b5e43a865a74da24c7825dfb4901bf7e9141470677a7d85b7c31bb",
+      "bytes": 182152,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/06_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bd0f491e8e9ed3926de8176635927dabdca6e9d03c607b8ac0ef784ecafe163c",
+      "bytes": 181357,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/07_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f9ead4407840a730e4cbd5a775c326a8847f076b9c3a87a67fc5f10f962617ae",
+      "bytes": 179856,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/08_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "accf8cb941b01efbef037d7d5225088b5020ee0d3bb3358f678cfee449c7d918",
+      "bytes": 180024,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/09_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e3cc827fb9b44042b23c0a1dd88a603d6ea993ab98119ba7070e5899d6e48bcd",
+      "bytes": 198924,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/10_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1bb4fd6f7bec896c65ba687dcd8c62c9a87419aaacdad0de24cc3737436917a8",
+      "bytes": 184017,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/11_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ec36982c1c039e259a3bd6ecf34a65d495129da626e0786f0dab3fed11cce86e",
+      "bytes": 182246,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/12_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "225509c5305d20d94653856304212d303ae8d35ddbd12923d9dcf6e751485948",
+      "bytes": 202998,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes-2/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f04b3619b7f60538ed3d194aaf58244fe52d283b5cf84dc0d49cee200089b8f6",
+      "bytes": 51,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-passes-2/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c577b53ce4a9a7f41578e1a235e3ffa7ab5f31fbbd0890a77e3145547b918a7",
+      "bytes": 24,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-passes/01_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "35fc872fff8b13ef1dd1685d30a5f08c44a2ba8979d39d68269fe49bec0c86e9",
+      "bytes": 137804,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/02_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2b69ff7cc462052f2666ecd9c66d3e61047cf4f9863ec0d36eb9431f6b81b0e5",
+      "bytes": 134395,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/03_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d1b35b23839eb87595212ffc6302d1b11003935428eefcc2139e962f62dda96",
+      "bytes": 145435,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/04_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a00c6b3297035e6b63b4fd6ce58e63865633d2e856465853ae8abd4908b94477",
+      "bytes": 147164,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/05_clear_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "74ab050b6e0eef2737c952f07767bc369db412aa096be457bcb05a62114335c0",
+      "bytes": 134073,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/06_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "504b9e3510866a9916078bcd871ba729b0d80288299230df94969bdfd2735559",
+      "bytes": 167152,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/07_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "47a5c9132176344dc94d2c4beea6c5087f9f6cf4ace5cc61871ad683db12bdcb",
+      "bytes": 133294,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/08_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8adc017e58b86216d6be6122ad9e636c4efbfcaad8d97639b33bc2c5c5b39bd0",
+      "bytes": 128435,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/09_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2f802bb43aaa3ab2c7224a882ed6a3836fcdd091eee3201ac5904ac5cf76626",
+      "bytes": 137309,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/10_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fe9bcc4fa5f4c047704bb2e93b4cc9767f1dd56c5e3592d8a48dad9703ecbf88",
+      "bytes": 137135,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/11_clear_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f5e986e146ad98fe280b36c5b5576af41396dcab30568fd6c0136743b8bf3517",
+      "bytes": 134749,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/12_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "61273957a4c81bdf9997ace195792a65df4a80b70b9b7a0959cdea25c73ec4cc",
+      "bytes": 169071,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu-passes/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "39604e502f1916f847d60b7f6aa6734b1b523b01fc0e740af553f7dc65772f61",
+      "bytes": 48,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu-passes/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c577b53ce4a9a7f41578e1a235e3ffa7ab5f31fbbd0890a77e3145547b918a7",
+      "bytes": 24,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu/01_clear_downpour_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c1d60a33776c8e9157aa8f669cbd3983f098c4abb1c9b06af977585d98e4fe8f",
+      "bytes": 130398,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/02_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5fcba11655bc113e25eb2faf6c74eee92e6d8e393931ee6d0e017cef4253278b",
+      "bytes": 122451,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/03_clear_downpour_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5d43cb1eeb8bcfd172a2d8d88a31b2bc0337272c9ea4ab1d7d2b6b87f88ed11b",
+      "bytes": 129550,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/04_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "142aa189d680f42063733b0a38cdc30165bcec96612b48b71caa23d92d09a6f4",
+      "bytes": 115552,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/05_clear_downpour_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6dbbe0d0ee040a34419de899cec86689761d5704742bcbb5904e64d3c677fc6f",
+      "bytes": 128015,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/06_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "504b46d0ab6c7207d063eacfc62097184837bdd4d02837ffedf639faf21d78d2",
+      "bytes": 114225,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/07_clear_downpour_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "da35023b7e83695d7c11c6a0ee9ae3ac26aaf1fd5160bd3d44af7f92222de7c8",
+      "bytes": 128709,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/08_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5e5508dec2ae86b68b0fb8d6f1a4e5f1f9354411aa691b293285eb41e044dbaf",
+      "bytes": 110578,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/09_clear_downpour_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ad865711bafac1bbc181f91eac462024df883fe8ba881d9b6777c019a13903f6",
+      "bytes": 121297,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/10_clear_blizzard_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0b7735e21cfbb0974bef64b3d27df79bbcdc3e23279b73a548b1e5473b122f3c",
+      "bytes": 143278,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/11_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4c8a548954bf26444eafdf9d454b06f87c6f815535abf5177e32b28859e20151",
+      "bytes": 121537,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/12_clear_blizzard_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "eb63c682ed971295eebb705492733b48fc422819c3e88b801a31568cbd6e1889",
+      "bytes": 118708,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/13_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "08b2fcb06d11cd6136bd26ac88f29c91a45e01d030213aa858a968151a8dcf65",
+      "bytes": 116750,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/14_clear_blizzard_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fb535a0118178976fbb13e719cdd65bf317d3dcccda726b1b49b0f5c246e3c77",
+      "bytes": 120768,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/15_blizzard_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8a03f98fe520282814e424946869a5a0c326406ca546336676bea8e8260c5700",
+      "bytes": 121709,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/16_clear_blizzard_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "36b863a428eb27fe148f0cd1a1c256821e26abe7d54fcf0c5486b86fae2461f4",
+      "bytes": 120837,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/17_blizzard_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "41a3b8c91008a4e7ccca985753e72966ccf224bd17dd839fbca57e89c8c564ac",
+      "bytes": 122324,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/18_clear_blizzard_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9318c001a42e875ac9fffeda658d6c4ac7f147bc27266f2faabc36083f7aae59",
+      "bytes": 122909,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/19_clear_lying_snow_0.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "89ad23d0aa5fc037d3885c6f04a0268cb5ba30fe78556a2ce7ce407145047ab5",
+      "bytes": 128630,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/20_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fab13cc4a7488d9a8c8d505c3c537f9fd4bfa6beb539a6b1d1164afa6a086629",
+      "bytes": 159981,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/21_clear_lying_snow_1.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9c2caa6a1f3244fa6e00b23b34a2afdccaa4bb472007f83851db9ab174519811",
+      "bytes": 120072,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/22_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "535e005519ecd095d76977b2ce904b7c7d4c16b72f142991bf17f5f56e00e787",
+      "bytes": 149764,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/23_clear_lying_snow_2.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0b3a8d6b4c0b2b3ff5ffc11ec2491e745207ab33a01f2e679d6777f44576b9e",
+      "bytes": 122173,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/24_lying_snow_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2759e3b7d73c9d81653a05ee46c77d3c9545b2774881d881058b4b16b3417bd1",
+      "bytes": 149714,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/25_clear_lying_snow_3.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f000ca8d92cd749a7e01e6842a1e793e34b930c028141ca64d17828d4a13c292",
+      "bytes": 116983,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/26_lying_snow_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "08f0928b22ffef9595b50386aadc0c9f514e138d81afb3134d2b8b819cf2fcd2",
+      "bytes": 159895,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/27_clear_lying_snow_4.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1d9f8d5f3dd0fbb409fadbf74182053b4dedeb696678d24bacb86ca40698e43e",
+      "bytes": 118070,
+      "mediaType": "text/csv"
+    },
+    "measurements/client/gpu/load.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7967bfedfb2bd83846b83bc3db81c198486458c6a3156e14a572aa5b4fd495bb",
+      "bytes": 47,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/gpu/server.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b58ec05498e928a999ffbe9c65fde833e863be4af408ef035038ae320c5891b8",
+      "bytes": 23,
+      "mediaType": "text/plain"
+    },
+    "measurements/client/strike-low-final-clock.csv": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "302afc738e33e48ae875683c28f324322ef4a58c2851803bb6a0e8b53d8afc58",
+      "bytes": 11665,
+      "mediaType": "text/csv"
+    },
+    "measurements/server/cloud-runs.tar.gz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ebda8304c2c32ce44c103642945004f0eb596eb604ad450eb9e418f6cf7511db",
+      "bytes": 27245552,
+      "mediaType": "application/gzip"
+    },
+    "measurements/server/week2-first.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "042fca550116956ecb9458bc3a614f39069d4d4235f857b82397b6bdb6f583c0",
+      "bytes": 1518134,
+      "mediaType": "application/json"
+    },
+    "measurements/server/week2.jsonl": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cb706906e2f7e3d9e96a84fbe5fbc8e946c9d61f7926dc5c9e1be8d1569d8eb1",
+      "bytes": 38052,
+      "mediaType": "application/x-ndjson"
+    },
+    "notes/server-hooks.md": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aea4795cbf7a6612253be1100197cb5399ae42d677eb6fc2bc29c730db010327",
+      "bytes": 13371,
+      "mediaType": "text/markdown"
+    },
+    "pictures/after-restart/dawn.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2a9ddc3141c1a340ac4b47c3ba7b0452fd74a1e61689aa22b5aef43aa52a9113",
+      "bytes": 3863158,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a560681b1ec382789adf56f030533a222c4b57137d6d82527b7efb1443493b56",
+      "bytes": 3897461,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/horizon_dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cebceebdbef0f45b491634b17d2f3737393ad29cd880c3fe617da80db2bf7e60",
+      "bytes": 3954413,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/horizon_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0cf705fb2e28e6939b3e0994daf97a7f784e9cf38266c485c5b93d0a60fd5717",
+      "bytes": 4527277,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/morning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aec246e5631ac060b827b7f4d99b695447e6ee2cdd1eab4058c90ece42b362c0",
+      "bytes": 4484658,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8fc1f659f03586fabb40229fa06762412a723eb1ee7e7d9b901f04f1d61c6416",
+      "bytes": 3090246,
+      "mediaType": "image/png"
+    },
+    "pictures/after-restart/noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b1778ac76db7b9be1fca67fbee3e08864399ae9dcee13e2158fd6b52ab38a95",
+      "bytes": 4578598,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/01_dry_280.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "123c3dde287ea3519dacf778b2cf80fc30cc797c1ddca2430a69a4fba7b43c92",
+      "bytes": 4942323,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/02_dry_320.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d339f9d8992c21fd3056b92f77d4d37ce8661a6b01b434cd2c6c50325188cbb3",
+      "bytes": 5053297,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/11_wet_sun_280.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "67ac3a7404e07c94289a7dcfa4a4e02c3bbf8ac09ee46baec14cdcd0ea1640d3",
+      "bytes": 5002422,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/12_wet_sun_320.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1b4fe47e006892173844ab04130cb2e6fae68e92d1a2832849b3be0c82bd4f7b",
+      "bytes": 5063644,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/21_downpour_280.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6378ef69b250b6585e3ca0d073e94f02a260f80dfa0ae53174dbc96f895ac296",
+      "bytes": 3841482,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/22_downpour_320.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "87a1d3a83df56f0cd24d2edfe4ad1cee7cbd185e42e4289423a482fa1da09b7f",
+      "bytes": 4136096,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/31_snow_280.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1bdf9b1d97dbc19cb8475f9656c01f6ed9f938c7b9f334d066d03cda86544596",
+      "bytes": 4315432,
+      "mediaType": "image/png"
+    },
+    "pictures/bark/32_snow_320.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c53553e1d66a42f86db5681617cea572a008fe5f107376d157b6f2e175de7c64",
+      "bytes": 4753240,
+      "mediaType": "image/png"
+    },
+    "pictures/baseline/hud_0821_morning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8306ae2a200756a8ed8e79f3572aae960fe87cbb10c3159e84212ba37d22868f",
+      "bytes": 4396080,
+      "mediaType": "image/png"
+    },
+    "pictures/baseline/hud_1221_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d1cf09288eea40fe3d363aa8b708dc61d2751227cbba6e0a1f3eb71de3d86e6d",
+      "bytes": 4621190,
+      "mediaType": "image/png"
+    },
+    "pictures/baseline/hud_1921.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3bb0d1b6901b18e8ae76052603ef5c2b21b224fc9ae4d03ac15587bb908febf7",
+      "bytes": 3098381,
+      "mediaType": "image/png"
+    },
+    "pictures/baseline/hud_2321_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "47c5617b8bf5b7cfb17355b1e205f10888a5f35f70603422c6ef9f8c807be4bd",
+      "bytes": 3237526,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "755d3362c827fade279966e9b641bd59de22ce717f2dec80cab3dbb0fe71928e",
+      "bytes": 3131362,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a429d00e398370f841aff3683a6834783426f39e8a1dfd740220a23cc9f1555a",
+      "bytes": 3056561,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/02_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "92a38e61b66f110ad458e7a930f7a64b28913d7bc7363944f4069bdbbd74a2cf",
+      "bytes": 3190615,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/02_running_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fa09342ca2de1ca55b6354f850b22636f12c43d2c544e53c8003f915e67a76f0",
+      "bytes": 3131014,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/04_later.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cc03c6db6c3c62e46e894e36c8084244a25ef5da3f111e24711774d55f4ef332",
+      "bytes": 3075273,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/05_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5e62a4b1e692c8e31b9b70e2fb4c18bb0193df88a6e4dd44ccf70a14de28ea6d",
+      "bytes": 3085304,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard-2/06_low_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f8aa92c6c13da509b9c5fecc993d9263a02627ef4669445a83823dcf5d2941a",
+      "bytes": 3252052,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2401f7f48904e03af0db4e5009970eb69c51d7c99ca45f7a833fbea9dbd8440",
+      "bytes": 3027453,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "56ee76cfcb5867714a4f6f9bb3c3d4fb701d10cf417c41b9e0016af123f5d7a3",
+      "bytes": 2935306,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/02_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "02d0cee7a3ed6a82fadbc0ef830a588fe13c5861ac5fa4d656a3672c1d3d4e28",
+      "bytes": 3037437,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/02_running_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e5f0fcf42da151607e0202acbbe4c968a783a942ee5ee4fe2cce52ae8d0b8afc",
+      "bytes": 2952677,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/04_later.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "690fc811665e56b2fad1fedb75ef7ac059683409fc483004fa20e265649204eb",
+      "bytes": 3010730,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/05_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6e52e7cff416a43f09b9164a911c456c25a313ccb626a400e7f1b30d5d3b8029",
+      "bytes": 3020756,
+      "mediaType": "image/png"
+    },
+    "pictures/blizzard/06_low_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3b71acedabd63ccb993db1dd358054131f29fc962c379a9877cef88fd0c8fd5e",
+      "bytes": 3223210,
+      "mediaType": "image/png"
+    },
+    "pictures/calm/01_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d373675153ab8e653f19051aac683dd55789704200eae543aae9a8d699a8823d",
+      "bytes": 4473168,
+      "mediaType": "image/png"
+    },
+    "pictures/calm/02_downpour_1s_later.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e9d39313b47e80a19aede96e707e866f31fdf25f150b051d0976f35b73f5d098",
+      "bytes": 4469958,
+      "mediaType": "image/png"
+    },
+    "pictures/calm/03_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1443b37602747e553aa9181a9c2ad6f7cb7f711a7e257d10a19d2a00248d2b43",
+      "bytes": 2542882,
+      "mediaType": "image/png"
+    },
+    "pictures/calm/04_blizzard_1s_later.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "864be42b3ed99ee1f62044ef8bfb4b78a8de4d942a9409b8d71f167666e50540",
+      "bytes": 2550064,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/dawn.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2cfa65d15905d17bcd7ad04071f7b1aa58733df53c9b40ccdfd05154cadfc427",
+      "bytes": 3931130,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6808b1bc98fb2afb2d012bbc4cc44c94cf13ce94fc0f9673681bbb32282a4ba6",
+      "bytes": 3935730,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/horizon_dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d4b0f6bd00ff5c933d744364cbae65e1eca85b42f09c8a9402f89f3d42e7c9fe",
+      "bytes": 3948914,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/horizon_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "09dd1aade9575f0bffa2d5b032e64262a8c7f802f0031c5632536fb1c9530ef2",
+      "bytes": 4536013,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/morning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a3bfbd06570d12ea868e81eae045034b14cdbe3dea3b75f32fea1961df68d10e",
+      "bytes": 4578864,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f385181a8cd5c6842450857102f8bcc68113173bd1d0991e817f71fc5bfd197",
+      "bytes": 3138211,
+      "mediaType": "image/png"
+    },
+    "pictures/clear-1400/noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95c2eebd1e64e8ba1d2040f03f190ecd9a548f1ebca4a861fd8f50c141b04d84",
+      "bytes": 4664759,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7b1902c130219a083856a82194d243831239d78aeca1b52e067a30c04d8f30c6",
+      "bytes": 4108478,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/02_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3009be76cc51bbe975074f894cb3786acf84f239e5bfc7853ba8760064552dc3",
+      "bytes": 4304871,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/03_hover_1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "089042b0cd6567dc0c768d3dec09685eaef286709ff069fda916ca2f04087c5e",
+      "bytes": 4275344,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/04_hover_2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "af73154d55a4dd30c6e8581eacbcd0827a4d1642e0eee69e4982488a1501dfc0",
+      "bytes": 4258602,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/05_hover_3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "69d8a30158703d10b43144817c81d70e447b889a4a2431cfec2988d7d29f66fb",
+      "bytes": 4302432,
+      "mediaType": "image/png"
+    },
+    "pictures/cold/06_character.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "11bd7ceec2a764c9b50a4d67fe1df9fa850a93e0769fd615ed8b460435d35a51",
+      "bytes": 2881585,
+      "mediaType": "image/png"
+    },
+    "pictures/console-proof/1_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "697bddf8d1cf0efd77c691847dd0a20a383a49c25816fe4cb1db0a5aa6f6afc4",
+      "bytes": 4698427,
+      "mediaType": "image/png"
+    },
+    "pictures/console-proof/2_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4c2b5ea30560c6e816310e06541f220ac2fc15d88b3ff3adeabe51b7effa628d",
+      "bytes": 3264659,
+      "mediaType": "image/png"
+    },
+    "pictures/console-proof/3_low_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ac122edf60b843b2ae9cef97bc2e3ffc9456ecd094fa1d1052d71a487f81e095",
+      "bytes": 4643466,
+      "mediaType": "image/png"
+    },
+    "pictures/console-proof/4_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a3d3d96e06f056944e237053e2de322257ed46c6b519249c25957859991723e5",
+      "bytes": 4634105,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/01_dry_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "69fbb23f372f6502c96c2df71fbf56899858e8925d0c50e7a195a8e54acba11c",
+      "bytes": 4800743,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/02_dry_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f2a75c369d7a1e323f6304737ed1665e15561a5745552d0a549aaa222ea1a20",
+      "bytes": 4835304,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/03_dry_path_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f94dc3f5b92ef1ac5e0255ad6a8b7906f64f2822abcbc57afb600406ad702557",
+      "bytes": 4424891,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/04_dry_other_way.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "275cb64041477c66e69a921a527ef980722ec88be729a5dde844c7901815e8bc",
+      "bytes": 5342165,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/11_wet_sun_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b920aa7c7a47394c7262a8401c003ce7031521e0a7c862c4058d9b15cb7b664",
+      "bytes": 4935336,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/12_wet_sun_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8eab6d2ee74f56425aea95b7acc0d2bfe039bb4a795eec126cffff057e8a2ee1",
+      "bytes": 4825807,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/13_wet_sun_path_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "df5362995b9f3392f6ff18fd7940c5d53f6103a2f1694b075ce3a92112ecd89b",
+      "bytes": 4303115,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/14_wet_sun_other_way.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f9ca759587bdc40c6adf740e8a9222cbec1c9fa6965d3e233710f6dd56071815",
+      "bytes": 5395512,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/21_downpour_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6efe4473e15d491d3edc6e0987924a534db69c00a0fb1558801d310b338dfe23",
+      "bytes": 4215943,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/22_downpour_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "71aac1745d510ec64b284eb53e1b9660cd7b3bcca173adc89022b1cbc80a1e5e",
+      "bytes": 4287021,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/23_downpour_path_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1201c82ce1cad2e0225b2e63a6d1c45917c44d343cd1fb9a5786fa463854921b",
+      "bytes": 3676513,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/24_downpour_other_way.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "963a82b7d35d92ae8e30b6cf192e62c0eea5d9cc6d71ca0e4357486b4ac1e86e",
+      "bytes": 4457121,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/31_snow_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e76b54a185496093b4954e414d284f2ce8efb15ed403bb254ecc7fcb48969610",
+      "bytes": 4006384,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/32_snow_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4d6ba3fc9176fe98719856cd727fbab88c347a02bc799068ab2f3c81e1316134",
+      "bytes": 3470888,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/33_snow_path_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b055d098e1160a836ebcaa23e47d933121dd4f6935a404acc5a296cfde2a5f47",
+      "bytes": 2474499,
+      "mediaType": "image/png"
+    },
+    "pictures/defects/34_snow_other_way.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95dd1ff40cb9a721024ad6e5b98ba01a09df3c38763aba5c39be07f6e898d67c",
+      "bytes": 4160795,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_00_start.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e52c2c5b59c99ff9e56091405a6133bc1716b804b8622625e5e46a152a004cf7",
+      "bytes": 434367,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_01_signedin.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "58e96dccc5d9df961bb1527b49490cf88e09361a5b33d371ae2e1cb2314337de",
+      "bytes": 1715344,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5ec5c9c337a50a7a34bca939ceae889442ddf2e2d7bef33e0a0d075532fa977c",
+      "bytes": 4318093,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_03_console_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5445a79913d5fb32c1c407bcc6b80b080d0467739f18ac880db6a007081741ca",
+      "bytes": 4466076,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_04_locked.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "171be6491f6bbd121ac75c3a673c5ad869a00b7fb5280ff8211199c55d312969",
+      "bytes": 4389439,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_05_console_open.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d70c2e0fd92e5274177ff8cc56fba2dd543fa05782b902e2d89bbf6c1da11d73",
+      "bytes": 4385855,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_06_console_text.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cf70ac8e01f375447e06de95b0193887da0ac0b8807d92c623496b5342599295",
+      "bytes": 4424310,
+      "mediaType": "image/png"
+    },
+    "pictures/first-start/_07_console_done.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e86f0bb801c648d6f736692071326b04bf6f42e2b0fc2aa32365ce495446add0",
+      "bytes": 4430013,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-2/view_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d0a6595350bf686c87a34d070bc078506a3a59f729ff9eb003ab6dc2076ce71a",
+      "bytes": 2710345,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-2/view_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59eddbacd3784643b2e601cf01cde8d10e3f7d6156da84617e6f5736b33798b9",
+      "bytes": 4831577,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-2/view_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dfb74cf8b226207d5cd62a94c9a47878ad7328da19835791417e296f64c4f684",
+      "bytes": 4639975,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-2/view_lying_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5d8d794059fb9642d3cff3cd687724a3b98981ea5126b107cf27bfea70ba0e97",
+      "bytes": 3323444,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/01_downpour_1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ce93a7aa4ecd0633ac961b56fa7fe3c5807112ca73ac06e19fec96c77428925a",
+      "bytes": 4589569,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/02_clear_1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fadc6883b54deb9c8a648774befdac6766bc10597158e6fee9d78a26306fdff9",
+      "bytes": 4833020,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/03_downpour_2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a08efcf8d6daa9a980f9102fe45fea9ac530a256a72166812df2c30235ec3fa6",
+      "bytes": 4667834,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/04_clear_2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "34d2475f1c90103579bf07681a8ed53f514de2e89ddb5a276c1fed63a5d4c910",
+      "bytes": 4829045,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/05_downpour_3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5a933cfa43746b894911d72e8313eb600c185aa8e9acc2d874c9c8e99bef92a9",
+      "bytes": 4567239,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/06_clear_3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "29a2697fd9983162a391401828e2bfa248128442fa202097344c846f57b36baa",
+      "bytes": 4786457,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/07_downpour_4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "803f68549d06725bd1e4d1c6e78f104520db10b31681374e17648bbd8150efac",
+      "bytes": 4653269,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-4/08_clear_4.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2ab9411ecd940e17289e1da7b6b03c48a0903eedd9cab7dce89c7919dcdb6dd3",
+      "bytes": 4804689,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-base-2/view.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c532a39569bbe525c258ad032b9365ac6dd6061ee6da9b15b35bd095c82a4d2",
+      "bytes": 4851265,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu-base/view.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7084cc7edc8c0a5822fc3fe3b9ca573323e3d4ef996c9a286c49a9fc8f14c1ec",
+      "bytes": 4800161,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu/view_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f0700e4fa2fa2c96d2be6887eaeff32c88bd043ede29261f111b8f027aadf017",
+      "bytes": 2692089,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu/view_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bcb34b0ecad5f729ccd355b3186b9e8e53885bc44490d1933422523ec752d68c",
+      "bytes": 4818429,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu/view_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7c4301721eb376d4a879e515afed3edc93329974966f06b49bd0676cb3bcf117",
+      "bytes": 4680642,
+      "mediaType": "image/png"
+    },
+    "pictures/gpu/view_lying_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5a3572a66ba2bae0bdd8a265d0f38f044f58226b400ec317b826d0cbbc1bd99e",
+      "bytes": 3312499,
+      "mediaType": "image/png"
+    },
+    "pictures/keys-1/01_after_A.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8f6eb8e0e9245ca00f2a497b7c274f53a9a2e8db6f11ee94c8fffb2b5984a1e4",
+      "bytes": 2674194,
+      "mediaType": "image/png"
+    },
+    "pictures/keys-1/02_after_D.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59d6a2c66577df7526bb3e14459449858d2d3db8e8d9843f4ae1fb223151bc92",
+      "bytes": 2723948,
+      "mediaType": "image/png"
+    },
+    "pictures/keys-1/03_after_W_and_S.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ed0e0fd134139fa981f4451cc754e2c654172e8fc96b3b7c3ab634b9d1ac3c89",
+      "bytes": 2735995,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/01_snow_rocks.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "80ceb676430a3b4dc8c9fac5a5aea417eda0438ecae8c2b4fd78a04f5c6f15ba",
+      "bytes": 3272113,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/02_snow_rocks_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9037b7a1d687e810e9cb769bbc8b3eeaab78836f404f32fa7851c6552fc5b2ee",
+      "bytes": 3466334,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/03_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a093b597603b71079d50bd5ee734ce4e4525bc22df3f215164a669bb4b2e9062",
+      "bytes": 4281972,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/04_wet_after_rain.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2c60f316b9e2a6adef8f63723d38ce4c5357b839049af3a25aee2e03b5aadc43",
+      "bytes": 5043842,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/05_wet_after_rain_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b374d0c51e09ffffa7daefea3d12ca8e5cb3726ef1b594b171ed82aa3153584c",
+      "bytes": 4890697,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/06_snow_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9291811db417b3f9e1afd75666c0b96b5e2f264ec460488d69c18500c48f788f",
+      "bytes": 3338849,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/07_blizzard_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "821605e40510effde7a27a49da7a22a6b29d89c38fa058362faad372cb14bfd2",
+      "bytes": 3075690,
+      "mediaType": "image/png"
+    },
+    "pictures/last-looks/08_downpour_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e5453be1efc11759ff8da1b55c40deadb317aa1c6b03028e5e90c86b34cd7bf4",
+      "bytes": 3373913,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/dawn.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c6bb92a8309fbca2f16a7f5cc0f09b1bd4793c6dbb3a61ea35dbd2b8b1299271",
+      "bytes": 3890603,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c8812083b705e2ffed53a79ca64375e31d1d24dd70ee179fffd97110920af09",
+      "bytes": 3864671,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/horizon_dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b3aea709da4f2d49bcd23523ade0a45668e457f0fe805e715faebcdbccc525e",
+      "bytes": 3907101,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/horizon_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3327b3868577ceacb75d63266fcbf5b01dff2f04a83b86248068b4675dcabdf0",
+      "bytes": 4451037,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/morning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6c40fd92d4ebddd026ef3a300a38c8c986881f930f5ad09d66e742341f8fb368",
+      "bytes": 4529214,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a0554a7787c18b36ded8c552b39261b9c2a8a8d99c6e9852654e14ecba6ebd1e",
+      "bytes": 3114136,
+      "mediaType": "image/png"
+    },
+    "pictures/loop-shader/noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6cb2f8e32be6249e56a31279254026b6799c48879555e4cb3056ea0057ffbc6",
+      "bytes": 4630255,
+      "mediaType": "image/png"
+    },
+    "pictures/mist-check/01_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3a3d38cb84e68f53a9aba2e72e8ccaf47cee158b4cd06097826e0a86b623a22f",
+      "bytes": 4308136,
+      "mediaType": "image/png"
+    },
+    "pictures/mist-check/02_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "22bb46264e0d5d0bc31fadc42755628c0bfe196992b09c3609b7baa266cda0dc",
+      "bytes": 2284518,
+      "mediaType": "image/png"
+    },
+    "pictures/mist-check/03_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "307b7fa63376803a885ae2359a3f7b86a1115538f599b204a2150c8f2bbf5428",
+      "bytes": 3949485,
+      "mediaType": "image/png"
+    },
+    "pictures/mist-check/04_blizzard_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9987868b35ef3e362a7ceec3d34aefd763bfc12a6fb8cf52d6110540815fbc54",
+      "bytes": 3105148,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/01_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2cac81524f9c6be2cddd14027de03f8cca1e4e446ae04874a349f73f7e74ce4c",
+      "bytes": 4853290,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/02_wet_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e511a71dc3a12c3f05455eccaf261cf78561599eee5c3a8f5e97d99ff72c62cb",
+      "bytes": 4658747,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/03_wet_11.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3990a69981e02be6a0f4aa37abbfe69aa56730768bf6e9e2e2c3ab15d105053d",
+      "bytes": 4688855,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/04_wet_13.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2b8962948507c9b1aed9f53d578590e1854bf36bfad78b6d86662bd57d5dc84",
+      "bytes": 4613728,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/05_wet_08.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f44b3edd04f5ef6f10d08ee2488bc7f96b1f5fa437fe0f95b5fb5314104732b4",
+      "bytes": 4346096,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/06_wet_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "19279887b5847fccd8851bcdc4c4eda2cb9c32303db046611db848dd4a47602b",
+      "bytes": 4844532,
+      "mediaType": "image/png"
+    },
+    "pictures/noon/07_wet_wide.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6c7ad09ceb7d2a00790aa00b37eee52cd21f6f0455da03ab7d8ca1b49661361",
+      "bytes": 4899609,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/dawn.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "65b9d95aea1b604ca579dc008e0133670af38c1e1bfda92b755dd003e7447930",
+      "bytes": 3861656,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8b6811392a319a80d834cd042a4dd0c04fbd9750bafc85c6603e4d9a2c8a8446",
+      "bytes": 3897151,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/horizon_dusk.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "abf992e2a80eec26c02525248343f3a450b3755735abab3a6d39011907a0d8e3",
+      "bytes": 3957211,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/horizon_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "45f7b67fe43b95d2a96b818789ca555ce50d96e004f48b65bbdeb45b83c68f27",
+      "bytes": 4529699,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/morning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3cc2a279019171c26272c0a7bb3c3dea86da879deb7a168c6806f82c74f3f92",
+      "bytes": 4513926,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b76d3c83d8ed87d24ac78efe086e71e9122f801c1af7cc146184fe50d55fce54",
+      "bytes": 3095490,
+      "mediaType": "image/png"
+    },
+    "pictures/own-cook/noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d3611354460b1dcdfcd736922d31986dc3d0545c615d39421a7e886591c1e59",
+      "bytes": 4594423,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/01_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "145ef5214f812934d84c757dfc1458c67ab8de27c0d2469313225057e755bd60",
+      "bytes": 4840279,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/02_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "55f4c2d68fc8076a0bb47df532395308eb9d0f25ad0955afc2fadb887c1daa30",
+      "bytes": 4555536,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/03_wet_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "443036bf02cbd143cd1b6081862c3190031037e6d3a8a2aa93d3c736e5277903",
+      "bytes": 4759413,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/04_wet_08.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8490f10d852fabae9f29294b4197016017de6be3b32da9f50bf768629602a855",
+      "bytes": 4377406,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/04_wet_10.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1a26ab10e29835ad307e93bd8e764e75cc5af6979e08b03350cfec0ed2e79d70",
+      "bytes": 4758779,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/04_wet_14.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e20dcb17c5783a2e47ad1dac0461e08d044b0f0c6dd1e4e39eb17d9890044293",
+      "bytes": 4721472,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/04_wet_16.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cb3334de3bb450d26c28e65535cbf6c9b451f60fdfb9aeca361dd8da8c1c4c62",
+      "bytes": 4301490,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/04_wet_18.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "439cc20dd75b07d1e411e763ca51f225141b90d7665663eec1c7f9b86d9c9fb2",
+      "bytes": 3588845,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/05_wet_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a0e20c6a51f8ec99616111ed6994e847b84d61207f5e22efb0713bf43df62eea",
+      "bytes": 4832014,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/06_wet_wide.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "590a18165eaaf860aa6c5a77f4123caccb45cb974f389cd08fb88225b4fc9c2f",
+      "bytes": 4962882,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/07_thaw_wide.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a5b605b715b981204ca386889246877515fefe12002da9cb00364b0b04d2ac44",
+      "bytes": 4366804,
+      "mediaType": "image/png"
+    },
+    "pictures/puddle/08_clear_wide.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "807eb8c4a11b86cc5044ec67bd5f2c37ce6e5d227011a0b05d2c8322b17b24e2",
+      "bytes": 5037926,
+      "mediaType": "image/png"
+    },
+    "pictures/quality/roof_effects_0.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8f21fc5461eca4e93e55c373f117f27c5424aa09a6974b8c3a1337a1cdf26bfd",
+      "bytes": 4040362,
+      "mediaType": "image/png"
+    },
+    "pictures/quality/roof_effects_1.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "15de571a18b910f79afc2a409e77fa45244411fa2e74c1584e45d9ed8646e694",
+      "bytes": 4082483,
+      "mediaType": "image/png"
+    },
+    "pictures/quality/roof_effects_2.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "19ab563429fab20e916adba4c09b16246388d2d69bf0d50577c0e72f4ad78910",
+      "bytes": 4138417,
+      "mediaType": "image/png"
+    },
+    "pictures/quality/roof_effects_3.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25f1e4d2c26dc27cad4550e0da85424d20d9b414d3750ab10025dd01281d39d0",
+      "bytes": 4196554,
+      "mediaType": "image/png"
+    },
+    "pictures/river-base/00_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "30dc4ac81fb2bb98462488862a7a6967c0f418e672fa8949e876b4a25b570b10",
+      "bytes": 4871690,
+      "mediaType": "image/png"
+    },
+    "pictures/river-base/01_wide.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1796413551b550a8ce1c20b68fd22c0aecd439b9a83c41ada0d07354de08cc83",
+      "bytes": 4977171,
+      "mediaType": "image/png"
+    },
+    "pictures/river-base/02_wide_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1872a3714ed38c0306ad20bf34c46c6143eea1a0ef6777a95db4e4c72f397037",
+      "bytes": 3338987,
+      "mediaType": "image/png"
+    },
+    "pictures/roof/01_inside_looking_out.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8bf86062cc2b996bc5db275b492c7c67e1c4fb42520890abcce7120fd55b04b9",
+      "bytes": 3330843,
+      "mediaType": "image/png"
+    },
+    "pictures/roof/02_inside_other_way.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6d747a3a5fe2fa20c54541a4a052ac2195589b563d2fbfde37af1c0c8af942f",
+      "bytes": 2989230,
+      "mediaType": "image/png"
+    },
+    "pictures/roof/03_outside_looking_in.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "024fdbc1f7a9b9f61c3fcc518b3d9aa1cb197d50f7dd7e0668dd0e8a2c3bedfb",
+      "bytes": 4178570,
+      "mediaType": "image/png"
+    },
+    "pictures/roof/04_outside_other_side.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4bf82be33b37af342e315dee7f39265b288b128e9a394bf6bfab65f633ad540f",
+      "bytes": 3963029,
+      "mediaType": "image/png"
+    },
+    "pictures/roof/05_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "96f500635655201d66c3346f567e65df9aeddcc160966f04b53ca3184b46af5f",
+      "bytes": 4037574,
+      "mediaType": "image/png"
+    },
+    "pictures/six/01_fair.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fb6bc8654e0a3560c169b0752544c9cc05505e34cd8474ca55d8d46879b2b760",
+      "bytes": 4828184,
+      "mediaType": "image/png"
+    },
+    "pictures/six/02_overcast.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "25da034d020125c365a09aafabc95860a57f3aedbcc19340542b3bdefb9f5aba",
+      "bytes": 4513662,
+      "mediaType": "image/png"
+    },
+    "pictures/six/03_light_rain.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9e43a1310a68b722c67a325e4e1daf0b305c4f1d60273373b325695c85c2b925",
+      "bytes": 4637058,
+      "mediaType": "image/png"
+    },
+    "pictures/six/04_storm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c816e0fd3b3edd5a7eca13186e761b431dac8a7e6948db5cef856d3b01563137",
+      "bytes": 4428861,
+      "mediaType": "image/png"
+    },
+    "pictures/six/05_fog.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "37cf68cc99f4f66ccc4bea311925ff59cd7b0dca45adcadaa52f1ae712d4c259",
+      "bytes": 2986640,
+      "mediaType": "image/png"
+    },
+    "pictures/six/06_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "93633108d931a0b0eb5f38634aed94278e75a96b23577c6c134d17a6e7a1bd91",
+      "bytes": 3092187,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4ea2be7556016a9975c60e5948213e2afd28b5379f0abdfcc05c0967311dd246",
+      "bytes": 3338680,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "18d11c68b75e2a4a7136d2d615aebc948ffbc184d2e844dd2a0fd4980dd8daf8",
+      "bytes": 3306179,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/02_far_end.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "63fccd3f3abfe37ac07768a339fc309993775b235c47dabd6be7dd34479ffbc3",
+      "bytes": 3039280,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/02_far_end_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8a9cfbfc18aa9ff4d86f30274cc8f3f380f1fd9e8b7124ca43675e9bd25902d3",
+      "bytes": 2963186,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/03_tracks_on.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ab1a6ca957d0d755165d86f71a156c30b87ce4745ba80520e2fc086c85080901",
+      "bytes": 3440034,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/03_tracks_on_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c69d4f830ab8e90e0ba1555fe1fedbdb0e00bc7d91c64d144fd0c8cc3f07a0a1",
+      "bytes": 3410653,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/04_tracks_on_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dcb2882797c4bbe046c7509268b5a8b1e00bae8381c574c4023257db4178e789",
+      "bytes": 3088547,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/05_tracks_on_again.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c58f5bd2f590b2a33ea4b7bb687333e1af6a70fafb5ec84ad5fb567dbc882c9d",
+      "bytes": 3459114,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/06_snow_preview_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3f769bdaf37b8b7979463676c823206f5d6b48ff4c1a0efcf125755d2b503d8",
+      "bytes": 4673981,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/07_tracks_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f088d99412176b9cdda2bed423e9b4a900e782ca5eaa9db6dfb8a79b85467951",
+      "bytes": 3488106,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/07_tracks_off_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cfacf0f7607140e88ee5ca8d9bd9e2b22f2ee660e00f57ab0399d4b857aaab3a",
+      "bytes": 3446406,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/08_tracks_off_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "396f736f82be54c05ef39de6bd76499f7734201ccd800d7e0631d4e52731df22",
+      "bytes": 3087711,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/09_fresh_tracks_behind.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0733d76fbca5695d72c1bb213ccc5b4ebe4d14acbb2c150675fa47558c1d0c45",
+      "bytes": 2956964,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/10_fresh_tracks_side.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "af9ff98e48bdb5fcafe0cb5ba0f22c720476238195f21bc70fbdb053a59f4e32",
+      "bytes": 2986050,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/11_holding_A.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "58d8aa6764e99ba88e9404ce8d07dfc2501a9547ba0cb1c5ea9772ce79e8d8be",
+      "bytes": 3800399,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/12_after_A.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "56e00236953df70396a9bb9375d80640da7f571a646d60374cfe0cf1980e98c0",
+      "bytes": 3664422,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/13_holding_D.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f4336d92f9fb0d69f00abb7a1e831d81106ff561f7885c23621c0446c0d5b763",
+      "bytes": 3845808,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-2/14_after_D.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e96563d92c9a3570e9270f4c373c117ae990dbbec928bc873337e4eac7684f92",
+      "bytes": 3553218,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "673b43f7a3ccb1aeff87998426e2b27550fcb64b2125183b55ba43164f3e8c76",
+      "bytes": 3336216,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4d7f712ecf1b4be2e538539e0188f5b8f2e89a5ed17e947393324fa7959087aa",
+      "bytes": 3311966,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/02_far_end.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "303ceccacdc3216dd01fbf419c027f2759c92b845205b5a66e4d69c1a9c2e0c2",
+      "bytes": 3030030,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/02_far_end_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43c3521ac58ab8201ca10cbc04fb0a6fd43f8b53bdf6b7cc87a51d5c0cab0f51",
+      "bytes": 2953358,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/03_tracks_on.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c8f59be80325d2abe3f5e6b72206cc1ae0e0a67f2013f12d7f53f794422f5a7",
+      "bytes": 3342108,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/03_tracks_on_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9831ae85d5d784e61fd1fa3d6624e55ebbb285621bc8353d594616d78a1d8a03",
+      "bytes": 3331009,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/04_tracks_on_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2fa365869912aa4765fcd2468a38a041578fce801423108c978c1bd4f009012",
+      "bytes": 2957033,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/05_tracks_on_again.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "86b3f03bbbbdc777a18a8fbfa194de631cdd82ed612681414f5cd77329f781fa",
+      "bytes": 3328794,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/06_snow_preview_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0e8584c3212d02b0c4647ace506f9098b3bba85be6fc30477261eb19e372ab9",
+      "bytes": 4937711,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/07_tracks_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6231f8eccdaa26c9c292e2aa04c14799e283b59b62aaaf14c844ca39d74f211d",
+      "bytes": 3349687,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/07_tracks_off_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bff40e64efdacc4477340ffd784ec6bc23024428e45128bcbb6fb87049d5c6db",
+      "bytes": 3313923,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/08_tracks_off_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4369bc986a49b8bf50647913b4b108ef02fe1eee5407faf9e977a425e14d7ae7",
+      "bytes": 2939741,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/09_fresh_tracks_behind.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c47fb8aad33fb67deb1e4455e07f4e51d383f0b13bc4fd0829afb575b2b539a3",
+      "bytes": 2685483,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/10_fresh_tracks_side.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f7bbfeecae426018bd4c425d470f72760071d18e094f285f1b258f1a3edd11c",
+      "bytes": 2790061,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/11_holding_A.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0f775754346d354357dd893eb695ff7f47f6e2d569955624186ed7579869cf09",
+      "bytes": 3805810,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/12_after_A.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b3d8c75496cc841b3f2a7cf4d9fc166dde511eeca9a160847e92e2e7a409922d",
+      "bytes": 3823926,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/13_holding_D.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1f5722f00f4563afc62e42ddb41c5050c39b47550e9544d4f5ea378f34603b15",
+      "bytes": 4036884,
+      "mediaType": "image/png"
+    },
+    "pictures/snow-3/14_after_D.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "00f6abe6b7f5d05c66727779d590516ca0dd37202f29649d9682a88eb10a1fe8",
+      "bytes": 4079505,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5cc220d5f00a798764d1790b29f84e82966d92757cc3c4ad6535654fb7326941",
+      "bytes": 3330333,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f1178ddcfc1cfb5818972f1fdfcc3c0748eb6ce997473406dd723acc2025d5b2",
+      "bytes": 3309550,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/02_far_end.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "69595655fa5ac2a28c340aaebd87c6c612874142c18ba850ce04ef9667bf3bf9",
+      "bytes": 3275455,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/02_far_end_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9eb37e21280434019d5c62381e5ae1de61899569378425284f4dea74df1f679f",
+      "bytes": 3138950,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/03_tracks_on.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "077436d0d4d13b19fc04d0c6c258c8a99c3923f48381cc9c840a43b7cce0bdb3",
+      "bytes": 3663645,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/03_tracks_on_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "082c46995bc65f0ad542267bc008e8965ededa189fbc18c5d3602f5edabff221",
+      "bytes": 3630459,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/04_tracks_on_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cadcae719d35c5549e2e69bfe786d22155680ff3deab7d1e0e77a9a6ee818928",
+      "bytes": 3503593,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/05_tracks_on_again.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "656f4c245b519e98464bac84733d35a9ecd2a4e060a50ed13c3531dc201bea89",
+      "bytes": 3667073,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/06_snow_preview_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "250bc93193696c027fb3e8bcc3d1b5e4afca831b6e074993d9bb3cfc42c63e3c",
+      "bytes": 5107692,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/07_tracks_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4854b12b99d3fd056328549b5b91b1ded7d1e1d9735f71b1504b0c8eb56beeb0",
+      "bytes": 3729015,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/07_tracks_off_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "86871592eac354f19a9ba1f1b16d45aedec68c5677e52775ac81ea6b623a3f44",
+      "bytes": 3689359,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/08_tracks_off_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d17254d302891a2a83fcb8e967804f4db34cdeb6b19baf9ac6bfbaea858c905d",
+      "bytes": 3498244,
+      "mediaType": "image/png"
+    },
+    "pictures/snow/09_fresh_tracks_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c78bca4b314a315b8c2ebe84bc66a826574b350e262e078cb246602658d77000",
+      "bytes": 3682570,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-1230/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "10c677b1d2d083891869535ccf0057a3ef4e71e4cdc3244001bdd4bf2286dd11",
+      "bytes": 3799321,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-1230/02_paused_film_view.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b0f5cabefe242f52ee59459cf4f34658adafed7529fe63ed7c690ef1d50a1ecc",
+      "bytes": 3778275,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-1230/04_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fab18a5df17ead86c385948f94b795581477b456eecfe9bd9e49058a17cd0d52",
+      "bytes": 3663692,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-1230/04_running_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cd7724d985fa071981682c3b9f3a49ded7a8ce4190cbe8c281c7d1eb332b52bb",
+      "bytes": 3575109,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-1230/sheet_leaves4x.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5282e9eb4923865c1563b3adeef1a407a0059bd8ef556f2ffa3880749563b434",
+      "bytes": 339401,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05d64b296e297512154952b3c744940023d455e7ce354eb2234b52b597f377bc",
+      "bytes": 4335366,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "abcf3cbc3d6bb3a193c472e31004201e97be45f2316a31882c08184d85427c74",
+      "bytes": 4339040,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/02_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "aeef54f5634b2131075e89464465df48c77b0ac80afdf3585d2269bd00e47733",
+      "bytes": 4204533,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/02_running_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f639443d51c1c77a56e9e438e99b8838c08486123eb1bb3241fdc95437c898de",
+      "bytes": 4129678,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/06_after_flash.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ff4e13cb563a5a6dbeb1fdf45d2cf2d62bf97ce58fe77035a0ee6f735c1122b0",
+      "bytes": 3639739,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-after/sheet_before_after2x.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "77768fa37fd50420aa5c20710bfb13f2cb204430780c05e219270d11ff89f0c4",
+      "bytes": 4545563,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-before/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "301f57c1a242389e2e0735e0211796c44f302a9b04107739b3437a4202bb3148",
+      "bytes": 4321639,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-before/01_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "97d387aca9c6f4bb555b63f60722ddfe27ae5f2bf8e0c0ce09f4672ace89a48e",
+      "bytes": 4298108,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-before/02_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "530edc2824e6bd542130d8dd6d6f7760f1cc2a9fb8d3a0201c52158277903906",
+      "bytes": 4111172,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-before/02_running_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d920def867271d288b93031d927630b9ab84c0a9f32b657f53c6e4c5bdd3fab4",
+      "bytes": 3912224,
+      "mediaType": "image/png"
+    },
+    "pictures/storm-before/sheet_crop2x.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "cb95ba73a9f92c49ae306f790c65d3e89a749d0461da5b7d5c2915833b058c1c",
+      "bytes": 4387649,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/00_menu.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "73fd7859645f2a266e5d958fe83fddf711e9d48eef1d38e62349300cadbea3a1",
+      "bytes": 4070028,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/00_menu_running.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6a685b8ed97ae14ef8e099dce72e445269b2cbcd625c9fcc5a3d32c7ad323e19",
+      "bytes": 4059896,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/01_rain_begins_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0dad94ddf8dfc7f373395906b0e40525e91e88a6803a88e35a9ad7900c1c4121",
+      "bytes": 4426446,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/01_rain_begins_paused_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "634224c7a6645f31add514400cbe219ee31ded72b0ccee4f03087fc76a3a5977",
+      "bytes": 4438050,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/02_rain_growing.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "869d9fdab4b15c41618fbd8bf1fc652c870e2fb9fd44fdf5a5539964b950b65f",
+      "bytes": 4193320,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/03_rain_growing.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9764eff4f99ec511f72787da3641d9a96233580b47cf29460d3bc366b7cb2d10",
+      "bytes": 4119891,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/05_storm.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b20e622d984c77907b137b78dfe25fae5817a1d8fb7e6fac1d01ff95c548e467",
+      "bytes": 4106331,
+      "mediaType": "image/png"
+    },
+    "pictures/storm/05_storm_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ca78e1997f76d0537f6b1b6a32dbc0a41336acf43c97871dddff88283ce692f3",
+      "bytes": 3979624,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/01_before_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "29ac376c8e21993ac44719ec0ae9853217e41a8698005d560fc2051b23e4bfa5",
+      "bytes": 4197432,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/01_before_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "05aa4eda74a7b0b78336e48dc38313827ff359ed3cb8586d08e02f587c37d7b7",
+      "bytes": 4172289,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/02_warning_events_closed.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f1488d1908d354652010afebfdc8d9d7ce1f12bf5bbdd1059d076d2c90cb24b4",
+      "bytes": 4037697,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/03_warning_map_open.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bc2115d2e0ae53b5b130b79a3204d08c5f14f9a7662279855c4c3eb2a7af9393",
+      "bytes": 3979861,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/04_warning_map_closed_again.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a19a4c28094b4bf607aff27586066e80bb0b0155e3c5bfae6d5856eb323acf30",
+      "bytes": 4003559,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/06_after.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6745c30681fbfdf59f74d9a2fddff7dbb770c854458f64a858a80ad6c720122",
+      "bytes": 3649639,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/06_after_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "578631da44882aeb31e360b5baccfcab512736373d1314d64e97cd71a2b3d940",
+      "bytes": 3700562,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/07_after_8s.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "312d40a9708dd47878be08a9ba9590772faf14c15bc802afc65549475e3e4063",
+      "bytes": 3655763,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-2/08_after_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "89537f5eb2919cbbea582a1a9468cc171faa90523c527f0ba89297ef069f942f",
+      "bytes": 3531925,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/01_before_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7a5288143f8f65e9e194ce26d30560ddb3e75e653c1217d4f7800314dc53b7a3",
+      "bytes": 4110832,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/01_before_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a5362ee09381247ab42648c0943780100c913d4d49d4d7adce004700d17e28e3",
+      "bytes": 4086038,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/02_warning_events_closed.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8e5f284048835b2e3836ea55778a7bac5c67f90d8720421bba97fc100e9d470b",
+      "bytes": 4029232,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/03_warning_map_open.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7fc56e712214d2bd0508dcf0f5d84870fc7163a561dfd95777e624521f61affc",
+      "bytes": 3941992,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/04_warning_map_closed_again.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8845dfd6d0525e3413a261c28ade56abaf68eccfe80bb04b0adf03ce96c75181",
+      "bytes": 3990974,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/06_after.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "065cb9a8897c6945cdbf48b5568c86fc93b110b724a923e5654a85f69a3821b1",
+      "bytes": 3566882,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/06_after_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "1fd59bbdea92ba7fed39146dba6818d746027f623ee1a14e5374e883ba01723b",
+      "bytes": 3601802,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/07_after_8s.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a8ba86bfdae254e63efcad19ce9ac40d64bb8dca4c1c8c3af882b03e1c823a59",
+      "bytes": 3585560,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low-3/08_after_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b2d97bc25908a56f12beeca75231ce5a7e07a5ba22f521b3464b8efc089d197f",
+      "bytes": 3490589,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/01_before_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2fa760227e3e68b918352b4d95104cc492766d7a84e33991dd83546211a812ac",
+      "bytes": 4206388,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/01_before_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b724a2fd036ee85d83e619b661d0d65ae743ce1bcfef75a14edd2c4c919cb9af",
+      "bytes": 4176862,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/02_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "53b3c065dacf3a41ed29a743ec42e6fb623259dde89fe2a6015720c5038ad0f6",
+      "bytes": 4018978,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/02_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8059223f7690a696baaa0ac7a9cf47a670c64e7ec69bb6835a71a85bde3e0feb",
+      "bytes": 4023156,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/05_after.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3d4458b42d2f789e48d012885e89d3c406f83fb7f48503517e40056fafb09017",
+      "bytes": 3638885,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-low/05_after_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2080e3157f51970bf3103bd5a4057ca206955083e76cf3575f7b2175631ba463",
+      "bytes": 3729566,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/01_before_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e899e54eb830768b8274ba65547c56b3279a129d67a25ef55aafed08cb8a0d02",
+      "bytes": 4174825,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/01_before_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b99221dc00ca3d0c108a6411568699c68675fef03cfdd9c5aa24fa428c4e79c5",
+      "bytes": 4184210,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/02_warning.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6743e5aada56b72b76a4407bc150674c552d72e134402cfcf5a9c33c59e702b",
+      "bytes": 4064293,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/02_warning_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0bc0f1150c64610eaf1f798a5c2e9a2453fd41c65769e9d683ec7edaa87b0771",
+      "bytes": 4121340,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/05_after.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4db04bc344cec82567f7a75ac70c35061e1466ca630fc8c722e17396a2b5a2de",
+      "bytes": 3607142,
+      "mediaType": "image/png"
+    },
+    "pictures/strike-usual/05_after_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "60ca2031b559537cc08867a287fbc0f4ed14a7e1df75fbeaa4b0d27d052e6e96",
+      "bytes": 3673279,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/01_paused.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b5766b42f7d88a4b0db435e6ac31dc6d6af08934ec406345990462e38c3ebebb",
+      "bytes": 3486842,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/03_rain_roof.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9bd3c9d5356395d4bcab20e7c10a2f0b1949514b64d233f66f336274d9e64465",
+      "bytes": 3210189,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/03_rain_roof_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f8f4bc06339f3c4d38e67ef34ef74a3f9dfc2e088def19aadf162dd02644a3c",
+      "bytes": 3276669,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/04_glow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9058b7e0abbf7096251893e052e2cfe2183a3969cb45d70b2648fa6ffd5c8c34",
+      "bytes": 3221316,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/04_glow_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "95bc05881c3e0cbca5a73b6add904e618d8c03a242e823367251a3a6c646da95",
+      "bytes": 3321258,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/06_after_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f9c344a1e42b846acac9b5214b535e4c7a3332437dc4788a314b4a60a6755933",
+      "bytes": 3341280,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/06_after_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0d6f7acc594f8d083da8629831206bea08331802e3a6d8eb98d88ccf3a03c369",
+      "bytes": 3294075,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/06_after_b_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "50a88d5ac069de81a904d3e62d4812f54f7fa81ddbca55c98394479a9ec566ba",
+      "bytes": 3233136,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/07_after_usual.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0ed7a81cb15c7226367d47b64feab455a227eaa3f66660c27a540d6b9cd2d000",
+      "bytes": 3420077,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/07_after_usual_clean.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "59fde80dc5d447206b985914928b7616e5e25dadd1be5a57798491d2fd74cb82",
+      "bytes": 3786190,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/08_after_low.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d1681c6433781d3e4adaaa86c65522e192fd2502c5462d0dc0faf51a2fc6d2a4",
+      "bytes": 3527556,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/09_after_close.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "14b439ce42be8c1543a4e93ee9486e805e1148a013fffb2f9a823f4eafcc8e3b",
+      "bytes": 3348197,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/first-try/00_first.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b1fd8d575f5235aa33ff7c607a3ee5e7cad7e3db2b0ee8d3a4ed9b8a53af59fc",
+      "bytes": 3561661,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/first-try/01_zoomed.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0df96e58e4604b4cc01ceb265c8e2706498faa137e60218cca02d9d33ca13fb",
+      "bytes": 3476938,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/first-try/02_menu.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d46e61ffc2bca641b0afebe7cddc8655aa1ea5a15f27f0fbdebe407596ab4368",
+      "bytes": 3380029,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/A_as_it_is.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5395428a3d87471e849d557c047eb84afdb51f21d72f3a5d9ff059f220aae644",
+      "bytes": 3555407,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/B_no_occlusion_culling.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d7d4717d92d3c3b5147fdda35b82fb179b36277dd069dd3c660bffcd7c52c798",
+      "bytes": 3555670,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/C2_preview_ended.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4bff64873c7d90cfcfb96cf2c9ecde369eb37d1780363ca3d264a05cd26ca4ee",
+      "bytes": 3535277,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/C_rain_off_and_on.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b6474b4ddcb3c5a91f7ee0ac9b6a59161bd622d904200253368de88e51ae72ec",
+      "bytes": 3530323,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/D_noon_light.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dae20914882072a25478ec776ae82ed75d6468cc8e79b8d3b272a334688a732d",
+      "bytes": 4028999,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/E_turned_45_degrees.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5b83887af22428bf01d7de875a706bf97336d550d2f102ab84352e8850f33c81",
+      "bytes": 4100302,
+      "mediaType": "image/png"
+    },
+    "pictures/strike/no-rain/F_turned_back.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d0a8d051a2247bbd0f4649c5a6048b350f866004b111b328c5652437d8e70c8e",
+      "bytes": 3551433,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/02_light_rain.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e06b47daa9b91552ae781f2b53426d35ea5b0fd7883219d13ff9dd2c5d643fd4",
+      "bytes": 4426453,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/03_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "137fdd1cf200347d95ffe8f6dae2e6c0173f44335d487dff274fe0e5c8c23115",
+      "bytes": 3362367,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/04_sleet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d84c957fd46a37af397d56a64b74f9ecc7ff0f802df9ab11bfb24ca0651cffee",
+      "bytes": 4370455,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/05_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "13fbd1261363b25b145a03c4ea4b0b20d2bf579e8316cda1e297b35537e8deae",
+      "bytes": 3341345,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/06_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6d2f0e5bcf00a24c87d19329697be38d26df2ca9159e0a912e7d3f0d1dd82ad0",
+      "bytes": 2176745,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/07_fog.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a8c6bb2fe7c2bb82637166e6906bd6ba1c9e00ae6553c73812e8c19497d82043",
+      "bytes": 2610542,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/08_overcast.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c177f4fbcd67bf520aa98e428d3c72ee25feca0c80cad28c6b77f6eb3524f559",
+      "bytes": 4477148,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/09_flash_01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "34a677076ec4e601d1e15e9c85786b57f5d7fc1545012840c71d97b217d8c10c",
+      "bytes": 3454975,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/09_flash_02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b96f0043ab701775373e1c0ae83ca750736eb38fa512a5f90b02ae1ab134a48a",
+      "bytes": 3363450,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/09_flash_03.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7f2367f6ea888c97fcced469b530f1fa3d43700fe87941b9edad9416c596b0eb",
+      "bytes": 3491206,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/09_flash_04.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "efcb31c8c2a24234c7792ea03acaeb7b9bdf7e9f9673049219cf241c878e0a06",
+      "bytes": 3467971,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9a1014ccf0730c28f84c1879c1739915e281c6c0e18d644db6af2ce3a082d299",
+      "bytes": 3425900,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "91b092bc3c67cf0b2f695e8f5f1e8de64857aa9944634152b6a7c008b89cf21e",
+      "bytes": 3450415,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_03.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2bb62e3b6ccca714afa92ab4ac2fdf10b816317a1ba512b6ab0195cf2eb5c005",
+      "bytes": 3489066,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_04.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "37f8703216690997be31ea114f98ff6882db79f5d1ede95e28112ebe7485dcea",
+      "bytes": 3489143,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_05.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "78808dd6824f2ea01378c4b5878757b51c841e1daadcfa056d2135ad87738eed",
+      "bytes": 3509020,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_06.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f2ee9dade358bc52bb3f9ce1ecfca77c015abce40b18d17ace37143512fd22f",
+      "bytes": 3423560,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_07.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "92767c59f73be3b5fdb0ad2f609c7046b747cf4b4767c1590fe78e8910437912",
+      "bytes": 3484276,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_08.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "912b60f2adf71fed6f2eb56e20e424f95be4c7d998497a0eb22f91117dd43d47",
+      "bytes": 3679360,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_09.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4f80ee3e96f5ee63d9be7e4d6c32c8b3b39412a57ed77e26049affb52bae7178",
+      "bytes": 3688879,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_10.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6fe629a3b1ef7c3e282335ba2aafc870220a233179acf78441d34d18efc437d",
+      "bytes": 3707605,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/10_strike_after.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d401443bf43422dde842bb69921abe5fa094df7e56073d55f1604513d384bb9f",
+      "bytes": 3498291,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/11_downpour_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8364ee1124d6f897b486b52045f4ffb0402c9c8f3effb9ddd8bda08b605ed731",
+      "bytes": 2949788,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/12_low_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5ed221aaf9fd11bb8a7c2bf43fb82fb8dbe84d24c5bbde559df78c9ead910ea1",
+      "bytes": 4739372,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/13_low_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "373a3e662d7edcccb638d3cec12d04160808df111cbdadc0824418e742bd2b1b",
+      "bytes": 3498903,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/14_low_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d6e5f23b2c70223752aea23fb32175d7171355a54ea7a3b60cd73662c1b9a2bb",
+      "bytes": 2124674,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/15_clear_after_off.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fe47fb2d2a6a08a1fe5bc6e16c845a67d15fc7bf4053958889e4e3e1852718dc",
+      "bytes": 4843010,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/16_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "d46a901a397ef0a40ad700c1c1d46a422f849b7e4f4e240fa6a4692b34ab8860",
+      "bytes": 4728108,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/17_person_dry_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c82ddb8ef8fc2466533665e01d9badee5d24b9a0c5626302c856afed6efc8c5f",
+      "bytes": 3844526,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/17_person_dry_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43fbc2354e707fdc7cc91f222919bf51a1271d860ee4220e2018b67d4a17c161",
+      "bytes": 4977306,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/18_person_after_rain_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "019ecb508d38f06e81ec34c52b119dc8d3b977a910f197d3162f9881c7619990",
+      "bytes": 2935762,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/18_person_after_rain_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b17c5fac4c29a10352536e0a7f3620298dda5ed7fe6f441f353d1440f1924f3b",
+      "bytes": 3411742,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/19_person_after_snow_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "51f0b528e0d55c297b0ff021f377340759abb34384b554d5fe4bd401c71748d3",
+      "bytes": 3395984,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/19_person_after_snow_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0c7afded8f9c900d86479c932a37bf0199e663b1bcfa05701ba6ec784d8dee19",
+      "bytes": 4545656,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/20_clear_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6f79a8f1e56c73ba563cad51ce89c6844142a71d6be25a0bb6df1bc5775b3c8a",
+      "bytes": 3301622,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/01_before_foliage_loaded.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f931f4af9585d118937250fbf3cc72442ff7d90cf12f439b9d8271cac18d68f",
+      "bytes": 3972561,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/01_placeholder_shapes.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f0f6918c1c27cf5f7a4c00871ba999399fcce94b7ea2a8599e6651471817e8bf",
+      "bytes": 2207118,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/03_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "32f9f9c10681cc88654a8414c6544d7828a1f012bccd60806ee276c5258b2cd6",
+      "bytes": 2785102,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/05_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b1e7c02e52353026ab8f0f4f1f09149d18f33b1e6c4419e1939e727c62bc4b8e",
+      "bytes": 3827073,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/06_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a5ceec248e3c2c1f681fecda4bb022114ebe12739730dd2aa44984386e23dd6d",
+      "bytes": 1808963,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/07_fog.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "edbb8ed08452fdaf1aadef21993b6f7800e621ff0809ae2eb844394ead455a37",
+      "bytes": 2130819,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/09_flash_01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "78791a235e3ee7871bf0e7f8f1ac883dd7e6308efd652c48564e1430b8da48e5",
+      "bytes": 2492471,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/09_flash_02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fd9d043e4540c52a1fa986d3da0d0977d2a5c3921eb97319910de68bd240ca97",
+      "bytes": 2584080,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/09_flash_03.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "182d891b130ef6261dd3db1dfedb40d9cfad1f44c7f2b3666e84abe5f25615d6",
+      "bytes": 2811642,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/09_flash_04.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "233ad1cceea7f7265c743ab5687adb9b2205f17e6bcb8683806d34bd69128453",
+      "bytes": 2811130,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-1/rejected/20_clear_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bebec0d66eac4a4c9d7e41061158222ddee31464d94cc03c5fdcbccd62ba6977",
+      "bytes": 3424862,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/01_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8a0e44af5e73aa24660f3731dbb5ee75c8cd2daaf18e6dbbc3e6260d6b9a17a",
+      "bytes": 4514703,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/02_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "98fcfe40bc3ba3d6b9296fcac38d3c7aed2d8103548b33f6c4861a68f4badfdc",
+      "bytes": 2544354,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/03_fog.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "185624fefd95e83a1f5fc9a4445306583290b939ef0f40e4675da2c1837080e5",
+      "bytes": 2888492,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/04_light_rain.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "23309f1644233b7f7fce0e63ee7acd5818d35aa15af43882fe11a687bc1ab57e",
+      "bytes": 4462518,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/05_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "497ed9b9481f49fced82a9f9b1e38d2f12f6666ee4a090e464fc7dfca72b5b3c",
+      "bytes": 3116454,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/07_sleet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6908e02686f88615029975872feeea59eaa0a45e7e12fc61c8dbaa3cd3233d91",
+      "bytes": 4079388,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/08_clear_noon.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8f1f8166b024996a9c8b83e84520d55268f3a3c4aa3eda308b4d4a57dd7cbeb2",
+      "bytes": 4872026,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/08_clear_noon_with_interface.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b85aa299acdf20c988d3be51beb6aad45589082a4c2e00bae5be1629d081121a",
+      "bytes": 4707639,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/09_overcast.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "466a68cbe8ec4b85117d994ce028378ee16fb3bd400350be55b4f00f20b8084d",
+      "bytes": 4556052,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/10_low_clear.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c3010df4f30804269a92ffa3816907c3c02cc8430384802e93d6d9b92a9b0fc7",
+      "bytes": 4703021,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/11_low_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "b913eeef4a2ccd6bd091035a15f06d157442622c67a42cd04159505d8d49b9ac",
+      "bytes": 2612473,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/12_low_downpour.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f2eecd249516d2cf7e3b8746b9ebd38f1b91728f64b60baee1a551dfa6ca4fd",
+      "bytes": 4185045,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/14_person_after_rain_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2f120df0437d04ccb477f06df3cd678cc9fa5bad41160eb6a4efa9d5cff396a1",
+      "bytes": 3563021,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/14_person_after_rain_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e017912022f822ccc9ce9c34d426fc1132e3a394d026d89821e68d3b721d5861",
+      "bytes": 4097119,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/15_person_wet_overcast_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5887a5d3b1859625af4757c5800ea9b605856475bc05d5d1577d0392bfa476f8",
+      "bytes": 4682087,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/16_person_after_snow_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3997082ecd571c777234adc3f004507c50effd8c13b81acfa3f55212a6a8f856",
+      "bytes": 2786445,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/16_person_after_snow_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c35891d4cdf3e256a66ae3cd1d8c5537fae0cb0b0cf4901a0735aa967a842dce",
+      "bytes": 3168564,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/17_person_dry_overcast_a.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2ce9ca5e94ec9de97d1b2ac4d7093e108e4b6c6a10d0264cc0e24a332e7fc575",
+      "bytes": 3806223,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/17_person_dry_overcast_b.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3a7372a1cfa44b807e26cda83c3aebe1433260a6636f7d277db233aa6e0a84b1",
+      "bytes": 4630493,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/20_clear_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7fb81e2b41eca41a3c08355de7f86d4e12e6e6b98d21ca254075b5b6d0fb2835",
+      "bytes": 3275161,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-2/21_downpour_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3060f80d830159801e9f85ada72211e7e1797399c20ea99ebfd5ee21278a20e7",
+      "bytes": 3162140,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/02_blizzard.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "733c7bc02084e44e6018915eec051dbe11f7bc71306ac55986aa92e75fec1abb",
+      "bytes": 3031910,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/04_light_rain_plants.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9f0a4ff1ff1a8825e823c7057a72d1337fdcdbc4f9b2f5aa2bb3d3349e147ede",
+      "bytes": 4674840,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/05_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "96ec8363cf15689674a1e1ac0318670cd0ef084fcdd239914e63083e51d6bf93",
+      "bytes": 3114321,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/07_sleet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e61dcd06e5ce88220ac08d7b64c5a7e0fbc7cbfe13f1adf84a6a0531ff9ac4af",
+      "bytes": 4399963,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/21_downpour_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4ae060710b1d89fd69fd97e0ffb5084da5dff79137d0b8df57b20aeba92fc9bc",
+      "bytes": 3703072,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/22_snow_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3a8893dea5df62dd0e4a707371e5119917f2ebcb79559fdffb430f55c5bd9953",
+      "bytes": 3330901,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/23_blizzard_night.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4ae675819c42e6b9d7ff4384b56b063b8a98582af3a3c85a6e76d4eec98f1d42",
+      "bytes": 3359162,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/24_target_barrel_snow.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "43eaa7e97855acef1eb282754470dabb3e1f97c889405667224c1febefcf38c5",
+      "bytes": 3484163,
+      "mediaType": "image/png"
+    },
+    "pictures/weather-3/25_target_barrel_wet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "8a3c8727a8cf1355034bc50b2be0500972b76d104f21d3e56f02418c414f731e",
+      "bytes": 4748265,
+      "mediaType": "image/png"
+    },
+    "sounds/01-light-rain.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "09b335cea0a91dddee86d70afedbc7837010462ef1f5bf5a61e973cb4216e523",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/02-steady-rain.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "29ac83a5fc33e2fc274545aa8cf8f2e608b58ff09dde8f25d818d469cf0055a7",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/03-downpour.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "069be6c6095809cfae35ba76b1107f7e3d72ee251965bfff899abc9a161f2af1",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/04-downpour-under-roof.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "77e2c7bdd8923a45e1340635bd7aa308b625f131bb41248a796253419dfdcbcb",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/05-breeze.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "32d28ed483622d3338eaa718dc13cca4eb45b5a1d8649e80931d8bd7545c6d4d",
+      "bytes": 8638508,
+      "mediaType": "audio/wav"
+    },
+    "sounds/06-gale.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a2a2f4a0176ea4b78adc7675c2fd4104032d56d159f9da3bb18bbcb52278bc33",
+      "bytes": 10368044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/07-thunder-distant-3km.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "3c57ce84cc3d394bbb57418f257e32a4d7fd075167bdaaa1f48f106978035ced",
+      "bytes": 7486508,
+      "mediaType": "audio/wav"
+    },
+    "sounds/08-thunder-far-6km.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "9682d38d8d72e59de4d0922d035a7db76161086a53585911b42e3c684fff2b16",
+      "bytes": 7486508,
+      "mediaType": "audio/wav"
+    },
+    "sounds/09-thunder-near-900m.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e2e8c88e0b9dee19ffa37426f7b9c155e83d068aea2a8508a310818fb683c345",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/10-close-strike.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "4b8029f39bd0862de5d4a386d1629b75175404f14d3bae6f5891b3227696668e",
+      "bytes": 5760044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/11-full-storm.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6fbcc60fbba9eea4159bd498e0b6ea4c6018c6d79e20ce6a02ebf1e1a6f065b",
+      "bytes": 17280044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/12-sleet.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "23d4f302e3a540848ce86c3fbb45f562b84e059fa5b6b51c0ed4dd46b31c0a58",
+      "bytes": 5760044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/13-gale-in-heavy-snow.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "543416f051105f02364cf3d57c056fac12ad5e93a4faf50ef5b393a371b00090",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/14-dripping-after-rain.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5354f36baccf8101d33d061853ecee5fd6a1fda85b035d8fbebf9e87afc81af9",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/15-walk-under-a-roof-and-out.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "e6fbf63e3a81ba074e7505c933266071b0cf5793bb2b144fe3abbdb358a53a2b",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/16-pause-in-mid-thunder.wav": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "97723adc8c3a36620815c729d33fe5995681464dc83ef4cb950d1c478a0ec0b2",
+      "bytes": 6912044,
+      "mediaType": "audio/wav"
+    },
+    "sounds/tool/check.cpp": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c8f7785e452315622670541ad4a5c30393b45d7162e2481cebd26e4e39b96902",
+      "bytes": 4086,
+      "mediaType": "text/x-c++src"
+    },
+    "sounds/tool/envelope.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c0c173f578136527010d1c6a1363a9d902a9282754d6aeb14129817c180e3ad4",
+      "bytes": 989,
+      "mediaType": "text/x-python"
+    },
+    "sounds/tool/go.sh": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a05dfa120c1af7bf6c6b45860786705d3be8c8fda86e0a32e1560fc9aa58864c",
+      "bytes": 417,
+      "mediaType": "text/x-shellscript"
+    },
+    "sounds/tool/measure.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "202e0672a79a35ce225615338e2091684fce3cbbf59935178fd42e8dec9c7453",
+      "bytes": 3829,
+      "mediaType": "text/x-python"
+    },
+    "sounds/tool/ref.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "be2b591ad6de22d8d0d2882e381e6b77fa17f67d12e33d55e4a8daf9da399ae7",
+      "bytes": 752,
+      "mediaType": "text/x-python"
+    },
+    "sounds/tool/render.cpp": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "795d78033de0950fc3a6a271012557fcceb1da85017653d8bbd2c3c35a6dd628",
+      "bytes": 5782,
+      "mediaType": "text/x-c++src"
+    },
+    "tools.tar.gz": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "337ca5c9df192d462294a16b185aa165afa7411d594ad3a1d7a999a92a6c756f",
+      "bytes": 176957,
+      "mediaType": "application/gzip"
+    }
+  }
+}

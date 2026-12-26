@@ -75,8 +75,8 @@ export class PostgresDatabase implements SqlDatabase {
   private ready: Promise<void>;
   private reader: pg.Client;
   private readReady?: Promise<void>;
-  private readonly readLane = new WorkLane('postgres.read', 512);
-  private readonly writeLane = new WorkLane('postgres', 512);
+  private readonly readLane: WorkLane;
+  private readonly writeLane: WorkLane;
   private transactionContext = new AsyncLocalStorage<TransactionScope>();
   private readonly transferAdmission = new AsyncLocalStorage<
     (bytes: number, rows: number) => void
@@ -117,6 +117,11 @@ export class PostgresDatabase implements SqlDatabase {
   ) {
     // The shared asset authority may be waking from its serverless pause.
     const connectionTimeoutMillis = role === 'authority' ? 60_000 : 5000;
+    // Its publisher queues several transfers behind one remote connection. On a busy computer a
+    // five-second wait ended uploads of hundreds of files part way.
+    const queueWaitMs = role === 'authority' ? 60_000 : 5000;
+    this.readLane = new WorkLane('postgres.read', 512, queueWaitMs);
+    this.writeLane = new WorkLane('postgres', 512, queueWaitMs);
     this.client = new pg.Client({
       connectionString,
       connectionTimeoutMillis,

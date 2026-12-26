@@ -1,8 +1,8 @@
 # Weather work
 
-| Status      | Current progress                                                                     | Last updated |
-| ----------- | ------------------------------------------------------------------------------------ | ------------ |
-| In progress | Weather is playable, and what is left is hearing its sound and playing a full cycle. | 2026-12-25   |
+| Status      | Current progress                                                                                                          | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Weather is playable. Snow on sides and wet ground still look fake, and nobody has heard its sound or played a full cycle. | 2026-12-26   |
 
 [Weather](../features/weather/README.md) owns behavior and the [technical design](../projects/weather-tech-design.md) owns contracts, steps and [experiments](../projects/weather-tech-design.md#experiments). This page owns what is done, what is left and what each piece must show.
 
@@ -128,6 +128,45 @@ Each flash brightens once and fades once, and the limiter starts at most two, so
 | Downpour in the open  | −14 dB       | 2,672 Hz                     |
 | Downpour under a roof | −12 dB       | 551 Hz                       |
 
+## Realism
+
+Developer played the final build on December 26, 2026. Rain and snow look great as they fall, and what they do to surfaces does not. Developer asked for work on these four, in this order of complaint, with reasonable performance and clean code. The [evidence](../../art-direction/studies/2026-12-26-weather/README.md) holds 24 fixed views of that build. Every change repeats them for its **Before | After**.
+
+| Task | Delivers                                                      | Shows it works                                                                                                                               | Status      |
+| ---- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| WX27 | Snow on sides, edges and at the foot of things                | On the ramp, a boulder, the wall and a trunk no side is perfectly clean and no snow ends in a ruler-straight line. No snow under a roof      | Not started |
+| WX28 | Wet ground, bark and stone that do not look like plastic      | A wet path shows grit, matt and shining parts together at noon and under cloud. Bark is dark and rough with thin glints                      | Not started |
+| WX29 | Ground with relief, pebbles, litter and grass, also when dry  | Beyond the tall grass the ground is not a flat green or brown sheet from the usual or the low camera. Feet stay on the ground                | Not started |
+| WX30 | A whole-picture comparison with games known for their weather | For each [compared condition](../research/weather/reference-pictures.md), the largest remaining differences are fixed or listed with reasons | Not started |
+
+### WX27 — Snow on sides, edges and at the foot of things
+
+Snow stops dead at every side. [`OLSnowShare`](../../apps/unreal/tools/WeatherSurface.ush) multiplies cover by a share of the **geometric** upward normal, which is exactly zero on ground steeper than about 66 degrees (boards 70, stone 65, bark 73). The only exception is windward faces in the moment a gale is snowing. Nothing looks at small ledges in the surface, distance below a top edge, height above the ground, or how deep the snow is. Start from [ways to put snow on sides](../research/weather/unreal-rendering.md#snow-on-sides-edges-and-bases).
+
+- Painted props, barrel sides, targets and signposts take little or no snow. Berry bushes take none.
+- Snow is one flat white with no relief of its own, so a deep field reads as paper. The boot-deep field also shows no drifts against anything.
+- The small pool by the target and the river stay open water with a bare brown rim in deep snow at −4 °C.
+- Steep and sheltered places still hold much less than level ground. Too much is as wrong as none.
+
+### WX28 — Wet ground, bark and stone that do not look like plastic
+
+[`OLWet`](../../apps/unreal/tools/WeatherSurface.ush) pulls each surface to **one constant** roughness and one specular value. Level ground then has one even sheen, and the usual camera has no perspective, so all of it reflects sky or sun at once. That sheen is also about twice as strong as real water: specular is 0.42 on wet ground and 0.80 in puddles, where water is 0.255. Water should fill the low parts and leave high grains rough. Puddles flatten the normal by 94 percent and lift the baked shading. Start from [wet surfaces without a plastic look](../research/weather/unreal-rendering.md#wet-surfaces-without-a-plastic-look).
+
+- A wet path turns blue-grey while grass beside it stays sunny and dry. Leaves need their own wet look.
+- Keep roughness at 0.3 or more. Below that the engine searches the picture for reflections, which cost 5.3 ms and drew people as brown blocks in puddles.
+- Keep wet ground darker than dry ground at every hour, as in the [noon pictures](../../art-direction/studies/2026-12-26-weather/README.md).
+
+### WX29 — Ground with relief, pebbles, litter and grass
+
+Rain has nothing to break its shine, because the dry ground is already smooth and blurred. The [ground shader](../../apps/unreal/tools/OutdoorSurface.ush) tilts the light but the mesh is flat between its corners, and turf between grass patches is one green. This is the change most likely to fix WX28 as well. It touches dry days, so compare them too. Start from [ground relief and scatter](../research/weather/unreal-rendering.md#ground-relief-and-scatter).
+
+- The server owns ground height. Raised ground in the client must stay small enough that feet, clicks and paths still agree.
+- Ground cover is placed in [`OpenLegendScenery.cpp`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendScenery.cpp). New pieces need a licensed source, follow [asset workflows](../asset-workflow.md), and need their own wet and snowy look.
+
+### WX30 — A whole-picture comparison
+
+[Reference pictures](../research/weather/reference-pictures.md) links pictures of released games in snow, rain and after rain, and lists what they do that we do not. Work from the largest difference down. Compare from the low camera, which matches theirs, then confirm from the usual one, which most play uses. Faults of the scene and not of the weather, such as the dark egg shapes that stand in for missing models, go to [art direction](art-direction.md).
+
 ## Later work
 
 ### WX20 — Tracks as evidence
@@ -150,11 +189,13 @@ Each flash brightens once and fades once, and the limiter starts at most two, so
 
 **Blocked by [ordinary construction](editable-shelters.md#sh08--natural-construction-rights-exact-contributions-and-exposure).** In the ordinary starting world people can craft canopy posts and roof mats, but only restricted setups can raise the roof. Until ordinary building can finish one, a fire and time are the answers to rain and cold, and no NPC is offered shelter.
 
-Weather needs no change for a new kind of roof. The server reads the same `Cover` list that keeps materials dry, and the client draws every piece in a contact's `AssemblyPieces` into the shelter picture. A new building family has to register in both. Then repeat the roof cases of WX04, WX05, WX08, WX09 and WX11 in ordinary play.
+Weather needs no change for a new kind of roof. The server reads the same `Cover` list that keeps materials dry, and the client draws every piece in a contact's `AssemblyPieces` into the shelter picture. A new building family has to register in both. Low stone walls on `main` have no roof and change nothing here. Then repeat the roof cases of WX04, WX05, WX08, WX09 and WX11 in ordinary play.
 
 ### WX25 — Strikes where trees can fall
 
-**Blocked by felling and regrowth, in progress on `claude/sleepy-haslett-e4988e`.** Strikes are worked out ahead of time from the seed and the map's own trees, which never change today. Once a tree can be felled, a warning could glow around a stump at the height of the old tree. Keep the place and moment of the strike, and take its height, sight point and bolt from what stands there now. Decide then whether a strike may pass over a stump for a standing tree, without the warning ever moving. A scorch keeps a place, not a tree, and lasts 72 hours, so check that no new tree grows sooner.
+**Ready once this branch and `main` are merged.** Felling, stumps, regrowth, loose rock and low stone walls reached local `main` on December 25, 2026 (`30d9eacbc`), after this branch began. Strikes are worked out ahead of time from the seed and the map's own trees, which never change on this branch. After the merge a warning could glow around a stump at the height of the old tree. Keep the place and moment of the strike, and take its height, sight point and bolt from what stands there now. Decide then whether a strike may pass over a stump for a standing tree, without the warning ever moving. A scorch keeps a place, not a tree, and lasts 72 hours, so check that no new tree grows sooner.
+
+Everything that `main` added to the world also needs wet and snowy looks: fallen trunks and stumps (`felled.py`), low walls (`OpenLegendWallScene.cpp`), workshops (`workshop.py`) and made goods (`made_goods.py`).
 
 ### WX26 — A picture for cold
 
