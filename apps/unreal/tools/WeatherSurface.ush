@@ -253,8 +253,8 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, floa
     // Break up sub-pixel normal aliasing on wet grit, rock and boards.
     S.Rough = max(.30, lerp(S.Rough, OLSpecAA(S.Normal, S.Rough), Wet));
 
-    // Standing water gathers in real hollows, pressed soil pits and worn path ruts; Shore 0.59 keeps cover natural (~8-22%).
-    float Level = smoothstep(.962, .990, Flat.z) * (bStone ? .45 : bGround ? smoothstep(.15, .90, Soil) : 0);
+    // Standing water gathers in real hollows, pressed soil pits, worn path ruts, flat stone and open deck planks.
+    float Level = smoothstep(.962, .990, Flat.z) * (bBoards ? .38 : bStone ? .45 : bGround ? smoothstep(.15, .90, Soil) : 0);
     float Edge = 0, Puddle = 0, Deep = 0;
     [branch] if (Air.Ground.a * Level > .01)
     {
@@ -325,19 +325,19 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, floa
             * step(0.0, Below) * Steep * Air.Ground.g * Open;
 
         // 2) Small ledges and stone/board crevices from the detail normal (not the flat geometric face).
-        float Ledge = smoothstep(.22, .58, DryNormal.z) * (.44 + .56 * SideGrain);
+        float Ledge = smoothstep(.18, .54, DryNormal.z) * (.44 + .56 * SideGrain);
         // 3) Subtle dusting in rough side pockets (calm snow leaves most of a wall bare stone/wood).
         float Dust = (bBoards ? .16 : .26) * smoothstep(.52, .90, SideGrain) * smoothstep(-.20, .25, Flat.z);
 
-        // 4) Drifted bank at the foot: read ground height just outside the wall, deeper downwind.
+        // 4) Drifted bank at the foot: step clear of wide stone bevels to read true ground height outside, deeper downwind.
         float OutZ = min(
-            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 26),
-            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 56));
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 34),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + OutXY * 72));
         float AboveFoot = P.z - OutZ;
         float Leeward = saturate(dot(OutXY, Air.Wind.xy));
-        float BankH = clamp(Depth * (.72 + .92 * Leeward) * (.50 + .85 * SideGrain), 3.0, 32.0);
-        FootDrift = (1 - smoothstep(.35 * BankH, BankH, AboveFoot)) * step(-5.0, AboveFoot)
-            * step(AboveFoot, 60.0) * smoothstep(.18, .80, Air.Ground.g);
+        float BankH = clamp(Depth * (.78 + .96 * Leeward) * (.52 + .86 * SideGrain), 3.5, 34.0);
+        FootDrift = (1 - smoothstep(.32 * BankH, BankH, AboveFoot)) * step(-6.0, AboveFoot)
+            * step(AboveFoot, 65.0) * smoothstep(.18, .80, Air.Ground.g);
 
         // 5) Remembered windward blizzard plaster (40-80% into wind, ~10% flanks, 0 leeward), persists
         // after snowfall stops and does not turn when calm wind shifts direction.
@@ -369,7 +369,8 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, floa
     float Hollow = ((DriftA.b - .5) * .65 + (DriftB.b - .5) * .35) * lerp(.40, 1.15, DriftDeep);
 
     // Trodden paths pack snow slightly blue-grey and let ragged soil/grit scuff through thinner snow (S1, S4, S8).
-    float Trodden = bGround ? smoothstep(.46, .92, Soil) * smoothstep(.24, .78, .55 * g0 + .45 * Fine) * (1 - SideSnow) : 0;
+    // Drive the patch breakup from multi-scale Broken + rotated DriftA so high ortho views show zero tile grid.
+    float Trodden = bGround ? smoothstep(.46, .92, Soil) * smoothstep(.26, .78, .55 * Broken + .25 * DriftA.b + .20 * g1) * (1 - SideSnow) : 0;
     float Scuff = Trodden * lerp(.52, .14, smoothstep(4.0, 22.0, Depth));
     float Packed = saturate(Print.x + .42 * Trodden * smoothstep(2.0, 12.0, Depth));
 
